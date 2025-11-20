@@ -18,6 +18,7 @@
 #include <QCryptographicHash>
 #include <QStandardPaths>
 #include <QRegularExpression>
+#include <QFileDialog>
 
 // ========================================================
 // CollapsibleBox 实现
@@ -177,10 +178,35 @@ void RecipePage::setupUI()
     // 底部按钮栏
     QWidget* bottomBar = new QWidget(this);
     bottomBar->setObjectName("BottomBar");
-    bottomBar->setFixedHeight(82);
+    bottomBar->setFixedHeight(90);
     QHBoxLayout* btnLayout = new QHBoxLayout(bottomBar);
     btnLayout->setContentsMargins(36, 16, 36, 16);
     btnLayout->setSpacing(16);
+    
+    // 配方标识输入框（左侧）
+    QLabel* nameLabel = new QLabel("配方名称:", this);
+    nameLabel->setObjectName("FieldLabel");
+    btnLayout->addWidget(nameLabel);
+    
+    m_recipeNameEdit = new QLineEdit(this);
+    m_recipeNameEdit->setObjectName("StyledSpin");
+    m_recipeNameEdit->setPlaceholderText("请输入配方名称");
+    m_recipeNameEdit->setMaxLength(50);
+    m_recipeNameEdit->setFixedWidth(200);
+    btnLayout->addWidget(m_recipeNameEdit);
+    
+    QLabel* idLabel = new QLabel("配方ID:", this);
+    idLabel->setObjectName("FieldLabel");
+    btnLayout->addWidget(idLabel);
+    
+    m_recipeIdSpin = new QSpinBox(this);
+    m_recipeIdSpin->setObjectName("StyledSpin");
+    m_recipeIdSpin->setRange(1, 999999);
+    m_recipeIdSpin->setValue(1);
+    m_recipeIdSpin->setButtonSymbols(QAbstractSpinBox::NoButtons);
+    m_recipeIdSpin->setFixedWidth(120);
+    btnLayout->addWidget(m_recipeIdSpin);
+    
     btnLayout->addStretch();
 
     QPushButton* btnCancel = new QPushButton("取消修改", this);
@@ -286,60 +312,44 @@ QWidget* RecipePage::createBasicInfoPanel()
         return l;
         };
 
-    // ========== 配方标识行 ==========
-    layout->addWidget(createLabel("配方名称"), 0, 0);
-    m_recipeNameEdit = new QLineEdit();
-    m_recipeNameEdit->setObjectName("StyledSpin"); // 复用样式
-    m_recipeNameEdit->setPlaceholderText("请输入配方名称");
-    m_recipeNameEdit->setMaxLength(50);
-    layout->addWidget(m_recipeNameEdit, 0, 1);
-
-    layout->addWidget(createLabel("配方ID"), 0, 2);
-    m_recipeIdSpin = new QSpinBox();
-    m_recipeIdSpin->setObjectName("StyledSpin");
-    m_recipeIdSpin->setRange(1, 999999);
-    m_recipeIdSpin->setValue(1);
-    m_recipeIdSpin->setButtonSymbols(QAbstractSpinBox::NoButtons);
-    layout->addWidget(m_recipeIdSpin, 0, 3);
-
-    // Row 0 -> Row 1 (原来的药片片型等向下移动)
-    layout->addWidget(createLabel("药片片型"), 1, 0);
+    // Row 0
+    layout->addWidget(createLabel("药片片型"), 0, 0);
     m_shapeCombo = new QComboBox();
     m_shapeCombo->setObjectName("StyledCombo");
     m_shapeCombo->addItems({ "圆形", "长圆形", "椭圆形", "菱形", "三角形" });
     m_shapeCombo->setCursor(Qt::PointingHandCursor);
-    layout->addWidget(m_shapeCombo, 1, 1);
+    layout->addWidget(m_shapeCombo, 0, 1);
 
-    layout->addWidget(createLabel("药片数量"), 1, 2);
+    layout->addWidget(createLabel("药片数量"), 0, 2);
     m_countSpin = new QSpinBox();
     m_countSpin->setObjectName("StyledSpin");
     m_countSpin->setRange(1, 10000);
     m_countSpin->setValue(100);
     m_countSpin->setButtonSymbols(QAbstractSpinBox::NoButtons);
-    layout->addWidget(m_countSpin, 1, 3);
+    layout->addWidget(m_countSpin, 0, 3);
 
-    // Row 2
-    layout->addWidget(createLabel("检测方式"), 2, 0);
+    // Row 1
+    layout->addWidget(createLabel("检测方式"), 1, 0);
     m_modeCombo = new QComboBox();
     m_modeCombo->setObjectName("StyledCombo");
     m_modeCombo->addItems({ "默认全检", "只检重量" });
     m_modeCombo->setCursor(Qt::PointingHandCursor);
-    layout->addWidget(m_modeCombo, 2, 1);
+    layout->addWidget(m_modeCombo, 1, 1);
 
-    layout->addWidget(createLabel("检测间隔"), 2, 2);
+    layout->addWidget(createLabel("检测间隔"), 1, 2);
     m_intervalSpin = new QSpinBox();
     m_intervalSpin->setObjectName("StyledSpin");
     m_intervalSpin->setRange(0, 1440);
     m_intervalSpin->setValue(30);
     m_intervalSpin->setSuffix(" min");
     m_intervalSpin->setButtonSymbols(QAbstractSpinBox::NoButtons);
-    layout->addWidget(m_intervalSpin, 2, 3);
+    layout->addWidget(m_intervalSpin, 1, 3);
 
-    // Row 3: 复选框
+    // Row 2: 复选框
     m_sampleCheck = new QCheckBox("启用留样功能");
     m_sampleCheck->setObjectName("StyledCheck");
     m_sampleCheck->setCursor(Qt::PointingHandCursor);
-    layout->addWidget(m_sampleCheck, 3, 0);
+    layout->addWidget(m_sampleCheck, 2, 0);
 
     QWidget* sampleBox = new QWidget();
     QHBoxLayout* sLayout = new QHBoxLayout(sampleBox);
@@ -354,7 +364,7 @@ QWidget* RecipePage::createBasicInfoPanel()
     m_sampleCupSpin->setEnabled(false);
     m_sampleCupSpin->setButtonSymbols(QAbstractSpinBox::NoButtons);
     sLayout->addWidget(m_sampleCupSpin);
-    layout->addWidget(sampleBox, 3, 1);
+    layout->addWidget(sampleBox, 2, 1);
     connect(m_sampleCheck, &QCheckBox::toggled, [=](bool checked) {
         m_sampleCupSpin->setEnabled(checked);
         sLabel->setEnabled(checked);
@@ -363,7 +373,7 @@ QWidget* RecipePage::createBasicInfoPanel()
     m_spareCheck = new QCheckBox("启用备料功能");
     m_spareCheck->setObjectName("StyledCheck");
     m_spareCheck->setCursor(Qt::PointingHandCursor);
-    layout->addWidget(m_spareCheck, 3, 2);
+    layout->addWidget(m_spareCheck, 2, 2);
 
     QWidget* spareBox = new QWidget();
     QHBoxLayout* spLayout = new QHBoxLayout(spareBox);
@@ -378,7 +388,7 @@ QWidget* RecipePage::createBasicInfoPanel()
     m_spareCupSpin->setEnabled(false);
     m_spareCupSpin->setButtonSymbols(QAbstractSpinBox::NoButtons);
     spLayout->addWidget(m_spareCupSpin);
-    layout->addWidget(spareBox, 3, 3);
+    layout->addWidget(spareBox, 2, 3);
     connect(m_spareCheck, &QCheckBox::toggled, [=](bool checked) {
         m_spareCupSpin->setEnabled(checked);
         spLabel->setEnabled(checked);
@@ -872,6 +882,51 @@ void RecipePage::onCancelClicked()
     qDebug() << "取消修改操作";
 }
 
+void RecipePage::onOpenRecipeClicked()
+{
+    openRecipe();
+}
+
+void RecipePage::openRecipe()
+{
+    // 打开文件选择对话框
+    QString filePath = QFileDialog::getOpenFileName(
+        this,
+        "打开配方文件",
+        m_recipeDir,
+        "JSON文件 (*.json);;所有文件 (*.*)"
+    );
+    
+    if (filePath.isEmpty()) {
+        return; // 用户取消了选择
+    }
+    
+    // 判断文件是否加密（简单判断：检查文件开头）
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QMessageBox::critical(this, "打开失败", 
+            QString("无法打开文件：\n%1\n%2").arg(filePath, file.errorString()));
+        return;
+    }
+    
+    QByteArray fileData = file.readAll();
+    file.close();
+    
+    bool encrypted = fileData.startsWith("ENCRYPTED:");
+    
+    // 加载配方
+    if (loadRecipeFromFile(filePath, encrypted)) {
+        QMessageBox::information(this, "打开成功", 
+            QString("配方已成功加载！\n\n文件路径：%1\n加密状态：%2")
+                .arg(filePath)
+                .arg(encrypted ? "已加密" : "未加密"));
+        
+        qDebug() << "=== 配方加载成功 ===";
+        qDebug() << "文件路径:" << filePath;
+        qDebug() << "加密状态:" << (encrypted ? "已加密" : "未加密");
+    }
+}
+
 QJsonObject RecipePage::toJsonObject() const
 {
     QJsonObject root;
@@ -977,11 +1032,135 @@ bool RecipePage::saveRecipeToFile(const QString& filePath, bool encrypt)
 
 bool RecipePage::loadRecipeFromFile(const QString& filePath, bool encrypted)
 {
-    // 预留：从文件加载配方
-    // TODO: 实现加载逻辑
-    Q_UNUSED(filePath);
-    Q_UNUSED(encrypted);
-    return false;
+    // 读取文件
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QMessageBox::critical(this, "加载失败", 
+            QString("无法读取文件：\n%1\n%2").arg(filePath, file.errorString()));
+        return false;
+    }
+    
+    QByteArray fileData = file.readAll();
+    file.close();
+    
+    // 如果需要解密
+    if (encrypted) {
+        fileData = decryptJson(fileData);
+        if (fileData.isEmpty()) {
+            QMessageBox::warning(this, "加载失败", "数据解密失败！");
+            return false;
+        }
+    }
+    
+    // 解析JSON
+    QJsonParseError error;
+    QJsonDocument doc = QJsonDocument::fromJson(fileData, &error);
+    
+    if (error.error != QJsonParseError::NoError) {
+        QMessageBox::critical(this, "加载失败", 
+            QString("JSON解析错误：\n%1").arg(error.errorString()));
+        return false;
+    }
+    
+    QJsonObject root = doc.object();
+    
+    // 加载配方基本信息
+    if (root.contains("recipeId") && root["recipeId"].isDouble()) {
+        m_recipeIdSpin->setValue(root["recipeId"].toInt());
+    }
+    if (root.contains("recipeName") && root["recipeName"].isString()) {
+        m_recipeNameEdit->setText(root["recipeName"].toString());
+    }
+    
+    // 加载基础设定
+    if (root.contains("basic") && root["basic"].isObject()) {
+        QJsonObject basic = root["basic"].toObject();
+        
+        if (basic.contains("shapeIndex") && basic["shapeIndex"].isDouble()) {
+            int index = basic["shapeIndex"].toInt();
+            if (index >= 0 && index < m_shapeCombo->count()) {
+                m_shapeCombo->setCurrentIndex(index);
+            }
+        }
+        
+        if (basic.contains("count") && basic["count"].isDouble()) {
+            m_countSpin->setValue(basic["count"].toInt());
+        }
+        
+        if (basic.contains("detectionModeIndex") && basic["detectionModeIndex"].isDouble()) {
+            int index = basic["detectionModeIndex"].toInt();
+            if (index >= 0 && index < m_modeCombo->count()) {
+                m_modeCombo->setCurrentIndex(index);
+            }
+        }
+        
+        if (basic.contains("interval") && basic["interval"].isDouble()) {
+            m_intervalSpin->setValue(basic["interval"].toInt());
+        }
+        
+        if (basic.contains("enableSample") && basic["enableSample"].isBool()) {
+            m_sampleCheck->setChecked(basic["enableSample"].toBool());
+        }
+        
+        if (basic.contains("sampleCupNo") && basic["sampleCupNo"].isDouble()) {
+            m_sampleCupSpin->setValue(basic["sampleCupNo"].toInt());
+        }
+        
+        if (basic.contains("enableSpare") && basic["enableSpare"].isBool()) {
+            m_spareCheck->setChecked(basic["enableSpare"].toBool());
+        }
+        
+        if (basic.contains("spareCupNo") && basic["spareCupNo"].isDouble()) {
+            m_spareCupSpin->setValue(basic["spareCupNo"].toInt());
+        }
+    }
+    
+    // 加载质量容差指标
+    if (root.contains("tolerance") && root["tolerance"].isObject()) {
+        QJsonObject tolerance = root["tolerance"].toObject();
+        
+        // 片重
+        if (tolerance.contains("weight") && tolerance["weight"].isObject()) {
+            QJsonObject weight = tolerance["weight"].toObject();
+            if (m_weightStd) m_weightStd->setValue(weight["std"].toDouble(0.0));
+            if (m_weightUpDev) m_weightUpDev->setValue(weight["upDev"].toDouble(0.0));
+            if (m_weightLowDev) m_weightLowDev->setValue(weight["lowDev"].toDouble(0.0));
+            if (m_weightUpLim) m_weightUpLim->setValue(weight["upLim"].toDouble(0.0));
+            if (m_weightLowLim) m_weightLowLim->setValue(weight["lowLim"].toDouble(0.0));
+        }
+        
+        // 厚度
+        if (tolerance.contains("thickness") && tolerance["thickness"].isObject()) {
+            QJsonObject thick = tolerance["thickness"].toObject();
+            if (m_thickStd) m_thickStd->setValue(thick["std"].toDouble(0.0));
+            if (m_thickUpDev) m_thickUpDev->setValue(thick["upDev"].toDouble(0.0));
+            if (m_thickLowDev) m_thickLowDev->setValue(thick["lowDev"].toDouble(0.0));
+            if (m_thickUpLim) m_thickUpLim->setValue(thick["upLim"].toDouble(0.0));
+            if (m_thickLowLim) m_thickLowLim->setValue(thick["lowLim"].toDouble(0.0));
+        }
+        
+        // 长度/直径
+        if (tolerance.contains("length") && tolerance["length"].isObject()) {
+            QJsonObject length = tolerance["length"].toObject();
+            if (m_lenStd) m_lenStd->setValue(length["std"].toDouble(0.0));
+            if (m_lenUpDev) m_lenUpDev->setValue(length["upDev"].toDouble(0.0));
+            if (m_lenLowDev) m_lenLowDev->setValue(length["lowDev"].toDouble(0.0));
+            if (m_lenUpLim) m_lenUpLim->setValue(length["upLim"].toDouble(0.0));
+            if (m_lenLowLim) m_lenLowLim->setValue(length["lowLim"].toDouble(0.0));
+        }
+        
+        // 硬度
+        if (tolerance.contains("hardness") && tolerance["hardness"].isObject()) {
+            QJsonObject hardness = tolerance["hardness"].toObject();
+            if (m_hardStd) m_hardStd->setValue(hardness["std"].toDouble(0.0));
+            if (m_hardUpDev) m_hardUpDev->setValue(hardness["upDev"].toDouble(0.0));
+            if (m_hardLowDev) m_hardLowDev->setValue(hardness["lowDev"].toDouble(0.0));
+            if (m_hardUpLim) m_hardUpLim->setValue(hardness["upLim"].toDouble(0.0));
+            if (m_hardLowLim) m_hardLowLim->setValue(hardness["lowLim"].toDouble(0.0));
+        }
+    }
+    
+    return true;
 }
 
 QByteArray RecipePage::encryptJson(const QByteArray& jsonData, const QString& key)

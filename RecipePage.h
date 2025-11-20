@@ -56,10 +56,14 @@ class RecipePage : public QWidget
 public:
     explicit RecipePage(QWidget* parent = nullptr);
     ~RecipePage();
+    
+    // 公开方法：打开配方（供外部调用）
+    void openRecipe();
 
 private slots:
     void onSaveClicked();
     void onCancelClicked();
+    void onOpenRecipeClicked();
     void onSampleCheckToggled(bool checked);
     void onSpareCheckToggled(bool checked);
 

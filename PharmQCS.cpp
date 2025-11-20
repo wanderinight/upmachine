@@ -127,8 +127,7 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
             QToolButton* btn = currentItem->findChild<QToolButton*>();
             if (btn) {
                 btn->setChecked(true);
-                // 断开连接，防止点击它再次刷新
-                btn->disconnect();
+                // 不断开连接，保持点击功能（用于配方按钮打开配方文件）
             }
 
             m_topLayout->addWidget(currentItem);
@@ -191,6 +190,15 @@ void PharmQCS::clearLayout(QLayout* layout)
 
 void PharmQCS::onMainMenuSelected(int index)
 {
+    // 特殊处理：如果点击的是配方按钮（index=0），且当前已经在配方页面
+    if (index == 0 && m_stackedWidget->currentIndex() == 1) {
+        // 已经在配方页面，触发打开配方功能
+        if (m_recipePage) {
+            m_recipePage->openRecipe();
+        }
+        return;
+    }
+    
     // 1. 切换 StackedWidget 到对应页面
     // 注意：m_modules 的 key 是 0-4，如果 stackedWidget 第0页是空白页，这里可能需要 +1
     // 假设 initContentPages 里按顺序添加了 0:Home(Blank), 1:Recipe, 2:Print...
@@ -252,8 +260,8 @@ void PharmQCS::initContentPages()
     m_stackedWidget->addWidget(homePage);
 
     // Index 1: 配方页面 - 使用RecipePage
-    RecipePage* recipePage = new RecipePage(this);
-    m_stackedWidget->addWidget(recipePage);
+    m_recipePage = new RecipePage(this);
+    m_stackedWidget->addWidget(m_recipePage);
 
     // Index 2~5: 对应 Module 1~4 (打印、设置、服务、用户)
     QStringList names = { "打印界面", "设置界面", "服务界面", "用户界面" };

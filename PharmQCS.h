@@ -55,6 +55,8 @@ private:
     QLabel* m_breadCrumb;    // 面包屑导航 (Menu / Template)
 
     QTimer* m_timer;
+    
+    RecipePage* m_recipePage; // 配方页面指针
 
     // 数据配置：存储每个模块的信息 (Key: Index)
     QMap<int, ModuleData> m_modules;
