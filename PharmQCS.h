@@ -11,6 +11,9 @@
 #include <QMap>
 #include <QCloseEvent>
 
+// 前向声明
+class RecipePage;
+
 // 定义模块数据的结构体
 struct ModuleData {
     QString name;

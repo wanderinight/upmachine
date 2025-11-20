@@ -1,4 +1,5 @@
 #include "PharmQCS.h"
+#include "RecipePage.h"
 #include <QDateTime>
 #include <QDebug>
 
@@ -250,8 +251,12 @@ void PharmQCS::initContentPages()
     homeLayout->addWidget(logo);
     m_stackedWidget->addWidget(homePage);
 
-    // Index 1~5: 对应 Module 0~4
-    QStringList names = { "配方界面", "打印界面", "设置界面", "服务界面", "用户界面" };
+    // Index 1: 配方页面 - 使用RecipePage
+    RecipePage* recipePage = new RecipePage(this);
+    m_stackedWidget->addWidget(recipePage);
+
+    // Index 2~5: 对应 Module 1~4 (打印、设置、服务、用户)
+    QStringList names = { "打印界面", "设置界面", "服务界面", "用户界面" };
 
     for (const QString& name : names) {
         QWidget* page = new QWidget();
