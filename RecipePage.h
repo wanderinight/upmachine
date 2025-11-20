@@ -12,6 +12,9 @@
 #include <QToolButton>
 #include <QParallelAnimationGroup>
 #include <QPropertyAnimation>
+#include <QLineEdit>
+#include <QJsonObject>
+#include <QJsonDocument>
 
 // ========================================================
 // 1. 自定义折叠控件类 (企业级折叠面板)
@@ -61,6 +64,10 @@ private slots:
     void onSpareCheckToggled(bool checked);
 
 private:
+    // --- 配方标识 ---
+    QLineEdit* m_recipeNameEdit;      // 配方名称输入框
+    QSpinBox* m_recipeIdSpin;         // 配方ID输入框
+    
     // --- 基本信息控件 ---
     QComboBox* m_shapeCombo;
     QSpinBox* m_countSpin;
@@ -70,6 +77,9 @@ private:
     QSpinBox* m_sampleCupSpin;
     QCheckBox* m_spareCheck;
     QSpinBox* m_spareCupSpin;
+    
+    // --- 文件保存相关 ---
+    QString m_recipeDir;              // 配方文件保存目录
 
     // --- 重量 ---
     QDoubleSpinBox* m_weightStd; QDoubleSpinBox* m_weightUpDev; QDoubleSpinBox* m_weightLowDev; QDoubleSpinBox* m_weightUpLim; QDoubleSpinBox* m_weightLowLim;
@@ -92,4 +102,13 @@ private:
     // 创建指标组的辅助函数 (纯布局，不带边框)
     void addToleranceRow(QGridLayout* layout, int row, const QString& title, const QString& unit,
         QDoubleSpinBox** std, QDoubleSpinBox** upDev, QDoubleSpinBox** lowDev, QDoubleSpinBox** upLim, QDoubleSpinBox** lowLim);
+    
+    // --- 数据序列化和文件操作 ---
+    QJsonObject toJsonObject() const; // 将当前配方数据转换为JSON对象
+    bool saveRecipeToFile(const QString& filePath, bool encrypt = false); // 保存配方到文件
+    bool loadRecipeFromFile(const QString& filePath, bool encrypted = false); // 从文件加载配方（预留）
+    
+    // --- 加密接口（预留） ---
+    static QByteArray encryptJson(const QByteArray& jsonData, const QString& key = ""); // 加密JSON数据
+    static QByteArray decryptJson(const QByteArray& encryptedData, const QString& key = ""); // 解密JSON数据
 };
