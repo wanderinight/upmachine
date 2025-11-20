@@ -9,8 +9,43 @@
 #include <QCheckBox>
 #include <QPushButton>
 #include <QGridLayout>
-#include <QFormLayout>
+#include <QToolButton>
+#include <QParallelAnimationGroup>
+#include <QPropertyAnimation>
 
+// ========================================================
+// 1. è‡ªå®šä¹‰æŠ˜å æ§ä»¶ç±» (ä¼ä¸šçº§æŠ˜å é¢æ¿)
+// ========================================================
+class CollapsibleBox : public QWidget {
+    Q_OBJECT
+        Q_PROPERTY(int contentHeight READ contentHeight WRITE setContentHeight) // ç”¨äºåŠ¨ç”»çš„å±æ€§
+
+public:
+    explicit CollapsibleBox(const QString& title, QWidget* content, QWidget* parent = nullptr);
+
+    // è·å–å†…éƒ¨çŠ¶æ€
+    bool isExpanded() const { return m_toggleBtn->isChecked(); }
+    // æ‰‹åŠ¨å±•å¼€/æŠ˜å 
+    void setExpanded(bool expanded);
+
+    int contentHeight() const { return m_contentHeight; }
+    void setContentHeight(int h);
+
+private slots:
+    void onToggled(bool checked);
+
+private:
+    QToolButton* m_toggleBtn;       // æ ‡é¢˜æ æŒ‰é’®
+    QScrollArea* m_contentArea;     // å†…å®¹æ»šåŠ¨åŒºï¼ˆç”¨äºè£å‰ªé«˜åº¦ï¼‰
+    QWidget* m_contentWidget;       // å®é™…å†…å®¹
+    QParallelAnimationGroup* m_animGroup; // åŠ¨ç”»ç»„
+    QPropertyAnimation* m_heightAnim;     // é«˜åº¦åŠ¨ç”»
+    int m_contentHeight = 0;        // å½“å‰åŠ¨æ€é«˜åº¦
+};
+
+// ========================================================
+// 2. ä¸»é¡µé¢ç±»
+// ========================================================
 class RecipePage : public QWidget
 {
     Q_OBJECT
@@ -19,70 +54,42 @@ public:
     explicit RecipePage(QWidget* parent = nullptr);
     ~RecipePage();
 
-    // »ñÈ¡µ±Ç°½çÃæÅäÖÃµÄÊı¾İ£¨Ê¾Àı½Ó¿Ú£©
-    // void getRecipeData(RecipeData& data); 
-
 private slots:
     void onSaveClicked();
     void onCancelClicked();
-
-    // Âß¼­Áª¶¯£ºµ±¹´Ñ¡¿ò±ä»¯Ê±£¬½ûÓÃ/ÆôÓÃ¶ÔÓ¦µÄÊäÈë¿ò
     void onSampleCheckToggled(bool checked);
     void onSpareCheckToggled(bool checked);
 
 private:
-    // --- »ù±¾²ÎÊı×é¼ş ---
-    QComboBox* m_shapeCombo;       // Æ¬ĞÍ
-    QSpinBox* m_countSpin;         // ÊıÁ¿
-    QComboBox* m_modeCombo;        // ¼ì²â·½Ê½
-    QSpinBox* m_intervalSpin;      // ¼ä¸ô
+    // --- åŸºæœ¬ä¿¡æ¯æ§ä»¶ ---
+    QComboBox* m_shapeCombo;
+    QSpinBox* m_countSpin;
+    QComboBox* m_modeCombo;
+    QSpinBox* m_intervalSpin;
+    QCheckBox* m_sampleCheck;
+    QSpinBox* m_sampleCupSpin;
+    QCheckBox* m_spareCheck;
+    QSpinBox* m_spareCupSpin;
 
-    QCheckBox* m_sampleCheck;      // ÊÇ·ñÁôÑù
-    QSpinBox* m_sampleCupSpin;     // ÁôÑù±­ºÅ
-    QCheckBox* m_spareCheck;       // ÊÇ·ñ½Ó±¸ÁÏ
-    QSpinBox* m_spareCupSpin;      // ±¸ÁÏ±­ºÅ
+    // --- é‡é‡ ---
+    QDoubleSpinBox* m_weightStd; QDoubleSpinBox* m_weightUpDev; QDoubleSpinBox* m_weightLowDev; QDoubleSpinBox* m_weightUpLim; QDoubleSpinBox* m_weightLowLim;
+    // --- åšåº¦ ---
+    QDoubleSpinBox* m_thickStd; QDoubleSpinBox* m_thickUpDev; QDoubleSpinBox* m_thickLowDev; QDoubleSpinBox* m_thickUpLim; QDoubleSpinBox* m_thickLowLim;
+    // --- é•¿åº¦ ---
+    QDoubleSpinBox* m_lenStd; QDoubleSpinBox* m_lenUpDev; QDoubleSpinBox* m_lenLowDev; QDoubleSpinBox* m_lenUpLim; QDoubleSpinBox* m_lenLowLim;
+    // --- ç¡¬åº¦ ---
+    QDoubleSpinBox* m_hardStd; QDoubleSpinBox* m_hardUpDev; QDoubleSpinBox* m_hardLowDev; QDoubleSpinBox* m_hardUpLim; QDoubleSpinBox* m_hardLowLim;
 
-    // --- ÎïÀíÖ¸±ê×é¼ş (ÖØÁ¿) ---
-    QDoubleSpinBox* m_weightStd;
-    QDoubleSpinBox* m_weightUpDev;
-    QDoubleSpinBox* m_weightLowDev;
-    QDoubleSpinBox* m_weightUpLim;
-    QDoubleSpinBox* m_weightLowLim;
-
-    // --- ÎïÀíÖ¸±ê×é¼ş (ºñ¶È) ---
-    QDoubleSpinBox* m_thickStd;
-    QDoubleSpinBox* m_thickUpDev;
-    QDoubleSpinBox* m_thickLowDev;
-    QDoubleSpinBox* m_thickUpLim;
-    QDoubleSpinBox* m_thickLowLim;
-
-    // --- ÎïÀíÖ¸±ê×é¼ş (³¤¶È/Ö±¾¶) ---
-    QDoubleSpinBox* m_lenStd;
-    QDoubleSpinBox* m_lenUpDev;
-    QDoubleSpinBox* m_lenLowDev;
-    QDoubleSpinBox* m_lenUpLim;
-    QDoubleSpinBox* m_lenLowLim;
-
-    // --- ÎïÀíÖ¸±ê×é¼ş (Ó²¶È) ---
-    QDoubleSpinBox* m_hardStd;
-    QDoubleSpinBox* m_hardUpDev;
-    QDoubleSpinBox* m_hardLowDev;
-    QDoubleSpinBox* m_hardUpLim;
-    QDoubleSpinBox* m_hardLowLim;
-
-    // --- ³õÊ¼»¯º¯Êı ---
+    // --- UIæ„å»ºå‡½æ•° ---
     void setupUI();
     void initStyle();
 
-    // ¸¨Öú£º´´½¨»ù±¾ĞÅÏ¢×é
-    QGroupBox* createBasicGroup();
+    // å†…å®¹åˆ›å»ºè¾…åŠ©å‡½æ•° (è¿”å› Widget è€Œä¸æ˜¯ GroupBox)
+    QWidget* createBasicInfoPanel();
+    QWidget* createDetectionPanel();
+    QWidget* createPLCPanel();
 
-    // ¸¨Öú£º´´½¨Í¨ÓÃµÄÎïÀíÖ¸±ê×é (±êÌâ£¬µ¥Î»£¬5¸öÊä³öÖ¸Õë)
-    QGroupBox* createToleranceGroup(const QString& title, const QString& unit,
-        QDoubleSpinBox** std, QDoubleSpinBox** upDev,
-        QDoubleSpinBox** lowDev, QDoubleSpinBox** upLim,
-        QDoubleSpinBox** lowLim);
-
-    // ¸¨Öú£º´´½¨ÏÂÎ»»úÔ¤Áô²ÎÊı×é
-    QGroupBox* createPLCGroup();
+    // åˆ›å»ºæŒ‡æ ‡ç»„çš„è¾…åŠ©å‡½æ•° (çº¯å¸ƒå±€ï¼Œä¸å¸¦è¾¹æ¡†)
+    void addToleranceRow(QGridLayout* layout, int row, const QString& title, const QString& unit,
+        QDoubleSpinBox** std, QDoubleSpinBox** upDev, QDoubleSpinBox** lowDev, QDoubleSpinBox** upLim, QDoubleSpinBox** lowLim);
 };
