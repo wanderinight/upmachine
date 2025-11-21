@@ -80,6 +80,9 @@ private:
     // currentIndex: Currently selected page index
     void updateTopHeader(bool isSubPage, int currentIndex = -1);
 
+    // Helper: Update button selection state (highlight selected button)
+    void updateButtonSelection(int selectedIndex);
+
     // Helper: Create nav item Widget
     // isBackBtn: Whether it's a back button (special style)
     QWidget* createNavItem(const QString& labelText, const QString& iconText, int pageIndex, const QString& colorBar, bool isBackBtn = false);

@@ -22,8 +22,9 @@ PharmQCS::PharmQCS(QWidget* parent)
     m_timer->start(1000);
     updateDateTime();
 
-    // 3. Default to Main Menu mode
-    onBackToHome();
+    // 3. Default to Main Page (主界面)
+    m_stackedWidget->setCurrentIndex(1);  // MainPage is at index 1
+    updateTopHeader(false);  // 显示所有导航按钮，不显示返回按钮（主页面按钮会自动高亮）
 
     // 4. Show full screen
     this->showFullScreen();
@@ -112,6 +113,14 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
 
             QWidget* item = createNavItem(data.name, data.icon, idx, data.color, false);
             m_topLayout->addWidget(item);
+            
+            // 如果是主页面按钮（index=-1），设置为选中状态
+            if (idx == -1) {
+                QToolButton* btn = item->findChild<QToolButton*>();
+                if (btn) {
+                    btn->setChecked(true);
+                }
+            }
         }
 
         m_topLayout->addStretch();
@@ -164,6 +173,7 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
     btn->setCursor(Qt::PointingHandCursor);
     btn->setCheckable(true); 
     btn->setProperty("barColor", colorBar); 
+    btn->setProperty("pageIndex", pageIndex);  // 保存页面索引，用于高亮选中状态
 
     if (isBackBtn) {
         btn->setObjectName("BackButton");
@@ -213,15 +223,51 @@ void PharmQCS::onMainMenuSelected(int index)
     int stackedIndex = index + 2;
     if (stackedIndex >= 0 && stackedIndex < m_stackedWidget->count()) {
         m_stackedWidget->setCurrentIndex(stackedIndex);
-        updateTopHeader(true, index);
+        
+        // 判断是否是主页面
+        if (index == -1) {
+            // 主页面：显示所有按钮，不显示返回按钮（主页面按钮会自动高亮）
+            updateTopHeader(false);
+        } else {
+            // 其他页面：显示返回按钮和当前页面按钮
+            updateTopHeader(true, index);
+        }
+    }
+}
+
+void PharmQCS::updateButtonSelection(int selectedIndex)
+{
+    // 更新所有按钮的选中状态
+    for (int i = 0; i < m_topLayout->count(); ++i) {
+        QLayoutItem* item = m_topLayout->itemAt(i);
+        if (item && item->widget()) {
+            QToolButton* btn = item->widget()->findChild<QToolButton*>();
+            if (btn && !btn->objectName().contains("BackButton")) {
+                // 检查这个按钮对应的索引
+                QVariant pageIndexVar = btn->property("pageIndex");
+                if (pageIndexVar.isValid() && pageIndexVar.toInt() == selectedIndex) {
+                    btn->setChecked(true);
+                } else {
+                    btn->setChecked(false);
+                }
+            }
+        }
+    }
+    
+    // 更新面包屑导航
+    if (m_modules.contains(selectedIndex)) {
+        ModuleData data = m_modules[selectedIndex];
+        m_breadCrumb->setText("Menu / " + data.name);
+    } else {
+        m_breadCrumb->setText("Menu");
     }
 }
 
 void PharmQCS::onBackToHome()
 {
-    // Switch to Home (Blank/Logo)
-    m_stackedWidget->setCurrentIndex(0);
-    updateTopHeader(false);
+    // Switch to Main Page (主界面)
+    m_stackedWidget->setCurrentIndex(1);  // MainPage is at index 1
+    updateTopHeader(false);  // 显示所有导航按钮，不显示返回按钮（主页面按钮会自动高亮）
 }
 
 void PharmQCS::initStatusBar()
