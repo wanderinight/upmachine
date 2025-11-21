@@ -1,0 +1,84 @@
+#ifndef DATABASEMANAGER_H
+#define DATABASEMANAGER_H
+
+#include <QObject>
+#include <QSqlDatabase>
+#include <QSqlQuery>
+#include <QSqlError>
+#include <QString>
+#include <QCryptographicHash>
+#include <QDebug>
+#include <QFile>
+#include <QTextStream>
+#include <QCoreApplication>
+#include <QDir>
+#include <QMessageBox>
+
+// User information structure
+struct UserInfo {
+    int id;
+    QString username;
+    QString realName;
+    QString employeeId;
+    QString department;
+    QStringList roles;          // Support multiple roles
+    QStringList roleNames;
+    bool isActive;
+    bool isLocked;
+    int failedAttempts;
+    QString lastLogin;
+};
+
+class DatabaseManager : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit DatabaseManager(QObject *parent = nullptr);
+    ~DatabaseManager();
+
+    // Database initialization
+    bool initDatabase();
+    
+    // User authentication
+    bool validateUser(const QString &username, const QString &password, UserInfo &userInfo);
+    
+    // Permission checking
+    bool checkPermission(int userId, const QString &permissionCode);
+    QStringList getUserPermissions(int userId);
+    
+    // User management
+    bool addUser(const QString &username, const QString &password, 
+                 const QString &realName, const QString &employeeId,
+                 const QList<int> &roleIds, const QString &createdBy);
+    bool assignUserRole(int userId, int roleId);
+    bool removeUserRole(int userId, int roleId);
+    
+    // Role queries
+    QList<QVariantMap> getRoleList();
+    
+    // Database maintenance
+    bool backupDatabase(const QString &backupPath);
+    QString getDatabasePath() const;
+
+private:
+    QSqlDatabase m_database;
+    QString m_dbPath;
+    
+    // Load SQL from resource file
+    bool loadSchemaFromResource();
+    
+    // Execute SQL script
+    bool executeSqlScript(const QString &sqlContent);
+    
+    // Password handling
+    QString hashPassword(const QString &password);
+    bool verifyPassword(const QString &inputPassword, const QString &storedHash);
+    
+    // Update login information
+    void updateLastLogin(int userId);
+    void handleFailedLogin(const QString &username);
+    void resetFailedAttempts(const QString &username);
+};
+
+#endif // DATABASEMANAGER_H
