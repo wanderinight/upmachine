@@ -1,4 +1,5 @@
 <RCC>
-    <qresource prefix="PharmQCS">
+    <qresource prefix="/database">
+        <file>database_schema.sql</file>
     </qresource>
 </RCC>
