@@ -136,7 +136,12 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
             m_topLayout->addWidget(backItem);
 
             // 2. Current Page Button
-            QWidget* currentItem = createNavItem(currentData.name, currentData.icon, currentIndex, currentData.color, false);
+            // 特殊处理：配方页面（index=0）按钮文字显示为"打开配方"
+            QString buttonText = currentData.name;
+            if (currentIndex == 0) {
+                buttonText = "打开配方";
+            }
+            QWidget* currentItem = createNavItem(buttonText, currentData.icon, currentIndex, currentData.color, false);
 
             // Force checked state
             QToolButton* btn = currentItem->findChild<QToolButton*>();
