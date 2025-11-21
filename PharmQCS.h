@@ -10,11 +10,13 @@
 #include <QVBoxLayout>
 #include <QMap>
 #include <QCloseEvent>
+#include "DatabaseManager.h" // For UserInfo
 
-// 前向声明
+// Forward declarations
 class RecipePage;
+class MainPage;
 
-// 定义模块数据的结构体
+// Define module data structure
 struct ModuleData {
     QString name;
     QString icon;
@@ -29,55 +31,59 @@ public:
     PharmQCS(QWidget* parent = nullptr);
     ~PharmQCS();
 
+    void setUserInfo(const UserInfo& info);
+
 protected:
-    // 核心功能：拦截关闭事件，防止退出
+    // Core function: Intercept close event to prevent exit
     void closeEvent(QCloseEvent* event) override;
 
 private slots:
     void updateDateTime();
 
-    // 槽函数：点击主菜单项
+    // Slot: Main menu item selected
     void onMainMenuSelected(int index);
 
-    // 槽函数：点击返回按钮
+    // Slot: Back button clicked
     void onBackToHome();
 
 private:
-    // UI组件
-    QWidget* m_topContainer;    // 顶部黑色区域
-    QHBoxLayout* m_topLayout;   // 顶部布局（需要动态增删控件）
+    // UI Components
+    QWidget* m_topContainer;    // Top black area
+    QHBoxLayout* m_topLayout;   // Top layout (dynamic)
 
-    QWidget* m_statusBar;       // 中间灰色状态条
-    QStackedWidget* m_stackedWidget; // 白色内容区
+    QWidget* m_statusBar;       // Middle gray status bar
+    QStackedWidget* m_stackedWidget; // White content area
 
-    QLabel* m_userLabel;     // 用户名
-    QLabel* m_dateTimeLabel; // 时间
-    QLabel* m_breadCrumb;    // 面包屑导航 (Menu / Template)
+    QLabel* m_userLabel;     // Username
+    QLabel* m_dateTimeLabel; // Time
+    QLabel* m_breadCrumb;    // Breadcrumb navigation
 
     QTimer* m_timer;
     
-    RecipePage* m_recipePage; // 配方页面指针
+    RecipePage* m_recipePage; // Recipe page pointer
+    MainPage* m_mainPage;     // Main page pointer
+    UserInfo m_userInfo;      // Current logged-in user
 
-    // 数据配置：存储每个模块的信息 (Key: Index)
+    // Data config: Store info for each module (Key: Index)
     QMap<int, ModuleData> m_modules;
 
-    // 初始化系列函数
-    void initData();     // 初始化菜单数据
+    // Initialization functions
+    void initData();     // Initialize menu data
     void setupUI();
     void initTopHeader();
     void initStatusBar();
     void initContentPages();
     void initStyle();
 
-    // 核心逻辑：根据状态刷新顶部导航栏
-    // isSubPage: true=显示子页面模式(返回+当前), false=显示主菜单模式(全部)
-    // currentIndex: 当前选中的页面索引
+    // Core logic: Refresh top navigation bar based on state
+    // isSubPage: true=Show subpage mode (Back + Current), false=Show main menu mode (All)
+    // currentIndex: Currently selected page index
     void updateTopHeader(bool isSubPage, int currentIndex = -1);
 
-    // 辅助函数：创建导航项 Widget
-    // isBackBtn: 是否为返回按钮（样式特殊）
+    // Helper: Create nav item Widget
+    // isBackBtn: Whether it's a back button (special style)
     QWidget* createNavItem(const QString& labelText, const QString& iconText, int pageIndex, const QString& colorBar, bool isBackBtn = false);
 
-    // 辅助函数：清空布局中的所有控件
+    // Helper: Clear all widgets in layout
     void clearLayout(QLayout* layout);
 };

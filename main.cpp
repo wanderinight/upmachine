@@ -112,6 +112,7 @@ int main(int argc, char *argv[])
     
     // Step 4: Start main application
     PharmQCS window;
+    window.setUserInfo(userInfo);
     // PharmQCS constructor already calls showFullScreen(), window will automatically display fullscreen
     
     return app.exec();

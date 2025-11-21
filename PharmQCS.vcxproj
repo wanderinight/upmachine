@@ -102,12 +102,14 @@
     <ClCompile Include="LicenseDialog.cpp" />
     <ClCompile Include="DatabaseManager.cpp" />
     <ClCompile Include="LoginDialog.cpp" />
+    <ClCompile Include="MainPage.cpp" />
   </ItemGroup>
   <ItemGroup>
     <QtMoc Include="RecipePage.h" />
     <QtMoc Include="LicenseDialog.h" />
     <QtMoc Include="DatabaseManager.h" />
     <QtMoc Include="LoginDialog.h" />
+    <QtMoc Include="MainPage.h" />
     <ClInclude Include="DeviceLock.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

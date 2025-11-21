@@ -85,6 +85,7 @@ void LoginDialog::setupUI()
 
     m_usernameEdit = new QLineEdit(loginFrame);
     m_usernameEdit->setPlaceholderText("Enter your username");
+    m_usernameEdit->setText("admin"); // Pre-fill for testing
     m_usernameEdit->setStyleSheet(
         "QLineEdit {"
         "    min-height: 45px;"
@@ -114,6 +115,7 @@ void LoginDialog::setupUI()
     m_passwordEdit = new QLineEdit(loginFrame);
     m_passwordEdit->setPlaceholderText("Enter your password");
     m_passwordEdit->setEchoMode(QLineEdit::Password);
+    m_passwordEdit->setText("Admin123!"); // Pre-fill for testing
     m_passwordEdit->setStyleSheet(
         "QLineEdit {"
         "    min-height: 45px;"
