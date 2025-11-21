@@ -72,37 +72,7 @@ void CollapsibleBox::onToggled(bool checked)
 
     if (checked) {
         // 展开：确保内容完全显示
-        // 强制刷新布局
-        m_contentWidget->adjustSize();
-        m_contentWidget->updateGeometry();
-
-        // 延迟一帧确保布局完成
-        QTimer::singleShot(10, this, [this]() {
-            // 获取内容实际高度
-            int contentHeight = m_contentWidget->sizeHint().height();
-
-            // 如果 sizeHint 不可靠，尝试其他方法
-            if (contentHeight < 200) {
-                contentHeight = m_contentWidget->minimumSizeHint().height();
-            }
-            if (contentHeight < 200 && m_contentWidget->layout()) {
-                contentHeight = m_contentWidget->layout()->sizeHint().height();
-            }
-
-            // 添加额外余量（防止内容被截断）
-            contentHeight += 40;
-
-            // 限制最大高度，避免超大内容
-            int maxAllowedHeight = 900;
-            contentHeight = qMin(contentHeight, maxAllowedHeight);
-
-            qDebug() << "折叠面板展开，计算高度:" << contentHeight;
-
-            // 执行动画
-            m_heightAnim->setStartValue(0);
-            m_heightAnim->setEndValue(contentHeight);
-            m_animGroup->start();
-            });
+        refreshContentHeight();
     }
     else {
         // 折叠
@@ -111,6 +81,40 @@ void CollapsibleBox::onToggled(bool checked)
         m_heightAnim->setEndValue(0);
         m_animGroup->start();
     }
+}
+
+void CollapsibleBox::refreshContentHeight()
+{
+    if (!m_toggleBtn->isChecked()) {
+        return;
+    }
+
+    // 强制刷新布局，避免内容高度计算不完整
+    m_contentWidget->adjustSize();
+    m_contentWidget->updateGeometry();
+
+    // 延迟一帧确保布局完成
+    QTimer::singleShot(0, this, [this]() {
+        int contentHeight = 0;
+
+        // 优先使用布局的 sizeHint（更接近实际完整高度）
+        if (m_contentWidget->layout()) {
+            contentHeight = m_contentWidget->layout()->sizeHint().height();
+        } else {
+            contentHeight = m_contentWidget->sizeHint().height();
+        }
+
+        // 添加额外余量（防止内容被截断）
+        contentHeight += 40;
+
+        qDebug() << "折叠面板重新计算高度:" << contentHeight;
+
+        // 执行动画：从当前高度平滑过渡到目标高度
+        int currentHeight = m_contentArea->maximumHeight();
+        m_heightAnim->setStartValue(currentHeight);
+        m_heightAnim->setEndValue(contentHeight);
+        m_animGroup->start();
+        });
 }
 
 void CollapsibleBox::setContentHeight(int h)
@@ -166,11 +170,12 @@ void RecipePage::setupUI()
     // 创建可折叠区域
     QWidget* detectionPanel = createDetectionPanel();
     CollapsibleBox* detectionBox = new CollapsibleBox("📋 药片检测参数配置", detectionPanel);
-    detectionBox->setExpanded(true);
+    detectionBox->setExpanded(true);  // 默认展开
     contentLayout->addWidget(detectionBox);
 
     QWidget* plcPanel = createPLCPanel();
     CollapsibleBox* plcBox = new CollapsibleBox("⚙️ PLC 下位机控制参数", plcPanel);
+    plcBox->setExpanded(true);  // 默认展开
     contentLayout->addWidget(plcBox);
 
     contentLayout->addStretch();
@@ -813,6 +818,21 @@ void RecipePage::initStyle()
         }
     )";
     setStyleSheet(qss);
+}
+
+void RecipePage::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+
+    // 页面真正显示后，再让所有已展开的折叠面板按实际内容高度重新计算一次
+    QTimer::singleShot(0, this, [this]() {
+        const auto boxes = findChildren<CollapsibleBox*>();
+        for (CollapsibleBox* box : boxes) {
+            if (box && box->isExpanded()) {
+                box->refreshContentHeight();
+            }
+        }
+    });
 }
 
 void RecipePage::onSampleCheckToggled(bool checked)

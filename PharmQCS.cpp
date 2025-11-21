@@ -1,15 +1,18 @@
 #include "PharmQCS.h"
 #include "RecipePage.h"
+#include "MainPage.h"
 #include <QDateTime>
 #include <QDebug>
 
 PharmQCS::PharmQCS(QWidget* parent)
     : QMainWindow(parent)
+    , m_recipePage(nullptr)
+    , m_mainPage(nullptr)
 {
-    // 1. 先设置窗口标志
+    // 1. Set window flags
     this->setWindowFlags(Qt::FramelessWindowHint | Qt::Window);
 
-    // 2. 初始化
+    // 2. Initialize
     initData();
     setupUI();
     initStyle();
@@ -19,10 +22,11 @@ PharmQCS::PharmQCS(QWidget* parent)
     m_timer->start(1000);
     updateDateTime();
 
-    // 3. 默认进入主菜单模式 (显示 Menu，不选中任何页面)
-    onBackToHome();
+    // 3. Default to Main Page (主界面)
+    m_stackedWidget->setCurrentIndex(1);  // MainPage is at index 1
+    updateTopHeader(false);  // 显示所有导航按钮，不显示返回按钮（主页面按钮会自动高亮）
 
-    // 4. 最后显示全屏（确保所有初始化完成后再全屏）
+    // 4. Show full screen
     this->showFullScreen();
 }
 
@@ -30,22 +34,32 @@ PharmQCS::~PharmQCS()
 {
 }
 
-// --- 核心功能：禁止退出 ---
+void PharmQCS::setUserInfo(const UserInfo& info)
+{
+    m_userInfo = info;
+    m_userLabel->setText(info.username);
+    
+    if (m_mainPage) {
+        m_mainPage->setUserInfo(info);
+    }
+}
+
+// --- Core: Prevent Exit ---
 void PharmQCS::closeEvent(QCloseEvent* event)
 {
-    // 忽略所有关闭请求，使 Alt+F4 失效
-    // 只有通过任务管理器强杀才能退出
     event->ignore();
 }
 
 void PharmQCS::initData()
 {
-    // 配置所有菜单项的数据
-    m_modules[0] = { "配方", "📋", "#FFD700" }; // 0: 配方 (金黄)
-    m_modules[1] = { "打印", "🖨️", "#00FFFF" }; // 1: 打印 (青色)
-    m_modules[2] = { "设置", "⚙️", "#C0C0C0" }; // 2: 设置 (银灰)
-    m_modules[3] = { "服务", "🔧", "#FF69B4" }; // 3: 服务 (粉红)
-    m_modules[4] = { "用户", "👤", "#87CEFA" }; // 4: 用户 (天蓝)
+    // Configure all menu items
+    // Use -1 for Main Page to place it first (or handle logic to show it first)
+    m_modules[-1] = { "主页", "🏠", "#52C41A" }; // -1: Main Page (Green)
+    m_modules[0] = { "配方", "📋", "#FFD700" }; // 0: Recipe (Gold)
+    m_modules[1] = { "打印", "🖨️", "#00FFFF" }; // 1: Print (Cyan)
+    m_modules[2] = { "设置", "⚙️", "#C0C0C0" }; // 2: Settings (Silver)
+    m_modules[3] = { "服务", "🔧", "#FF69B4" }; // 3: Service (Pink)
+    m_modules[4] = { "用户", "👤", "#87CEFA" }; // 4: User (SkyBlue)
 }
 
 void PharmQCS::setupUI()
@@ -57,15 +71,15 @@ void PharmQCS::setupUI()
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(0);
 
-    // 1. 顶部导航栏
+    // 1. Top Header
     initTopHeader();
     mainLayout->addWidget(m_topContainer);
 
-    // 2. 状态栏
+    // 2. Status Bar
     initStatusBar();
     mainLayout->addWidget(m_statusBar);
 
-    // 3. 内容区
+    // 3. Content Area
     m_stackedWidget = new QStackedWidget(this);
     initContentPages();
     mainLayout->addWidget(m_stackedWidget);
@@ -80,61 +94,64 @@ void PharmQCS::initTopHeader()
     m_topLayout = new QHBoxLayout(m_topContainer);
     m_topLayout->setContentsMargins(20, 10, 20, 10);
     m_topLayout->setSpacing(15);
-
-    // 初始状态由 onBackToHome 触发
 }
 
-// --- 核心逻辑：动态重绘顶部菜单 ---
+// --- Core Logic: Dynamic Header ---
 void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
 {
-    // 1. 清空当前布局内的所有按钮
+    // 1. Clear current layout
     clearLayout(m_topLayout);
 
     if (!isSubPage) {
-        // === 模式A：主菜单模式 ===
-        // 需求：内容靠左，显示所有选项
+        // === Mode A: Main Menu ===
+        m_breadCrumb->setText("Menu");
 
-        m_breadCrumb->setText("Menu"); // 更新状态栏面包屑
-
-        // 循环添加所有模块
+        // Add all modules
         for (auto it = m_modules.begin(); it != m_modules.end(); ++it) {
             int idx = it.key();
             ModuleData data = it.value();
 
             QWidget* item = createNavItem(data.name, data.icon, idx, data.color, false);
             m_topLayout->addWidget(item);
+            
+            // 如果是主页面按钮（index=-1），设置为选中状态
+            if (idx == -1) {
+                QToolButton* btn = item->findChild<QToolButton*>();
+                if (btn) {
+                    btn->setChecked(true);
+                }
+            }
         }
 
-        // 关键：添加弹簧，把所有按钮顶到左边
         m_topLayout->addStretch();
     }
     else {
-        // === 模式B：子页面模式 ===
-        // 需求：左侧显示返回按钮 + 当前选中的按钮
-
+        // === Mode B: Sub Page ===
         if (m_modules.contains(currentIndex)) {
             ModuleData currentData = m_modules[currentIndex];
-            m_breadCrumb->setText("Menu / " + currentData.name); // 更新面包屑
+            m_breadCrumb->setText("Menu / " + currentData.name);
 
-            // 1. 创建返回按钮 (Remote样式的图标)
-            // pageIndex设为-1表示这是返回键
-            QWidget* backItem = createNavItem("Remote", "🔙", -1, "#FFFFFF", true);
+            // 1. Back Button
+            QWidget* backItem = createNavItem("Remote", "🔙", -99, "#FFFFFF", true);
             m_topLayout->addWidget(backItem);
 
-            // 2. 创建当前选中页面的按钮
-            QWidget* currentItem = createNavItem(currentData.name, currentData.icon, currentIndex, currentData.color, false);
+            // 2. Current Page Button
+            // 特殊处理：配方页面（index=0）按钮文字显示为"打开配方"
+            QString buttonText = currentData.name;
+            if (currentIndex == 0) {
+                buttonText = "打开配方";
+            }
+            QWidget* currentItem = createNavItem(buttonText, currentData.icon, currentIndex, currentData.color, false);
 
-            // 强制设为选中状态，以显示底部彩条
-            // 因为 createNavItem 内部封装了 QWidget，我们需要找到里面的 QToolButton
+            // Force checked state
             QToolButton* btn = currentItem->findChild<QToolButton*>();
             if (btn) {
                 btn->setChecked(true);
-                // 不断开连接，保持点击功能（用于配方按钮打开配方文件）
             }
 
             m_topLayout->addWidget(currentItem);
 
-            // 3. 添加弹簧，保持靠左
+            // 3. Stretch
             m_topLayout->addStretch();
         }
     }
@@ -159,19 +176,18 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
     btn->setText(iconText);
     btn->setFixedSize(90, 80);
     btn->setCursor(Qt::PointingHandCursor);
-    btn->setCheckable(true); // 允许选中状态
-    btn->setProperty("barColor", colorBar); // 用于QSS动态颜色
+    btn->setCheckable(true); 
+    btn->setProperty("barColor", colorBar); 
+    btn->setProperty("pageIndex", pageIndex);  // 保存页面索引，用于高亮选中状态
 
     if (isBackBtn) {
-        //如果是返回按钮
-        btn->setObjectName("BackButton"); // 用于特殊QSS
+        btn->setObjectName("BackButton");
         connect(btn, &QToolButton::clicked, this, &PharmQCS::onBackToHome);
     }
     else {
-        //如果是普通菜单按钮
         connect(btn, &QToolButton::clicked, this, [=]() {
             onMainMenuSelected(pageIndex);
-            });
+        });
     }
 
     layout->addWidget(btn);
@@ -192,33 +208,71 @@ void PharmQCS::clearLayout(QLayout* layout)
 
 void PharmQCS::onMainMenuSelected(int index)
 {
-    // 特殊处理：如果点击的是配方按钮（index=0），且当前已经在配方页面
-    if (index == 0 && m_stackedWidget->currentIndex() == 1) {
-        // 已经在配方页面，触发打开配方功能
+    // Special handling: If clicking Recipe (index=0) and already on Recipe page
+    // Note: Recipe page is at stacked index 2 (0=Home, 1=MainPage, 2=Recipe)
+    if (index == 0 && m_stackedWidget->currentIndex() == 2) {
         if (m_recipePage) {
             m_recipePage->openRecipe();
         }
         return;
     }
     
-    // 1. 切换 StackedWidget 到对应页面
-    // 注意：m_modules 的 key 是 0-4，如果 stackedWidget 第0页是空白页，这里可能需要 +1
-    // 假设 initContentPages 里按顺序添加了 0:Home(Blank), 1:Recipe, 2:Print...
-    // 这里我们假设 stackedWidget 索引 1 对应 modules[0]
+    // Switch StackedWidget
+    // Mapping:
+    // Index -1 (MainPage) -> Stacked Index 1
+    // Index 0 (Recipe)    -> Stacked Index 2
+    // Index 1 (Print)     -> Stacked Index 3
+    // ...
+    // Formula: index + 2
+    
+    int stackedIndex = index + 2;
+    if (stackedIndex >= 0 && stackedIndex < m_stackedWidget->count()) {
+        m_stackedWidget->setCurrentIndex(stackedIndex);
+        
+        // 判断是否是主页面
+        if (index == -1) {
+            // 主页面：显示所有按钮，不显示返回按钮（主页面按钮会自动高亮）
+            updateTopHeader(false);
+        } else {
+            // 其他页面：显示返回按钮和当前页面按钮
+            updateTopHeader(true, index);
+        }
+    }
+}
 
-    m_stackedWidget->setCurrentIndex(index + 1);
-
-    // 2. 刷新顶部为 "子页面模式"
-    updateTopHeader(true, index);
+void PharmQCS::updateButtonSelection(int selectedIndex)
+{
+    // 更新所有按钮的选中状态
+    for (int i = 0; i < m_topLayout->count(); ++i) {
+        QLayoutItem* item = m_topLayout->itemAt(i);
+        if (item && item->widget()) {
+            QToolButton* btn = item->widget()->findChild<QToolButton*>();
+            if (btn && !btn->objectName().contains("BackButton")) {
+                // 检查这个按钮对应的索引
+                QVariant pageIndexVar = btn->property("pageIndex");
+                if (pageIndexVar.isValid() && pageIndexVar.toInt() == selectedIndex) {
+                    btn->setChecked(true);
+                } else {
+                    btn->setChecked(false);
+                }
+            }
+        }
+    }
+    
+    // 更新面包屑导航
+    if (m_modules.contains(selectedIndex)) {
+        ModuleData data = m_modules[selectedIndex];
+        m_breadCrumb->setText("Menu / " + data.name);
+    } else {
+        m_breadCrumb->setText("Menu");
+    }
 }
 
 void PharmQCS::onBackToHome()
 {
-    // 1. 切换回空白页或主页
-    m_stackedWidget->setCurrentIndex(0);
-
-    // 2. 刷新顶部为 "主菜单模式"
-    updateTopHeader(false);
+    // Switch to Main Page (主界面)
+    m_stackedWidget->setCurrentIndex(1);  // MainPage is at index 1
+    updateTopHeader(false);  // 显示所有导航按钮，不显示返回按钮（主页面按钮会自动高亮）
 }
 
 void PharmQCS::initStatusBar()
@@ -230,7 +284,6 @@ void PharmQCS::initStatusBar()
     QHBoxLayout* layout = new QHBoxLayout(m_statusBar);
     layout->setContentsMargins(20, 0, 20, 0);
 
-    // 左侧显示路径
     m_breadCrumb = new QLabel("Menu", m_statusBar);
     m_breadCrumb->setStyleSheet("color: white; font-weight: bold; font-family: Arial;");
     layout->addWidget(m_breadCrumb);
@@ -251,9 +304,9 @@ void PharmQCS::initStatusBar()
 
 void PharmQCS::initContentPages()
 {
-    // Index 0: 主屏幕（空白页或Logo页，对应主菜单状态）
+    // Stacked Index 0: Home Page (Logo)
     QWidget* homePage = new QWidget();
-    homePage->setStyleSheet("background-color: #404040;"); // 深色背景或Logo
+    homePage->setStyleSheet("background-color: #404040;");
     QLabel* logo = new QLabel("SOTAX PHARM QCS", homePage);
     logo->setStyleSheet("color: white; font-size: 40px; font-weight: bold;");
     logo->setAlignment(Qt::AlignCenter);
@@ -261,16 +314,20 @@ void PharmQCS::initContentPages()
     homeLayout->addWidget(logo);
     m_stackedWidget->addWidget(homePage);
 
-    // Index 1: 配方页面 - 使用RecipePage
+    // Stacked Index 1: Main Page (Module -1)
+    m_mainPage = new MainPage(this);
+    m_stackedWidget->addWidget(m_mainPage);
+
+    // Stacked Index 2: Recipe Page (Module 0)
     m_recipePage = new RecipePage(this);
     m_stackedWidget->addWidget(m_recipePage);
 
-    // Index 2~5: 对应 Module 1~4 (打印、设置、服务、用户)
+    // Stacked Index 3~6: Modules 1~4
     QStringList names = { "打印界面", "设置界面", "服务界面", "用户界面" };
 
     for (const QString& name : names) {
         QWidget* page = new QWidget();
-        page->setStyleSheet("background-color: #F5F5F7;"); // 内容页白色背景
+        page->setStyleSheet("background-color: #F5F5F7;");
         QVBoxLayout* layout = new QVBoxLayout(page);
         QLabel* label = new QLabel(name, page);
         label->setAlignment(Qt::AlignCenter);
@@ -283,20 +340,17 @@ void PharmQCS::initContentPages()
 void PharmQCS::initStyle()
 {
     QString qss = R"(
-        /* 顶部 Header */
         QWidget#TopHeader {
             background-color: #2b2b2b; 
             border-bottom: 1px solid #1a1a1a;
         }
         
-        /* 状态栏 */
         QWidget#StatusBar {
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #666666, stop:1 #555555);
             border-top: 1px solid #777;
             border-bottom: 1px solid #444;
         }
 
-        /* 通用按钮样式 (拟物化) */
         QToolButton {
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
                                       stop:0 #e6e6e6, 
@@ -316,22 +370,14 @@ void PharmQCS::initStyle()
                                       stop:0.5 #dcdcdc,
                                       stop:1.0 #b0b0b0);
         }
-
-        /* 选中状态：显示底部彩条 */
-        /* 注意：这里使用 checked 状态，颜色由 C++ 动态设置 property 后在此处无法直接读取变量 */
-        /* 所以我们使用了通用边框逻辑，具体的颜色在 C++ 里没有生效？ */
-        /* 修正：在QSS中使用动态属性选择器比较麻烦，最简单的是在C++里单独给选中的按钮设StyleSheet */
-        /* 为了保持代码整洁，我们在 C++ 的 updateTopHeader 中直接处理了选中按钮的边框颜色 */
         
         QToolButton:checked {
              background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
                                       stop:0 #e6e6e6, stop:0.5 #c0c0c0, stop:1.0 #a0a0a0);
-             /* 边框颜色由代码 setStyleSheet 覆盖 */
         }
 
-        /* 返回按钮特殊样式 (模拟图中的 Remote 文件夹返回) */
         QToolButton#BackButton {
-            border: 2px solid #FFD700; /* 金黄色边框 */
+            border: 2px solid #FFD700; 
             color: #FFD700;
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff, stop:1 #ddd);
         }

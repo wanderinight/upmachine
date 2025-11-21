@@ -15,6 +15,7 @@
 #include <QLineEdit>
 #include <QJsonObject>
 #include <QJsonDocument>
+#include <QShowEvent>
 
 // ========================================================
 // 1. 自定义折叠控件类 (企业级折叠面板)
@@ -30,6 +31,8 @@ public:
     bool isExpanded() const { return m_toggleBtn->isChecked(); }
     // 手动展开/折叠
     void setExpanded(bool expanded);
+    // 在已展开状态下，重新按内容计算高度（例如页面首次显示后调用）
+    void refreshContentHeight();
 
     int contentHeight() const { return m_contentHeight; }
     void setContentHeight(int h);
@@ -59,6 +62,9 @@ public:
     
     // 公开方法：打开配方（供外部调用）
     void openRecipe();
+
+protected:
+    void showEvent(QShowEvent* event) override;
 
 private slots:
     void onSaveClicked();
