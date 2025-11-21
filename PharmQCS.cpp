@@ -6,11 +6,10 @@
 PharmQCS::PharmQCS(QWidget* parent)
     : QMainWindow(parent)
 {
-    // 1. Kiosk模式设置：无边框 + 全屏
-    this->setWindowFlags(Qt::FramelessWindowHint);
-    this->showFullScreen();
+    // 1. 先设置窗口标志
+    this->setWindowFlags(Qt::FramelessWindowHint | Qt::Window);
 
-    // 初始化
+    // 2. 初始化
     initData();
     setupUI();
     initStyle();
@@ -20,8 +19,11 @@ PharmQCS::PharmQCS(QWidget* parent)
     m_timer->start(1000);
     updateDateTime();
 
-    // 默认进入主菜单模式 (显示 Menu，不选中任何页面)
+    // 3. 默认进入主菜单模式 (显示 Menu，不选中任何页面)
     onBackToHome();
+
+    // 4. 最后显示全屏（确保所有初始化完成后再全屏）
+    this->showFullScreen();
 }
 
 PharmQCS::~PharmQCS()
