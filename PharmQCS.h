@@ -16,6 +16,7 @@
 class RecipePage;
 class MainPage;
 class UserPage;
+class PrintPage;
 
 // Define module data structure
 struct ModuleData {
@@ -63,7 +64,8 @@ private:
     
     RecipePage* m_recipePage; // Recipe page pointer
     MainPage* m_mainPage;     // Main page pointer
-    UserPage* m_userPage;     // User page pointer
+    UserPage* m_userPage;      // User page pointer
+    PrintPage* m_printPage;   // Print page pointer
     UserInfo m_userInfo;      // Current logged-in user
 
     // Data config: Store info for each module (Key: Index)
