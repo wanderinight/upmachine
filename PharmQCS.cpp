@@ -2,6 +2,7 @@
 #include "RecipePage.h"
 #include "MainPage.h"
 #include "UserPage.h"
+#include "PrintPage.h"
 #include <QDateTime>
 #include <QDebug>
 
@@ -10,6 +11,7 @@ PharmQCS::PharmQCS(QWidget* parent)
     , m_recipePage(nullptr)
     , m_mainPage(nullptr)
     , m_userPage(nullptr)
+    , m_printPage(nullptr)
 {
     // 1. Set window flags
     this->setWindowFlags(Qt::FramelessWindowHint | Qt::Window);
@@ -324,15 +326,9 @@ void PharmQCS::initContentPages()
     m_recipePage = new RecipePage(this);
     m_stackedWidget->addWidget(m_recipePage);
 
-    // Stacked Index 3: Print (Module 1)
-    QWidget* printPage = new QWidget();
-    printPage->setStyleSheet("background-color: #F5F5F7;");
-    QVBoxLayout* printLayout = new QVBoxLayout(printPage);
-    QLabel* printLabel = new QLabel("打印界面", printPage);
-    printLabel->setAlignment(Qt::AlignCenter);
-    printLabel->setStyleSheet("color: #333; font-size: 48px;");
-    printLayout->addWidget(printLabel);
-    m_stackedWidget->addWidget(printPage);
+    // Stacked Index 3: Print Page (Module 1)
+    m_printPage = new PrintPage(this);
+    m_stackedWidget->addWidget(m_printPage);
 
     // Stacked Index 4: Settings (Module 2)
     QWidget* settingsPage = new QWidget();
