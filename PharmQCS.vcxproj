@@ -103,6 +103,7 @@
     <ClCompile Include="DatabaseManager.cpp" />
     <ClCompile Include="LoginDialog.cpp" />
     <ClCompile Include="MainPage.cpp" />
+    <ClCompile Include="VirtualKeyboard.cpp" />
   </ItemGroup>
   <ItemGroup>
     <QtMoc Include="RecipePage.h" />
@@ -110,6 +111,7 @@
     <QtMoc Include="DatabaseManager.h" />
     <QtMoc Include="LoginDialog.h" />
     <QtMoc Include="MainPage.h" />
+    <QtMoc Include="VirtualKeyboard.h" />
     <ClInclude Include="DeviceLock.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

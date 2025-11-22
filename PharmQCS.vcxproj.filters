@@ -35,6 +35,9 @@
     <QtMoc Include="MainPage.h">
       <Filter>Header Files</Filter>
     </QtMoc>
+    <QtMoc Include="VirtualKeyboard.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
     <ClCompile Include="PharmQCS.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -42,6 +45,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="MainPage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="VirtualKeyboard.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ResourceCompile Include="$pro_name$.rc">
