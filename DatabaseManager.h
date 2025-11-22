@@ -13,6 +13,8 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QMessageBox>
+#include <QVariant>
+#include <QVariantMap>
 
 // User information structure
 struct UserInfo {
@@ -56,6 +58,10 @@ public:
     
     // Role queries
     QList<QVariantMap> getRoleList();
+    QList<QVariantMap> searchRoles(const QString &keyword = "");
+    
+    // User queries
+    QList<QVariantMap> getUserList(const QString &keyword = "");
     
     // Database maintenance
     bool backupDatabase(const QString &backupPath);

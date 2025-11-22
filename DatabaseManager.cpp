@@ -413,10 +413,28 @@ bool DatabaseManager::removeUserRole(int userId, int roleId)
 
 QList<QVariantMap> DatabaseManager::getRoleList()
 {
+    return searchRoles("");
+}
+
+QList<QVariantMap> DatabaseManager::searchRoles(const QString &keyword)
+{
     QList<QVariantMap> roles;
     QSqlQuery query(m_database);
     
-    query.prepare("SELECT id, role_code, role_name, description FROM roles WHERE is_active = 1");
+    QString sql = "SELECT id, role_code, role_name, description FROM roles WHERE is_active = 1";
+    
+    if (!keyword.isEmpty()) {
+        sql += " AND (role_code LIKE ? OR role_name LIKE ? OR description LIKE ?)";
+    }
+    
+    query.prepare(sql);
+    
+    if (!keyword.isEmpty()) {
+        QString searchPattern = "%" + keyword + "%";
+        query.addBindValue(searchPattern);
+        query.addBindValue(searchPattern);
+        query.addBindValue(searchPattern);
+    }
     
     if (query.exec()) {
         while (query.next()) {
@@ -430,6 +448,57 @@ QList<QVariantMap> DatabaseManager::getRoleList()
     }
     
     return roles;
+}
+
+QList<QVariantMap> DatabaseManager::getUserList(const QString &keyword)
+{
+    QList<QVariantMap> users;
+    QSqlQuery query(m_database);
+    
+    QString sql = R"(
+        SELECT u.id, u.username, u.real_name, u.employee_id, u.department,
+               u.is_active, u.is_locked, u.last_login,
+               GROUP_CONCAT(r.role_name, ', ') as roles
+        FROM users u
+        LEFT JOIN user_roles ur ON u.id = ur.user_id
+        LEFT JOIN roles r ON ur.role_id = r.id AND r.is_active = 1
+    )";
+    
+    if (!keyword.isEmpty()) {
+        sql += " WHERE (u.username LIKE ? OR u.real_name LIKE ? OR u.employee_id LIKE ? OR u.department LIKE ?)";
+    }
+    
+    sql += " GROUP BY u.id ORDER BY u.username";
+    
+    query.prepare(sql);
+    
+    if (!keyword.isEmpty()) {
+        QString searchPattern = "%" + keyword + "%";
+        query.addBindValue(searchPattern);
+        query.addBindValue(searchPattern);
+        query.addBindValue(searchPattern);
+        query.addBindValue(searchPattern);
+    }
+    
+    if (query.exec()) {
+        while (query.next()) {
+            QVariantMap user;
+            user["id"] = query.value(0).toInt();
+            user["username"] = query.value(1).toString();
+            user["real_name"] = query.value(2).toString();
+            user["employee_id"] = query.value(3).toString();
+            user["department"] = query.value(4).toString();
+            user["is_active"] = query.value(5).toBool();
+            user["is_locked"] = query.value(6).toBool();
+            user["last_login"] = query.value(7).toString();
+            user["roles"] = query.value(8).toString();
+            users.append(user);
+        }
+    } else {
+        qCritical() << "Query user list failed:" << query.lastError().text();
+    }
+    
+    return users;
 }
 
 bool DatabaseManager::backupDatabase(const QString &backupPath)
