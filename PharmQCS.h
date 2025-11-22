@@ -15,6 +15,7 @@
 // Forward declarations
 class RecipePage;
 class MainPage;
+class UserPage;
 
 // Define module data structure
 struct ModuleData {
@@ -62,6 +63,7 @@ private:
     
     RecipePage* m_recipePage; // Recipe page pointer
     MainPage* m_mainPage;     // Main page pointer
+    UserPage* m_userPage;     // User page pointer
     UserInfo m_userInfo;      // Current logged-in user
 
     // Data config: Store info for each module (Key: Index)
