@@ -1,6 +1,7 @@
 #include "PharmQCS.h"
 #include "RecipePage.h"
 #include "MainPage.h"
+#include "UserPage.h"
 #include <QDateTime>
 #include <QDebug>
 
@@ -8,6 +9,7 @@ PharmQCS::PharmQCS(QWidget* parent)
     : QMainWindow(parent)
     , m_recipePage(nullptr)
     , m_mainPage(nullptr)
+    , m_userPage(nullptr)
 {
     // 1. Set window flags
     this->setWindowFlags(Qt::FramelessWindowHint | Qt::Window);
@@ -322,19 +324,39 @@ void PharmQCS::initContentPages()
     m_recipePage = new RecipePage(this);
     m_stackedWidget->addWidget(m_recipePage);
 
-    // Stacked Index 3~6: Modules 1~4
-    QStringList names = { "打印界面", "设置界面", "服务界面", "用户界面" };
+    // Stacked Index 3: Print (Module 1)
+    QWidget* printPage = new QWidget();
+    printPage->setStyleSheet("background-color: #F5F5F7;");
+    QVBoxLayout* printLayout = new QVBoxLayout(printPage);
+    QLabel* printLabel = new QLabel("打印界面", printPage);
+    printLabel->setAlignment(Qt::AlignCenter);
+    printLabel->setStyleSheet("color: #333; font-size: 48px;");
+    printLayout->addWidget(printLabel);
+    m_stackedWidget->addWidget(printPage);
 
-    for (const QString& name : names) {
-        QWidget* page = new QWidget();
-        page->setStyleSheet("background-color: #F5F5F7;");
-        QVBoxLayout* layout = new QVBoxLayout(page);
-        QLabel* label = new QLabel(name, page);
-        label->setAlignment(Qt::AlignCenter);
-        label->setStyleSheet("color: #333; font-size: 48px;");
-        layout->addWidget(label);
-        m_stackedWidget->addWidget(page);
-    }
+    // Stacked Index 4: Settings (Module 2)
+    QWidget* settingsPage = new QWidget();
+    settingsPage->setStyleSheet("background-color: #F5F5F7;");
+    QVBoxLayout* settingsLayout = new QVBoxLayout(settingsPage);
+    QLabel* settingsLabel = new QLabel("设置界面", settingsPage);
+    settingsLabel->setAlignment(Qt::AlignCenter);
+    settingsLabel->setStyleSheet("color: #333; font-size: 48px;");
+    settingsLayout->addWidget(settingsLabel);
+    m_stackedWidget->addWidget(settingsPage);
+
+    // Stacked Index 5: Service (Module 3)
+    QWidget* servicePage = new QWidget();
+    servicePage->setStyleSheet("background-color: #F5F5F7;");
+    QVBoxLayout* serviceLayout = new QVBoxLayout(servicePage);
+    QLabel* serviceLabel = new QLabel("服务界面", servicePage);
+    serviceLabel->setAlignment(Qt::AlignCenter);
+    serviceLabel->setStyleSheet("color: #333; font-size: 48px;");
+    serviceLayout->addWidget(serviceLabel);
+    m_stackedWidget->addWidget(servicePage);
+
+    // Stacked Index 6: User Page (Module 4)
+    m_userPage = new UserPage(this);
+    m_stackedWidget->addWidget(m_userPage);
 }
 
 void PharmQCS::initStyle()
