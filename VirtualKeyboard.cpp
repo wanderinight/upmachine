@@ -24,6 +24,9 @@ VirtualKeyboard::VirtualKeyboard(QWidget* parent)
     setAttribute(Qt::WA_ShowWithoutActivating);  // 显示时不激活，避免抢夺焦点
     setAttribute(Qt::WA_TranslucentBackground, false);
     
+    // 关键：虚拟键盘窗口本身也不要获取焦点
+    setFocusPolicy(Qt::NoFocus);
+    
     setupUI();
     initStyle();
     
@@ -52,6 +55,7 @@ void VirtualKeyboard::setupUI()
     
     // 键盘容器
     m_keyboardWidget = new QWidget(this);
+    m_keyboardWidget->setFocusPolicy(Qt::NoFocus);  // 关键：容器也不要获取焦点
     m_keyLayout = new QGridLayout(m_keyboardWidget);
     m_keyLayout->setSpacing(6);
     m_keyLayout->setContentsMargins(8, 8, 8, 8);
@@ -229,7 +233,15 @@ void VirtualKeyboard::initStyle()
 void VirtualKeyboard::showKeyboard()
 {
     if (m_isVisible) {
+        // 键盘已经显示，确保它在正确位置并提升层级
+        raise();
         return;
+    }
+    
+    // 确保窗口已创建（获得 windowHandle）
+    // 这对于模态对话框（QDialog::exec()）场景特别重要
+    if (!windowHandle()) {
+        create();  // 强制创建原生窗口
     }
     
     // 获取屏幕尺寸
@@ -246,6 +258,9 @@ void VirtualKeyboard::showKeyboard()
     QRect startGeometry(x, screenGeometry.height(), width(), height());
     QRect endGeometry(x, y, width(), height());
     
+    // 先标记为可见，防止重复调用
+    m_isVisible = true;
+    
     setGeometry(startGeometry);
     show();
     raise();
@@ -254,8 +269,6 @@ void VirtualKeyboard::showKeyboard()
     m_showAnimation->setStartValue(startGeometry);
     m_showAnimation->setEndValue(endGeometry);
     m_showAnimation->start();
-    
-    m_isVisible = true;
 }
 
 void VirtualKeyboard::hideKeyboard()
@@ -289,8 +302,17 @@ void VirtualKeyboard::setTargetWidget(QWidget* widget)
     
     // 设置瞬态父窗口，确保键盘显示在目标窗口之上
     if (m_targetWidget && m_targetWidget->window()) {
-        if (this->windowHandle() && m_targetWidget->window()->windowHandle()) {
-            this->windowHandle()->setTransientParent(m_targetWidget->window()->windowHandle());
+        QWidget* targetWindow = m_targetWidget->window();
+        
+        // 确保虚拟键盘有 windowHandle
+        if (!this->windowHandle()) {
+            this->create();  // 创建虚拟键盘的窗口句柄
+        }
+        
+        // 对于模态对话框，它应该已经有 windowHandle（因为 exec() 会显示它）
+        // 我们只需检查并设置 transientParent
+        if (this->windowHandle() && targetWindow->windowHandle()) {
+            this->windowHandle()->setTransientParent(targetWindow->windowHandle());
         }
     }
 }
