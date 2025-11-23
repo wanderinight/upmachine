@@ -1,4 +1,5 @@
 #include "MainPage.h"
+#include "PharmQCS.h"
 #include <QDebug>
 #include <QMessageBox>
 #include <QFileDialog>
@@ -167,15 +168,15 @@ void MainPage::setupUI()
     QGroupBox* stateGroup = new QGroupBox("设备状态", this);
     QHBoxLayout* stateLayout = new QHBoxLayout(stateGroup);
 
-    stateLayout->addWidget(new QLabel("物料杯索引:"));
-    m_materialCupLabel = new QLabel("0", this);
+    stateLayout->addWidget(new QLabel("备料杯:"));
+    m_materialCupLabel = new QLabel("未启用", this);
     m_materialCupLabel->setStyleSheet("font-weight: bold; font-size: 16px;");
     stateLayout->addWidget(m_materialCupLabel);
     
     stateLayout->addSpacing(30);
     
-    stateLayout->addWidget(new QLabel("样品杯索引:"));
-    m_sampleCupLabel = new QLabel("0", this);
+    stateLayout->addWidget(new QLabel("留样杯:"));
+    m_sampleCupLabel = new QLabel("未启用", this);
     m_sampleCupLabel->setStyleSheet("font-weight: bold; font-size: 16px;");
     stateLayout->addWidget(m_sampleCupLabel);
     
@@ -329,19 +330,64 @@ bool MainPage::loadRecipeFromFile(const QString& filePath)
         m_recipeEdit->setText("");
     }
     
-    // 读取是否留样
+    // 读取是否留样和备料信息
     bool enableSample = false;
+    bool enableSpare = false;
+    int sampleCupNo = 0;
+    int spareCupNo = 0;
+    
     if (root.contains("basic") && root["basic"].isObject()) {
         QJsonObject basic = root["basic"].toObject();
         if (basic.contains("enableSample") && basic["enableSample"].isBool()) {
             enableSample = basic["enableSample"].toBool();
+        }
+        if (basic.contains("enableSpare") && basic["enableSpare"].isBool()) {
+            enableSpare = basic["enableSpare"].toBool();
+        }
+        if (basic.contains("sampleCupNo") && basic["sampleCupNo"].isDouble()) {
+            sampleCupNo = basic["sampleCupNo"].toInt();
+        }
+        if (basic.contains("spareCupNo") && basic["spareCupNo"].isDouble()) {
+            spareCupNo = basic["spareCupNo"].toInt();
         }
     }
     
     // 显示是否留样（"是"或"否"）
     m_sampleRetentionEdit->setText(enableSample ? "是" : "否");
     
-    qDebug() << "配方加载成功 - 配方名称:" << recipeName << "是否留样:" << (enableSample ? "是" : "否");
+    // 更新备料杯和留样杯显示
+    if (enableSpare) {
+        m_materialCupLabel->setText(QString::number(spareCupNo));
+    } else {
+        m_materialCupLabel->setText("未启用");
+    }
+    
+    if (enableSample) {
+        m_sampleCupLabel->setText(QString::number(sampleCupNo));
+    } else {
+        m_sampleCupLabel->setText("未启用");
+    }
+    
+    qDebug() << "配方加载成功 - 配方名称:" << recipeName 
+             << "是否留样:" << (enableSample ? "是" : "否")
+             << "留样杯号:" << (enableSample ? QString::number(sampleCupNo) : "未启用")
+             << "是否备料:" << (enableSpare ? "是" : "否")
+             << "备料杯号:" << (enableSpare ? QString::number(spareCupNo) : "未启用");
+    
+    // 通知配方页面也加载该配方
+    // MainPage是PharmQCS的子窗口，通过parent()获取主窗口
+    QWidget* mainWindow = this;
+    while (mainWindow && mainWindow->parent()) {
+        QWidget* parent = qobject_cast<QWidget*>(mainWindow->parent());
+        if (!parent) break;
+        mainWindow = parent;
+    }
+    
+    // 尝试转换为PharmQCS
+    PharmQCS* pharmQCS = qobject_cast<PharmQCS*>(mainWindow);
+    if (pharmQCS) {
+        pharmQCS->loadRecipeInRecipePage(filePath);
+    }
     
     return true;
 }

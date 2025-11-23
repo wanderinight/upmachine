@@ -34,6 +34,9 @@ public:
     ~PharmQCS();
 
     void setUserInfo(const UserInfo& info);
+    
+    // 通知配方页面加载配方（从主页面调用）
+    void loadRecipeInRecipePage(const QString& filePath);
 
 protected:
     // Core function: Intercept close event to prevent exit

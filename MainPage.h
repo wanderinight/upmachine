@@ -23,6 +23,9 @@
 #include "ModbusTcpClient.h"
 #include "HardwareAddressMapping.h"
 
+// Forward declaration
+class PharmQCS;
+
 class MainPage : public QWidget
 {
     Q_OBJECT

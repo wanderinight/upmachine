@@ -48,6 +48,14 @@ void PharmQCS::setUserInfo(const UserInfo& info)
     }
 }
 
+void PharmQCS::loadRecipeInRecipePage(const QString& filePath)
+{
+    if (m_recipePage && !filePath.isEmpty()) {
+        m_recipePage->loadRecipeFromFilePath(filePath);
+        qDebug() << "已通知配方页面加载配方:" << filePath;
+    }
+}
+
 // --- Core: Prevent Exit ---
 void PharmQCS::closeEvent(QCloseEvent* event)
 {
@@ -139,7 +147,13 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
             QWidget* backItem = createNavItem("Remote", "🔙", -99, "#FFFFFF", true);
             m_topLayout->addWidget(backItem);
 
-            // 2. Current Page Button
+            // 2. 特殊处理：配方页面（index=0）先添加"新建配方"按钮
+            if (currentIndex == 0) {
+                QWidget* newRecipeItem = createNavItem("新建配方", "➕", -98, "#52C41A", false);
+                m_topLayout->addWidget(newRecipeItem);
+            }
+
+            // 3. Current Page Button
             // 特殊处理：配方页面（index=0）按钮文字显示为"打开配方"
             QString buttonText = currentData.name;
             if (currentIndex == 0) {
@@ -155,7 +169,7 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
 
             m_topLayout->addWidget(currentItem);
 
-            // 3. Stretch
+            // 4. Stretch
             m_topLayout->addStretch();
         }
     }
@@ -187,6 +201,15 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
     if (isBackBtn) {
         btn->setObjectName("BackButton");
         connect(btn, &QToolButton::clicked, this, &PharmQCS::onBackToHome);
+    }
+    else if (pageIndex == -98) {
+        // "新建配方"按钮
+        btn->setObjectName("NewRecipeButton");
+        connect(btn, &QToolButton::clicked, this, [=]() {
+            if (m_recipePage) {
+                m_recipePage->newRecipe();
+            }
+        });
     }
     else {
         connect(btn, &QToolButton::clicked, this, [=]() {
