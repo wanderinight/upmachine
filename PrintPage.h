@@ -10,6 +10,8 @@
 #include <QGraphicsView>
 #include <QGraphicsScene>
 
+class PdfMultiPagView;
+
 class PrintPage : public QWidget
 {
     Q_OBJECT
@@ -35,9 +37,7 @@ private:
     QPushButton* m_printBtn;
     
     // PDF Preview Area
-    QScrollArea* m_previewArea;
-    QWidget* m_previewWidget;
-    QLabel* m_previewLabel;
+    PdfMultiPagView* m_pdfView;
     
     // Helper methods
     void updatePreview();

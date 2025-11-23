@@ -36,13 +36,13 @@
     <Import Project="$(QtMsBuild)\qt_defaults.props" />
   </ImportGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="QtSettings">
-    <QtInstall>6.10.0_msvc2022_64</QtInstall>
-    <QtModules>core;gui;widgets;sql;printsupport;serialbus</QtModules>
+    <QtInstall>6.10.1_msvc2022_64</QtInstall>
+    <QtModules>core;gui;widgets;sql;printsupport;serialbus;pdf</QtModules>
     <QtBuildConfig>debug</QtBuildConfig>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'" Label="QtSettings">
     <QtInstall>6.10.0_msvc2022_64</QtInstall>
-    <QtModules>core;gui;widgets;sql;printsupport;serialbus</QtModules>
+    <QtModules>core;gui;widgets;sql;printsupport;serialbus;pdf</QtModules>
     <QtBuildConfig>release</QtBuildConfig>
   </PropertyGroup>
   <Target Name="QtMsBuildNotFound" BeforeTargets="CustomBuild;ClCompile" Condition="!Exists('$(QtMsBuild)\qt.targets') or !Exists('$(QtMsBuild)\qt.props')">
@@ -104,6 +104,7 @@
     <ClCompile Include="LoginDialog.cpp" />
     <ClCompile Include="MainPage.cpp" />
     <ClCompile Include="PrintPage.cpp" />
+    <ClCompile Include="PdfMultiPagView.cpp" />
     <ClCompile Include="VirtualKeyboard.cpp" />
     <ClCompile Include="UserPage.cpp" />
     <ClCompile Include="ModbusTcpClient.cpp" />
@@ -115,6 +116,7 @@
     <QtMoc Include="LoginDialog.h" />
     <QtMoc Include="MainPage.h" />
     <QtMoc Include="PrintPage.h" />
+    <QtMoc Include="PdfMultiPagView.h" />
     <QtMoc Include="VirtualKeyboard.h" />
     <QtMoc Include="UserPage.h" />
     <QtMoc Include="ModbusTcpClient.h" />
