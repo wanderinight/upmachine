@@ -37,12 +37,12 @@
   </ImportGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="QtSettings">
     <QtInstall>6.10.0_msvc2022_64</QtInstall>
-    <QtModules>core;gui;widgets;sql;printsupport</QtModules>
+    <QtModules>core;gui;widgets;sql;printsupport;serialbus</QtModules>
     <QtBuildConfig>debug</QtBuildConfig>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'" Label="QtSettings">
     <QtInstall>6.10.0_msvc2022_64</QtInstall>
-    <QtModules>core;gui;widgets;sql;printsupport</QtModules>
+    <QtModules>core;gui;widgets;sql;printsupport;serialbus</QtModules>
     <QtBuildConfig>release</QtBuildConfig>
   </PropertyGroup>
   <Target Name="QtMsBuildNotFound" BeforeTargets="CustomBuild;ClCompile" Condition="!Exists('$(QtMsBuild)\qt.targets') or !Exists('$(QtMsBuild)\qt.props')">
@@ -106,6 +106,7 @@
     <ClCompile Include="PrintPage.cpp" />
     <ClCompile Include="VirtualKeyboard.cpp" />
     <ClCompile Include="UserPage.cpp" />
+    <ClCompile Include="ModbusTcpClient.cpp" />
   </ItemGroup>
   <ItemGroup>
     <QtMoc Include="RecipePage.h" />
@@ -116,7 +117,8 @@
     <QtMoc Include="PrintPage.h" />
     <QtMoc Include="VirtualKeyboard.h" />
     <QtMoc Include="UserPage.h" />
-    <ClInclude Include="..\DT-Star-upper-computer\DebugVersion\HardwareAddressMapping.h" />
+    <QtMoc Include="ModbusTcpClient.h" />
+    <ClInclude Include="HardwareAddressMapping.h" />
     <ClInclude Include="DeviceLock.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
