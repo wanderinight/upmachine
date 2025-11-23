@@ -10,7 +10,11 @@
 #include <QGroupBox>
 #include <QTimer>
 #include <QDateTime>
+#include <QMessageBox>
+#include <QList>
 #include "DatabaseManager.h" // For UserInfo struct
+#include "ModbusTcpClient.h"
+#include "HardwareAddressMapping.h"
 
 class MainPage : public QWidget
 {
@@ -27,16 +31,36 @@ private slots:
     void updateDateTime();
     void onStartClicked();
     void onStopClicked();
+    void onConnectClicked();
+    void onDisconnectClicked();
+    void onModbusConnectionStateChanged(bool connected);
+    void onModbusError(const QString& errorMessage);
+    void onReadPlcData();  // 定时读取PLC数据
+    void onHoldingRegisterRealReadCompleted(quint16 address, float value);  // 处理REAL类型数据读取完成
 
 private:
     void setupUI();
     void initStyle();
+    void updateConnectionStatus(bool connected);
+    void readNextData();  // 读取下一个数据（串行读取）
+
+    // 数据读取队列
+    struct ReadRequest {
+        quint16 address;
+        QString name;
+    };
+    QList<ReadRequest> m_readQueue;
+    int m_currentReadIndex;
+    
+    // 连接状态跟踪
+    bool m_lastConnectionState;  // 上一次的连接状态，用于避免重复提示
 
     // Header Info
     QLabel* m_operatorLabel;
     QLabel* m_permissionLabel;
     QLabel* m_dateLabel;
     QTimer* m_timer;
+    QTimer* m_dataReadTimer;  // 用于定时读取PLC数据
 
     // Machine Parameters (Placeholders for now)
     QLineEdit* m_productNameEdit;
@@ -56,4 +80,15 @@ private:
     // Controls
     QPushButton* m_startBtn;
     QPushButton* m_stopBtn;
+    
+    // Modbus连接相关
+    QPushButton* m_connectBtn;
+    QPushButton* m_disconnectBtn;
+    QLabel* m_connectionStatusLabel;
+    ModbusTcpClient* m_modbusClient;
+    
+    // PLC连接参数
+    static constexpr const char* PLC_IP = "192.168.1.88";
+    static constexpr quint16 PLC_PORT = 502;
+    static constexpr int PLC_UNIT_ID = 1;
 };
