@@ -1,4 +1,5 @@
 #include "PrintPage.h"
+#include "PdfMultiPagView.h"
 #include <QDebug>
 #include <QMessageBox>
 #include <QFileDialog>
@@ -65,28 +66,11 @@ void PrintPage::setupUI()
 
     mainLayout->addWidget(buttonWidget);
 
-    // PDF预览区域
-    m_previewArea = new QScrollArea(this);
-    m_previewArea->setObjectName("PreviewArea");
-    m_previewArea->setWidgetResizable(true);
-    m_previewArea->setFrameShape(QFrame::Box);
-    m_previewArea->setAlignment(Qt::AlignCenter);
-    m_previewArea->setMinimumHeight(400);
-
-    m_previewWidget = new QWidget();
-    m_previewWidget->setObjectName("PreviewWidget");
-    QVBoxLayout* previewLayout = new QVBoxLayout(m_previewWidget);
-    previewLayout->setContentsMargins(20, 20, 20, 20);
-    previewLayout->setAlignment(Qt::AlignCenter);
-
-    m_previewLabel = new QLabel("PDF预览区域\n\n点击\"预览\"按钮加载PDF文档", m_previewWidget);
-    m_previewLabel->setObjectName("PreviewLabel");
-    m_previewLabel->setAlignment(Qt::AlignCenter);
-    m_previewLabel->setWordWrap(true);
-    previewLayout->addWidget(m_previewLabel);
-
-    m_previewArea->setWidget(m_previewWidget);
-    mainLayout->addWidget(m_previewArea, 1); // 设置拉伸因子为1，占据剩余空间
+    // PDF预览区域 - 使用PdfMultiPagView
+    m_pdfView = new PdfMultiPagView(this);
+    m_pdfView->setObjectName("PreviewArea");
+    m_pdfView->setMinimumHeight(400);
+    mainLayout->addWidget(m_pdfView, 1); // 设置拉伸因子为1，占据剩余空间
 
     // 连接信号
     connect(m_autoMeasureStartBtn, &QPushButton::clicked, this, &PrintPage::onAutoMeasureStart);
@@ -119,21 +103,32 @@ void PrintPage::onPreview()
 {
     qDebug() << "预览PDF";
     
-    // TODO: 实现PDF预览逻辑
-    // 这里可以打开文件对话框选择PDF文件，或者加载生成的PDF
+    // 打开文件对话框选择PDF文件
+    QString filePath = QFileDialog::getOpenFileName(
+        this,
+        "选择PDF文件",
+        "",
+        "PDF文件 (*.pdf);;所有文件 (*.*)"
+    );
     
-    // 示例：更新预览标签显示预览信息
-    QString previewText = QString(
-        "PDF预览\n\n"
-        "文档名称: 测量报告_%1.pdf\n"
-        "生成时间: %2\n"
-        "页数: 1\n\n"
-        "（实际预览将显示PDF内容）"
-    ).arg(QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss"))
-     .arg(QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss"));
+    if (filePath.isEmpty()) {
+        qDebug() << "用户取消了文件选择";
+        return;
+    }
     
-    m_previewLabel->setText(previewText);
-    updatePreview();
+    qDebug() << "选择的PDF文件:" << filePath;
+    
+    // 加载PDF到预览视图
+    if (m_pdfView->loadPdf(filePath)) {
+        qDebug() << "PDF加载成功，页数:" << m_pdfView->getPageCount();
+        QMessageBox::information(this, "成功", 
+            QString("PDF文件加载成功！\n文件: %1\n页数: %2")
+                .arg(QFileInfo(filePath).fileName())
+                .arg(m_pdfView->getPageCount()));
+    } else {
+        qDebug() << "PDF加载失败";
+        QMessageBox::warning(this, "错误", "无法加载PDF文件，请检查文件是否有效。");
+    }
 }
 
 void PrintPage::onPrint()
@@ -153,8 +148,10 @@ void PrintPage::onPrint()
 
 void PrintPage::updatePreview()
 {
-    // 更新预览区域显示
-    m_previewWidget->adjustSize();
+    // 更新预览区域显示（如果需要）
+    if (m_pdfView) {
+        m_pdfView->update();
+    }
 }
 
 void PrintPage::initStyle()
@@ -276,26 +273,10 @@ void PrintPage::initStyle()
         }
         
         /* ==================== 预览区域 ==================== */
-        QScrollArea#PreviewArea {
+        QWidget#PreviewArea {
             border: 2px solid #D9D9D9;
             border-radius: 10px;
             background-color: #FAFAFA;
-        }
-        
-        QWidget#PreviewWidget {
-            background-color: #FFFFFF;
-            border-radius: 8px;
-            min-height: 500px;
-        }
-        
-        QLabel#PreviewLabel {
-            font-size: 16px;
-            color: #595959;
-            padding: 40px;
-            background-color: #F5F5F5;
-            border: 2px dashed #D9D9D9;
-            border-radius: 8px;
-            min-height: 400px;
         }
         
         /* ==================== 滚动条样式 ==================== */

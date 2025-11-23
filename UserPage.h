@@ -8,6 +8,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QGroupBox>
 #include "DatabaseManager.h"
 
 class UserPage : public QWidget

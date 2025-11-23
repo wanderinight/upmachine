@@ -38,7 +38,7 @@ CollapsibleBox::CollapsibleBox(const QString& title, QWidget* content, QWidget* 
     m_toggleBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     m_toggleBtn->setArrowType(Qt::RightArrow);
     m_toggleBtn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    m_toggleBtn->setFixedHeight(54);
+    m_toggleBtn->setFixedHeight(40);
     m_toggleBtn->setCursor(Qt::PointingHandCursor);
     m_toggleBtn->setObjectName("CollapseHeader");
 
@@ -153,8 +153,8 @@ RecipePage::~RecipePage() = default;
 void RecipePage::setupUI()
 {
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(0, 0, 0, 0);
-    mainLayout->setSpacing(0);
+    mainLayout->setContentsMargins(20, 20, 20, 20);
+    mainLayout->setSpacing(20);
 
     QScrollArea* scrollArea = new QScrollArea(this);
     scrollArea->setWidgetResizable(true);
@@ -162,50 +162,43 @@ void RecipePage::setupUI()
     scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
     QWidget* scrollContent = new QWidget();
-    scrollContent->setObjectName("PageContent");
     QVBoxLayout* contentLayout = new QVBoxLayout(scrollContent);
-    contentLayout->setContentsMargins(36, 32, 36, 32);
+    contentLayout->setContentsMargins(20, 20, 20, 20);
     contentLayout->setSpacing(20);
 
     // 创建可折叠区域
     QWidget* detectionPanel = createDetectionPanel();
-    CollapsibleBox* detectionBox = new CollapsibleBox("📋 药片检测参数配置", detectionPanel);
+    CollapsibleBox* detectionBox = new CollapsibleBox("药片检测参数配置", detectionPanel);
     detectionBox->setExpanded(true);  // 默认展开
     contentLayout->addWidget(detectionBox);
 
     QWidget* plcPanel = createPLCPanel();
-    CollapsibleBox* plcBox = new CollapsibleBox("⚙️ PLC 下位机控制参数", plcPanel);
+    CollapsibleBox* plcBox = new CollapsibleBox("PLC 下位机控制参数", plcPanel);
     plcBox->setExpanded(true);  // 默认展开
     contentLayout->addWidget(plcBox);
 
     contentLayout->addStretch();
 
     // 底部按钮栏
-    QWidget* bottomBar = new QWidget(this);
-    bottomBar->setObjectName("BottomBar");
-    bottomBar->setFixedHeight(90);
+    QGroupBox* bottomBar = new QGroupBox("配方信息", this);
     QHBoxLayout* btnLayout = new QHBoxLayout(bottomBar);
-    btnLayout->setContentsMargins(36, 16, 36, 16);
-    btnLayout->setSpacing(16);
+    btnLayout->setContentsMargins(20, 20, 20, 20);
+    btnLayout->setSpacing(12);
     
     // 配方标识输入框（左侧）
-    QLabel* nameLabel = new QLabel("配方名称:", this);
-    nameLabel->setObjectName("FieldLabel");
+    QLabel* nameLabel = new QLabel("配方名称:", bottomBar);
     btnLayout->addWidget(nameLabel);
     
-    m_recipeNameEdit = new QLineEdit(this);
-    m_recipeNameEdit->setObjectName("StyledSpin");
+    m_recipeNameEdit = new QLineEdit(bottomBar);
     m_recipeNameEdit->setPlaceholderText("请输入配方名称");
     m_recipeNameEdit->setMaxLength(50);
     m_recipeNameEdit->setFixedWidth(200);
     btnLayout->addWidget(m_recipeNameEdit);
     
-    QLabel* idLabel = new QLabel("配方ID:", this);
-    idLabel->setObjectName("FieldLabel");
+    QLabel* idLabel = new QLabel("配方ID:", bottomBar);
     btnLayout->addWidget(idLabel);
     
-    m_recipeIdSpin = new QSpinBox(this);
-    m_recipeIdSpin->setObjectName("StyledSpin");
+    m_recipeIdSpin = new QSpinBox(bottomBar);
     m_recipeIdSpin->setRange(1, 999999);
     m_recipeIdSpin->setValue(1);
     m_recipeIdSpin->setButtonSymbols(QAbstractSpinBox::NoButtons);
@@ -214,16 +207,12 @@ void RecipePage::setupUI()
     
     btnLayout->addStretch();
 
-    QPushButton* btnCancel = new QPushButton("取消修改", this);
-    btnCancel->setFixedSize(130, 44);
-    btnCancel->setObjectName("BtnCancel");
-    btnCancel->setCursor(Qt::PointingHandCursor);
+    QPushButton* btnCancel = new QPushButton("取消修改", bottomBar);
+    btnCancel->setFixedSize(130, 40);
     connect(btnCancel, &QPushButton::clicked, this, &RecipePage::onCancelClicked);
 
-    QPushButton* btnSave = new QPushButton("保存配方", this);
-    btnSave->setFixedSize(130, 44);
-    btnSave->setObjectName("BtnSave");
-    btnSave->setCursor(Qt::PointingHandCursor);
+    QPushButton* btnSave = new QPushButton("保存配方", bottomBar);
+    btnSave->setFixedSize(130, 40);
     connect(btnSave, &QPushButton::clicked, this, &RecipePage::onSaveClicked);
 
     btnLayout->addWidget(btnCancel);
@@ -237,43 +226,26 @@ void RecipePage::setupUI()
 QWidget* RecipePage::createDetectionPanel()
 {
     QWidget* container = new QWidget();
-    container->setObjectName("CardWidget");
     QVBoxLayout* layout = new QVBoxLayout(container);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
+    layout->setContentsMargins(20, 20, 20, 20);
+    layout->setSpacing(20);
 
     // 基本信息区域
-    QWidget* basicSection = new QWidget();
-    basicSection->setObjectName("ContentSection");
+    QGroupBox* basicSection = new QGroupBox("基础设定", container);
     QVBoxLayout* basicLayout = new QVBoxLayout(basicSection);
-    basicLayout->setContentsMargins(32, 28, 32, 28);
-    basicLayout->setSpacing(24);
-
-    QLabel* subTitle1 = new QLabel("基础设定");
-    subTitle1->setObjectName("SubTitle");
-    basicLayout->addWidget(subTitle1);
+    basicLayout->setContentsMargins(20, 20, 20, 20);
+    basicLayout->setSpacing(20);
 
     QWidget* basicInfo = createBasicInfoPanel();
     basicLayout->addWidget(basicInfo);
 
     layout->addWidget(basicSection);
 
-    // 分割线
-    QFrame* line = new QFrame();
-    line->setFrameShape(QFrame::HLine);
-    line->setObjectName("SectionDivider");
-    layout->addWidget(line);
-
     // 质量指标区域
-    QWidget* toleranceSection = new QWidget();
-    toleranceSection->setObjectName("ContentSection");
+    QGroupBox* toleranceSection = new QGroupBox("质量容差指标", container);
     QVBoxLayout* toleranceLayout = new QVBoxLayout(toleranceSection);
-    toleranceLayout->setContentsMargins(32, 28, 32, 32);
-    toleranceLayout->setSpacing(24);
-
-    QLabel* subTitle2 = new QLabel("质量容差指标");
-    subTitle2->setObjectName("SubTitle");
-    toleranceLayout->addWidget(subTitle2);
+    toleranceLayout->setContentsMargins(20, 20, 20, 20);
+    toleranceLayout->setSpacing(20);
 
     // 表格布局
     QGridLayout* grid = new QGridLayout();
@@ -284,7 +256,7 @@ QWidget* RecipePage::createDetectionPanel()
     QStringList headers = { "指标项", "标准值", "允许上偏差", "允许下偏差", "不合格上限", "不合格下限" };
     for (int i = 0; i < headers.size(); ++i) {
         QLabel* h = new QLabel(headers[i]);
-        h->setObjectName("TableHeader");
+        h->setStyleSheet("font-weight: bold; background-color: #f0f0f0; padding: 8px;");
         if (i > 0) h->setAlignment(Qt::AlignCenter);
         grid->addWidget(h, 0, i);
     }
@@ -306,28 +278,24 @@ QWidget* RecipePage::createBasicInfoPanel()
     QWidget* widget = new QWidget();
     QGridLayout* layout = new QGridLayout(widget);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setHorizontalSpacing(48);
-    layout->setVerticalSpacing(22);
+    layout->setHorizontalSpacing(20);
+    layout->setVerticalSpacing(20);
     layout->setColumnStretch(1, 1);
     layout->setColumnStretch(3, 1);
 
     auto createLabel = [](QString t) {
         QLabel* l = new QLabel(t);
-        l->setObjectName("FieldLabel");
         return l;
         };
 
     // Row 0
     layout->addWidget(createLabel("药片片型"), 0, 0);
     m_shapeCombo = new QComboBox();
-    m_shapeCombo->setObjectName("StyledCombo");
     m_shapeCombo->addItems({ "圆形", "长圆形", "椭圆形", "菱形", "三角形" });
-    m_shapeCombo->setCursor(Qt::PointingHandCursor);
     layout->addWidget(m_shapeCombo, 0, 1);
 
     layout->addWidget(createLabel("药片数量"), 0, 2);
     m_countSpin = new QSpinBox();
-    m_countSpin->setObjectName("StyledSpin");
     m_countSpin->setRange(1, 10000);
     m_countSpin->setValue(100);
     m_countSpin->setButtonSymbols(QAbstractSpinBox::NoButtons);
@@ -336,14 +304,11 @@ QWidget* RecipePage::createBasicInfoPanel()
     // Row 1
     layout->addWidget(createLabel("检测方式"), 1, 0);
     m_modeCombo = new QComboBox();
-    m_modeCombo->setObjectName("StyledCombo");
     m_modeCombo->addItems({ "默认全检", "只检重量" });
-    m_modeCombo->setCursor(Qt::PointingHandCursor);
     layout->addWidget(m_modeCombo, 1, 1);
 
     layout->addWidget(createLabel("检测间隔"), 1, 2);
     m_intervalSpin = new QSpinBox();
-    m_intervalSpin->setObjectName("StyledSpin");
     m_intervalSpin->setRange(0, 1440);
     m_intervalSpin->setValue(30);
     m_intervalSpin->setSuffix(" min");
@@ -352,8 +317,6 @@ QWidget* RecipePage::createBasicInfoPanel()
 
     // Row 2: 复选框
     m_sampleCheck = new QCheckBox("启用留样功能");
-    m_sampleCheck->setObjectName("StyledCheck");
-    m_sampleCheck->setCursor(Qt::PointingHandCursor);
     layout->addWidget(m_sampleCheck, 2, 0);
 
     QWidget* sampleBox = new QWidget();
@@ -361,11 +324,9 @@ QWidget* RecipePage::createBasicInfoPanel()
     sLayout->setContentsMargins(0, 0, 0, 0);
     sLayout->setSpacing(12);
     QLabel* sLabel = createLabel("留样杯号");
-    sLabel->setObjectName("DependentLabel");
     sLabel->setEnabled(false);
     sLayout->addWidget(sLabel);
     m_sampleCupSpin = new QSpinBox();
-    m_sampleCupSpin->setObjectName("StyledSpin");
     m_sampleCupSpin->setEnabled(false);
     m_sampleCupSpin->setButtonSymbols(QAbstractSpinBox::NoButtons);
     sLayout->addWidget(m_sampleCupSpin);
@@ -376,8 +337,6 @@ QWidget* RecipePage::createBasicInfoPanel()
         });
 
     m_spareCheck = new QCheckBox("启用备料功能");
-    m_spareCheck->setObjectName("StyledCheck");
-    m_spareCheck->setCursor(Qt::PointingHandCursor);
     layout->addWidget(m_spareCheck, 2, 2);
 
     QWidget* spareBox = new QWidget();
@@ -385,11 +344,9 @@ QWidget* RecipePage::createBasicInfoPanel()
     spLayout->setContentsMargins(0, 0, 0, 0);
     spLayout->setSpacing(12);
     QLabel* spLabel = createLabel("备料杯号");
-    spLabel->setObjectName("DependentLabel");
     spLabel->setEnabled(false);
     spLayout->addWidget(spLabel);
     m_spareCupSpin = new QSpinBox();
-    m_spareCupSpin->setObjectName("StyledSpin");
     m_spareCupSpin->setEnabled(false);
     m_spareCupSpin->setButtonSymbols(QAbstractSpinBox::NoButtons);
     spLayout->addWidget(m_spareCupSpin);
@@ -407,12 +364,10 @@ void RecipePage::addToleranceRow(QGridLayout* layout, int row, const QString& ti
     QDoubleSpinBox** upLim, QDoubleSpinBox** lowLim)
 {
     QLabel* label = new QLabel(title);
-    label->setObjectName("RowHeader");
     layout->addWidget(label, row, 0);
 
     auto createSpin = [&](QDoubleSpinBox** ptr) {
         *ptr = new QDoubleSpinBox();
-        (*ptr)->setObjectName("TableSpin");
         (*ptr)->setRange(0.00, 9999.99);
         (*ptr)->setDecimals(2);
         (*ptr)->setSuffix(" " + unit);
@@ -431,32 +386,28 @@ void RecipePage::addToleranceRow(QGridLayout* layout, int row, const QString& ti
 QWidget* RecipePage::createPLCPanel()
 {
     QWidget* container = new QWidget();
-    container->setObjectName("CardWidget");
     QVBoxLayout* mainLayout = new QVBoxLayout(container);
-    mainLayout->setContentsMargins(32, 28, 32, 32);
-    mainLayout->setSpacing(24);
+    mainLayout->setContentsMargins(20, 20, 20, 20);
+    mainLayout->setSpacing(20);
 
-    QLabel* info = new QLabel("💡 在此配置与 PLC 寄存器 (D2000-D2050) 通讯的物理参数");
-    info->setObjectName("InfoLabel");
+    QLabel* info = new QLabel("在此配置与 PLC 寄存器 (D2000-D2050) 通讯的物理参数");
     mainLayout->addWidget(info);
 
     QGridLayout* layout = new QGridLayout();
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setVerticalSpacing(22);
-    layout->setHorizontalSpacing(48);
+    layout->setVerticalSpacing(20);
+    layout->setHorizontalSpacing(20);
     layout->setColumnStretch(1, 1);
     layout->setColumnStretch(3, 1);
 
     auto createLabel = [](QString t) {
         QLabel* l = new QLabel(t);
-        l->setObjectName("FieldLabel");
         return l;
         };
 
     auto addField = [&](QString name, QString suffix, int r, int c, int range = 100) {
         layout->addWidget(createLabel(name), r, c);
         QSpinBox* sb = new QSpinBox();
-        sb->setObjectName("StyledSpin");
         sb->setRange(0, range);
         sb->setSuffix(suffix);
         sb->setButtonSymbols(QAbstractSpinBox::NoButtons);
@@ -468,7 +419,6 @@ QWidget* RecipePage::createPLCPanel()
 
     layout->addWidget(createLabel("气缸压力"), 1, 0);
     QDoubleSpinBox* pressureSpin = new QDoubleSpinBox();
-    pressureSpin->setObjectName("StyledSpin");
     pressureSpin->setRange(0, 10);
     pressureSpin->setSuffix(" bar");
     pressureSpin->setButtonSymbols(QAbstractSpinBox::NoButtons);
@@ -480,344 +430,159 @@ QWidget* RecipePage::createPLCPanel()
 
 void RecipePage::initStyle()
 {
-    const QString qss = R"(
-        /* ==================== 全局样式 ==================== */
-        QWidget#PageContent {
-            background-color: #F0F2F5;
+    setStyleSheet(R"(
+        /* ==================== GroupBox 样式 - 与主页面一致 ==================== */
+        QGroupBox {
+            font-weight: bold;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            margin-top: 10px;
+            padding-top: 15px;
         }
-
+        QGroupBox::title {
+            subcontrol-origin: margin;
+            subcontrol-position: top left;
+            padding: 0 5px;
+            left: 10px; 
+        }
+        
         /* ==================== 折叠面板标题栏 ==================== */
         QToolButton#CollapseHeader {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #FFFFFF, stop:1 #FAFAFA);
-            border: 1px solid #D9D9D9;
-            border-radius: 8px;
-            padding-left: 20px;
-            font-size: 16px;
-            font-weight: 600;
-            color: #262626;
+            background-color: #f0f0f0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding-left: 15px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
             text-align: left;
         }
         QToolButton#CollapseHeader:hover {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #F5FAFF, stop:1 #E6F7FF);
-            border-color: #40A9FF;
+            background-color: #e0e0e0;
         }
         QToolButton#CollapseHeader:checked {
-            background-color: #FFFFFF;
+            background-color: #f0f0f0;
             border-bottom: none;
             border-bottom-left-radius: 0px;
             border-bottom-right-radius: 0px;
-            color: #1890FF;
-            border-color: #1890FF;
-            border-width: 2px;
-            padding-left: 19px;
         }
         QToolButton#CollapseHeader::menu-indicator {
             image: none;
         }
-
-        /* ==================== 卡片容器 ==================== */
-        QWidget#CardWidget {
-            background-color: #FFFFFF;
-            border: 2px solid #1890FF;
+        
+        /* ==================== 折叠面板内容区域 ==================== */
+        QScrollArea {
+            border: 1px solid #ccc;
             border-top: none;
-            border-bottom-left-radius: 8px;
-            border-bottom-right-radius: 8px;
+            border-bottom-left-radius: 6px;
+            border-bottom-right-radius: 6px;
+            background-color: #fff;
         }
-
-        QWidget#ContentSection {
-            background-color: transparent;
-        }
-
-        /* ==================== 分割线 ==================== */
-        QFrame#SectionDivider {
-            background-color: #F0F0F0;
-            min-height: 1px;
-            max-height: 1px;
-            border: none;
-        }
-
+        
         /* ==================== 标签样式 ==================== */
-        QLabel#SubTitle {
-            font-size: 15px;
-            font-weight: 600;
-            color: #1890FF;
-            padding: 0 0 12px 0;
-            border-bottom: 2px solid #BAE7FF;
-        }
-        QLabel#FieldLabel {
+        QLabel {
             font-size: 14px;
-            color: #262626;
-            font-weight: 500;
-            min-width: 80px;
         }
-        QLabel#DependentLabel {
-            font-size: 14px;
-            color: #262626;
-            font-weight: 500;
-        }
-        QLabel#DependentLabel:disabled {
-            color: #BFBFBF;
-        }
-        QLabel#TableHeader {
-            color: #595959;
-            font-size: 13px;
-            font-weight: 600;
-            padding: 12px 16px;
-            background-color: #FAFAFA;
-            border: 1px solid #F0F0F0;
-        }
-        QLabel#RowHeader {
-            font-size: 14px;
-            font-weight: 600;
-            color: #262626;
-            padding: 12px 16px;
-            background-color: #F5F5F5;
-            border: 1px solid #F0F0F0;
-        }
-        QLabel#InfoLabel {
-            color: #595959;
-            font-size: 14px;
-            padding: 14px 18px;
-            background-color: #E6F7FF;
-            border-left: 4px solid #1890FF;
-            border-radius: 4px;
-        }
-
-        /* ==================== 下拉框样式 ==================== */
-        QComboBox#StyledCombo {
-            min-height: 42px;
-            border: 2px solid #D9D9D9;
-            border-radius: 6px;
-            padding: 8px 40px 8px 16px;
-            background-color: #FFFFFF;
-            font-size: 14px;
-            color: #262626;
-        }
-        QComboBox#StyledCombo:hover {
-            border-color: #40A9FF;
-            background-color: #F5FAFF;
-        }
-        QComboBox#StyledCombo:focus {
-            border-color: #1890FF;
-            border-width: 2px;
-            background-color: #FFFFFF;
-        }
-        QComboBox#StyledCombo:disabled {
-            background-color: #F5F5F5;
-            color: #BFBFBF;
-            border-color: #D9D9D9;
-        }
-        QComboBox#StyledCombo::drop-down {
-            subcontrol-origin: padding;
-            subcontrol-position: center right;
-            width: 38px;
-            border: none;
-            background: transparent;
-        }
-        QComboBox#StyledCombo::down-arrow {
-            image: none;
-            border-left: 6px solid transparent;
-            border-right: 6px solid transparent;
-            border-top: 7px solid #8C8C8C;
-            width: 0;
-            height: 0;
-            margin-right: 12px;
-        }
-        QComboBox#StyledCombo::down-arrow:hover {
-            border-top-color: #1890FF;
-        }
-        QComboBox#StyledCombo QAbstractItemView {
-            background-color: #FFFFFF;
-            border: 2px solid #1890FF;
-            border-radius: 6px;
-            outline: none;
-            padding: 6px 0;
-            selection-background-color: #E6F7FF;
-            selection-color: #1890FF;
-        }
-        QComboBox#StyledCombo QAbstractItemView::item {
-            min-height: 40px;
-            padding: 0 16px;
-            color: #262626;
-        }
-        QComboBox#StyledCombo QAbstractItemView::item:hover {
-            background-color: #F5F5F5;
-        }
-        QComboBox#StyledCombo QAbstractItemView::item:selected {
-            background-color: #E6F7FF;
-            color: #1890FF;
-            font-weight: 600;
-        }
-
-        /* ==================== 数字输入框样式 ==================== */
-        QSpinBox#StyledSpin, QDoubleSpinBox#StyledSpin {
-            min-height: 42px;
-            border: 2px solid #D9D9D9;
-            border-radius: 6px;
-            padding: 8px 16px;
-            background-color: #FFFFFF;
-            font-size: 14px;
-            color: #262626;
-        }
-        QSpinBox#StyledSpin:hover, QDoubleSpinBox#StyledSpin:hover {
-            border-color: #40A9FF;
-            background-color: #F5FAFF;
-        }
-        QSpinBox#StyledSpin:focus, QDoubleSpinBox#StyledSpin:focus {
-            border-color: #1890FF;
-            border-width: 2px;
-            background-color: #FFFFFF;
-        }
-        QSpinBox#StyledSpin:disabled, QDoubleSpinBox#StyledSpin:disabled {
-            background-color: #F5F5F5;
-            color: #BFBFBF;
-            border-color: #D9D9D9;
-        }
-
-        /* ==================== 文本输入框样式 ==================== */
+        
+        /* ==================== 输入框样式 - 与主页面一致 ==================== */
         QLineEdit {
-            min-height: 42px;
-            border: 2px solid #D9D9D9;
-            border-radius: 6px;
-            padding: 8px 16px;
-            background-color: #FFFFFF;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
             font-size: 14px;
-            color: #262626;
-        }
-        QLineEdit:hover {
-            border-color: #40A9FF;
-            background-color: #F5FAFF;
         }
         QLineEdit:focus {
-            border-color: #1890FF;
-            border-width: 2px;
-            background-color: #FFFFFF;
+            border: 1px solid #52C41A;
         }
-        QLineEdit:disabled {
-            background-color: #F5F5F5;
-            color: #BFBFBF;
-            border-color: #D9D9D9;
-        }
-
-        /* ==================== 表格内数字框 ==================== */
-        QDoubleSpinBox#TableSpin {
-            min-height: 38px;
-            border: 1px solid #E8E8E8;
-            border-radius: 0px;
-            padding: 8px 12px;
-            background-color: #FFFFFF;
-            font-size: 14px;
-            color: #262626;
-        }
-        QDoubleSpinBox#TableSpin:hover {
-            border-color: #40A9FF;
-            background-color: #F5FAFF;
-            border-width: 2px;
-            padding: 7px 11px;
-        }
-        QDoubleSpinBox#TableSpin:focus {
-            border-color: #1890FF;
-            border-width: 2px;
-            padding: 7px 11px;
-            background-color: #FFFFFF;
-        }
-
-        /* ==================== 复选框样式 ==================== */
-        QCheckBox#StyledCheck {
-            spacing: 10px;
-            color: #262626;
-            font-size: 14px;
-            font-weight: 500;
-        }
-        QCheckBox#StyledCheck::indicator {
-            width: 20px;
-            height: 20px;
+        
+        /* ==================== 下拉框样式 ==================== */
+        QComboBox {
+            padding: 5px;
+            border: 1px solid #ccc;
             border-radius: 4px;
-            border: 2px solid #D9D9D9;
-            background-color: #FFFFFF;
+            font-size: 14px;
+            min-height: 20px;
         }
-        QCheckBox#StyledCheck::indicator:hover {
-            border-color: #40A9FF;
-            background-color: #F5FAFF;
+        QComboBox:focus {
+            border: 1px solid #52C41A;
         }
-        QCheckBox#StyledCheck::indicator:checked {
-            background-color: #1890FF;
-            border-color: #1890FF;
-            image: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTQiIGhlaWdodD0iMTAiIHZpZXdCb3g9IjAgMCAxNCAxMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMSA1TDUgOUwxMyAxIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+);
-        }
-        QCheckBox#StyledCheck::indicator:checked:hover {
-            background-color: #40A9FF;
-        }
-
-        /* ==================== 底部栏 ==================== */
-        QWidget#BottomBar {
-            background-color: #FFFFFF;
-            border-top: 2px solid #E8E8E8;
-        }
-
-        /* ==================== 按钮样式 ==================== */
-        QPushButton#BtnSave {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #40A9FF, stop:1 #1890FF);
-            color: #FFFFFF;
+        QComboBox::drop-down {
             border: none;
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 15px;
         }
-        QPushButton#BtnSave:hover {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #69C0FF, stop:1 #40A9FF);
+        
+        /* ==================== 数字输入框样式 ==================== */
+        QSpinBox, QDoubleSpinBox {
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
         }
-        QPushButton#BtnSave:pressed {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #1890FF, stop:1 #096DD9);
+        QSpinBox:focus, QDoubleSpinBox:focus {
+            border: 1px solid #52C41A;
         }
-
-        QPushButton#BtnCancel {
-            background-color: #FFFFFF;
-            color: #595959;
-            border: 2px solid #D9D9D9;
-            border-radius: 6px;
-            font-size: 15px;
-            font-weight: 500;
+        QSpinBox:disabled, QDoubleSpinBox:disabled {
+            background-color: #f5f5f5;
+            color: #999;
         }
-        QPushButton#BtnCancel:hover {
-            color: #1890FF;
-            border-color: #40A9FF;
-            background-color: #F0F5FF;
+        
+        /* ==================== 复选框样式 ==================== */
+        QCheckBox {
+            font-size: 14px;
         }
-        QPushButton#BtnCancel:pressed {
-            color: #096DD9;
-            border-color: #096DD9;
-            background-color: #D6E4FF;
+        QCheckBox::indicator {
+            width: 18px;
+            height: 18px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            background-color: #fff;
         }
-
+        QCheckBox::indicator:checked {
+            background-color: #52C41A;
+            border-color: #52C41A;
+        }
+        QCheckBox::indicator:disabled {
+            background-color: #f5f5f5;
+        }
+        
+        /* ==================== 按钮样式 ==================== */
+        QPushButton {
+            padding: 8px 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            background-color: #f0f0f0;
+            color: #333;
+        }
+        QPushButton:hover {
+            background-color: #e0e0e0;
+            border-color: #999;
+        }
+        QPushButton:pressed {
+            background-color: #d0d0d0;
+        }
+        
         /* ==================== 滚动条样式 ==================== */
         QScrollBar:vertical {
-            background-color: transparent;
-            width: 10px;
+            border: none;
+            background-color: #f0f0f0;
+            width: 12px;
+            border-radius: 6px;
             margin: 0;
         }
         QScrollBar::handle:vertical {
-            background-color: #BFBFBF;
-            min-height: 40px;
-            border-radius: 5px;
-            margin: 2px;
+            background-color: #ccc;
+            border-radius: 6px;
+            min-height: 30px;
         }
         QScrollBar::handle:vertical:hover {
-            background-color: #8C8C8C;
+            background-color: #999;
         }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-            height: 0;
-        }
-        QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+            border: none;
             background: none;
+            height: 0px;
         }
-    )";
-    setStyleSheet(qss);
+    )");
 }
 
 void RecipePage::showEvent(QShowEvent* event)
