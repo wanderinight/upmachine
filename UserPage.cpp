@@ -2,7 +2,7 @@
 #include <QHeaderView>
 #include <QDebug>
 #include <QTimer>
-#include <QGraphicsDropShadowEffect>
+#include <QGroupBox>
 
 UserPage::UserPage(QWidget* parent)
     : QWidget(parent)
@@ -31,19 +31,12 @@ UserPage::~UserPage()
 void UserPage::setupUI()
 {
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(24, 24, 24, 24);
+    mainLayout->setContentsMargins(20, 20, 20, 20);
     mainLayout->setSpacing(20);
 
     // 创建标签页
     m_tabWidget = new QTabWidget(this);
     m_tabWidget->setObjectName("UserPageTabs");
-
-    // 添加阴影效果
-    QGraphicsDropShadowEffect* shadow = new QGraphicsDropShadowEffect(this);
-    shadow->setBlurRadius(20);
-    shadow->setColor(QColor(0, 0, 0, 30));
-    shadow->setOffset(0, 4);
-    m_tabWidget->setGraphicsEffect(shadow);
 
     setupGroupTab();
     setupUserTab();
@@ -55,48 +48,34 @@ void UserPage::setupGroupTab()
 {
     m_groupTab = new QWidget();
     QVBoxLayout* layout = new QVBoxLayout(m_groupTab);
-    layout->setContentsMargins(24, 24, 24, 24);
+    layout->setContentsMargins(20, 20, 20, 20);
     layout->setSpacing(20);
 
-    // 标题区域
-    QLabel* titleLabel = new QLabel("群组管理", m_groupTab);
-    titleLabel->setObjectName("PageTitle");
-    layout->addWidget(titleLabel);
-
-    // 搜索框区域
-    QWidget* searchWidget = new QWidget(m_groupTab);
-    searchWidget->setObjectName("SearchWidget");
-    QHBoxLayout* searchLayout = new QHBoxLayout(searchWidget);
-    searchLayout->setContentsMargins(20, 16, 20, 16);
+    // 搜索区域 - 使用 QGroupBox
+    QGroupBox* searchGroup = new QGroupBox("搜索", m_groupTab);
+    QHBoxLayout* searchLayout = new QHBoxLayout(searchGroup);
     searchLayout->setSpacing(12);
 
-    // 搜索图标标签
-    QLabel* searchIcon = new QLabel("🔍", searchWidget);
-    searchIcon->setObjectName("SearchIcon");
-    searchLayout->addWidget(searchIcon);
-
-    m_groupSearchEdit = new QLineEdit(searchWidget);
-    m_groupSearchEdit->setObjectName("SearchEdit");
+    m_groupSearchEdit = new QLineEdit(searchGroup);
     m_groupSearchEdit->setPlaceholderText("输入群组名称、代码或描述进行搜索...");
     m_groupSearchEdit->setClearButtonEnabled(true);
     searchLayout->addWidget(m_groupSearchEdit);
 
-    QPushButton* refreshBtn = new QPushButton("🔄 刷新", searchWidget);
-    refreshBtn->setObjectName("RefreshButton");
-    refreshBtn->setFixedSize(100, 44);
-    refreshBtn->setCursor(Qt::PointingHandCursor);
+    QPushButton* refreshBtn = new QPushButton("刷新", searchGroup);
+    refreshBtn->setFixedSize(100, 40);
     searchLayout->addWidget(refreshBtn);
 
-    layout->addWidget(searchWidget);
+    layout->addWidget(searchGroup);
 
     // 统计信息
     m_groupStatsLabel = new QLabel(m_groupTab);
-    m_groupStatsLabel->setObjectName("StatsLabel");
     layout->addWidget(m_groupStatsLabel);
 
-    // 群组列表表格
-    m_groupTable = new QTableWidget(m_groupTab);
-    m_groupTable->setObjectName("GroupTable");
+    // 群组列表表格 - 使用 QGroupBox
+    QGroupBox* tableGroup = new QGroupBox("群组列表", m_groupTab);
+    QVBoxLayout* tableLayout = new QVBoxLayout(tableGroup);
+    
+    m_groupTable = new QTableWidget(tableGroup);
     m_groupTable->setColumnCount(4);
     m_groupTable->setHorizontalHeaderLabels(QStringList() << "ID" << "角色代码" << "角色名称" << "描述");
     m_groupTable->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -109,61 +88,48 @@ void UserPage::setupGroupTab()
     m_groupTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
     m_groupTable->setShowGrid(true);
 
-    layout->addWidget(m_groupTable);
+    tableLayout->addWidget(m_groupTable);
+    layout->addWidget(tableGroup);
 
     // 连接信号
     connect(m_groupSearchEdit, &QLineEdit::textChanged, this, &UserPage::onGroupSearchTextChanged);
     connect(refreshBtn, &QPushButton::clicked, this, &UserPage::refreshGroupList);
 
-    m_tabWidget->addTab(m_groupTab, "👥 群组管理");
+    m_tabWidget->addTab(m_groupTab, "群组管理");
 }
 
 void UserPage::setupUserTab()
 {
     m_userTab = new QWidget();
     QVBoxLayout* layout = new QVBoxLayout(m_userTab);
-    layout->setContentsMargins(24, 24, 24, 24);
+    layout->setContentsMargins(20, 20, 20, 20);
     layout->setSpacing(20);
 
-    // 标题区域
-    QLabel* titleLabel = new QLabel("用户管理", m_userTab);
-    titleLabel->setObjectName("PageTitle");
-    layout->addWidget(titleLabel);
-
-    // 搜索框区域
-    QWidget* searchWidget = new QWidget(m_userTab);
-    searchWidget->setObjectName("SearchWidget");
-    QHBoxLayout* searchLayout = new QHBoxLayout(searchWidget);
-    searchLayout->setContentsMargins(20, 16, 20, 16);
+    // 搜索区域 - 使用 QGroupBox
+    QGroupBox* searchGroup = new QGroupBox("搜索", m_userTab);
+    QHBoxLayout* searchLayout = new QHBoxLayout(searchGroup);
     searchLayout->setSpacing(12);
 
-    // 搜索图标标签
-    QLabel* searchIcon = new QLabel("🔍", searchWidget);
-    searchIcon->setObjectName("SearchIcon");
-    searchLayout->addWidget(searchIcon);
-
-    m_userSearchEdit = new QLineEdit(searchWidget);
-    m_userSearchEdit->setObjectName("SearchEdit");
+    m_userSearchEdit = new QLineEdit(searchGroup);
     m_userSearchEdit->setPlaceholderText("输入用户名、姓名、工号或部门进行搜索...");
     m_userSearchEdit->setClearButtonEnabled(true);
     searchLayout->addWidget(m_userSearchEdit);
 
-    QPushButton* refreshBtn = new QPushButton("🔄 刷新", searchWidget);
-    refreshBtn->setObjectName("RefreshButton");
-    refreshBtn->setFixedSize(100, 44);
-    refreshBtn->setCursor(Qt::PointingHandCursor);
+    QPushButton* refreshBtn = new QPushButton("刷新", searchGroup);
+    refreshBtn->setFixedSize(100, 40);
     searchLayout->addWidget(refreshBtn);
 
-    layout->addWidget(searchWidget);
+    layout->addWidget(searchGroup);
 
     // 统计信息
     m_userStatsLabel = new QLabel(m_userTab);
-    m_userStatsLabel->setObjectName("StatsLabel");
     layout->addWidget(m_userStatsLabel);
 
-    // 用户列表表格
-    m_userTable = new QTableWidget(m_userTab);
-    m_userTable->setObjectName("UserTable");
+    // 用户列表表格 - 使用 QGroupBox
+    QGroupBox* tableGroup = new QGroupBox("用户列表", m_userTab);
+    QVBoxLayout* tableLayout = new QVBoxLayout(tableGroup);
+    
+    m_userTable = new QTableWidget(tableGroup);
     m_userTable->setColumnCount(8);
     m_userTable->setHorizontalHeaderLabels(QStringList()
         << "ID" << "用户名" << "姓名" << "工号" << "部门"
@@ -178,13 +144,14 @@ void UserPage::setupUserTab()
     m_userTable->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Stretch);
     m_userTable->setShowGrid(true);
 
-    layout->addWidget(m_userTable);
+    tableLayout->addWidget(m_userTable);
+    layout->addWidget(tableGroup);
 
     // 连接信号
     connect(m_userSearchEdit, &QLineEdit::textChanged, this, &UserPage::onUserSearchTextChanged);
     connect(refreshBtn, &QPushButton::clicked, this, &UserPage::refreshUserList);
 
-    m_tabWidget->addTab(m_userTab, "👤 用户管理");
+    m_tabWidget->addTab(m_userTab, "用户管理");
 }
 
 void UserPage::populateGroupTable(const QString& keyword)
@@ -212,7 +179,7 @@ void UserPage::populateGroupTable(const QString& keyword)
     }
 
     // 更新统计信息
-    m_groupStatsLabel->setText(QString("共找到 <b>%1</b> 个群组").arg(roles.size()));
+    m_groupStatsLabel->setText(QString("共找到 %1 个群组").arg(roles.size()));
 
     // 调整列宽
     m_groupTable->resizeColumnsToContents();
@@ -279,7 +246,7 @@ void UserPage::populateUserTable(const QString& keyword)
     }
 
     // 更新统计信息
-    m_userStatsLabel->setText(QString("共找到 <b>%1</b> 个用户 | 活跃: <span style='color: #52C41A;'><b>%2</b></span> | 锁定: <span style='color: #FF4D4F;'><b>%3</b></span>")
+    m_userStatsLabel->setText(QString("共找到 %1 个用户 | 活跃: %2 | 锁定: %3")
         .arg(users.size()).arg(activeCount).arg(lockedCount));
 
     // 调整列宽
@@ -311,41 +278,19 @@ void UserPage::refreshUserList()
 void UserPage::initStyle()
 {
     setStyleSheet(R"(
-        /* ==================== 全局样式 ==================== */
-        QWidget {
-            font-family: "Microsoft YaHei UI", "Segoe UI", Arial, sans-serif;
-        }
-        
-        /* ==================== 页面标题 ==================== */
-        QLabel#PageTitle {
-            font-size: 24px;
+        /* ==================== GroupBox 样式 - 与主页面一致 ==================== */
+        QGroupBox {
             font-weight: bold;
-            color: #1A1A1A;
-            padding: 8px 0;
-        }
-        
-        /* ==================== 统计标签 ==================== */
-        QLabel#StatsLabel {
-            font-size: 14px;
-            color: #666666;
-            padding: 8px 12px;
-            background-color: #F8F9FA;
+            border: 1px solid #ccc;
             border-radius: 6px;
-            border-left: 4px solid #1890FF;
+            margin-top: 10px;
+            padding-top: 15px;
         }
-        
-        /* ==================== 搜索容器 ==================== */
-        QWidget#SearchWidget {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #FFFFFF, stop:1 #F8F9FA);
-            border: 1px solid #E0E0E0;
-            border-radius: 10px;
-        }
-        
-        /* ==================== 搜索图标 ==================== */
-        QLabel#SearchIcon {
-            font-size: 20px;
-            padding: 0 4px;
+        QGroupBox::title {
+            subcontrol-origin: margin;
+            subcontrol-position: top left;
+            padding: 0 5px;
+            left: 10px; 
         }
         
         /* ==================== 标签页样式 ==================== */
@@ -355,175 +300,139 @@ void UserPage::initStyle()
         }
         
         QTabWidget#UserPageTabs::pane {
-            border: 1px solid #E0E0E0;
+            border: 1px solid #ccc;
             background-color: #FFFFFF;
-            border-radius: 12px;
-            padding: 0;
+            border-radius: 6px;
         }
         
         QTabBar::tab {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #F5F5F5, stop:1 #E8E8E8);
-            color: #666666;
-            padding: 14px 28px;
-            margin-right: 4px;
-            border-top-left-radius: 10px;
-            border-top-right-radius: 10px;
-            font-size: 15px;
-            font-weight: 600;
-            min-width: 140px;
-            border: 1px solid #D9D9D9;
+            background-color: #f0f0f0;
+            color: #333;
+            padding: 10px 20px;
+            margin-right: 2px;
+            border-top-left-radius: 6px;
+            border-top-right-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            border: 1px solid #ccc;
             border-bottom: none;
         }
         
         QTabBar::tab:hover {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #E6F7FF, stop:1 #D6EBFF);
-            color: #1890FF;
-            transform: translateY(-2px);
+            background-color: #e0e0e0;
         }
         
         QTabBar::tab:selected {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #FFFFFF, stop:1 #FAFAFA);
-            color: #1890FF;
-            font-weight: 700;
-            border: 2px solid #1890FF;
-            border-bottom: 2px solid #FFFFFF;
+            background-color: #FFFFFF;
+            color: #333;
+            border-bottom: 1px solid #FFFFFF;
             margin-bottom: -1px;
         }
         
-        /* ==================== 搜索框 ==================== */
-        QLineEdit#SearchEdit {
-            min-height: 44px;
-            border: 2px solid transparent;
-            border-radius: 8px;
-            padding: 10px 16px;
-            background-color: #FFFFFF;
+        /* ==================== 标签样式 ==================== */
+        QLabel {
             font-size: 14px;
-            color: #1A1A1A;
-            selection-background-color: #1890FF;
-            selection-color: #FFFFFF;
         }
         
-        QLineEdit#SearchEdit:hover {
-            border-color: #91D5FF;
-            background-color: #F0F9FF;
-        }
-        
-        QLineEdit#SearchEdit:focus {
-            border-color: #1890FF;
-            background-color: #FFFFFF;
-            outline: none;
-        }
-        
-        /* ==================== 刷新按钮 ==================== */
-        QPushButton#RefreshButton {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #FFFFFF, stop:1 #F5F5F5);
-            color: #595959;
-            border: 2px solid #D9D9D9;
-            border-radius: 8px;
+        /* ==================== 统计标签 ==================== */
+        QLabel {
             font-size: 14px;
-            font-weight: 600;
-            padding: 10px 20px;
+            color: #666;
         }
         
-        QPushButton#RefreshButton:hover {
-            color: #1890FF;
-            border-color: #1890FF;
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #F0F9FF, stop:1 #E6F7FF);
+        /* ==================== 输入框样式 - 与主页面一致 ==================== */
+        QLineEdit {
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
         }
         
-        QPushButton#RefreshButton:pressed {
-            color: #FFFFFF;
-            border-color: #096DD9;
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #40A9FF, stop:1 #1890FF);
+        QLineEdit:focus {
+            border: 1px solid #52C41A;
+        }
+        
+        /* ==================== 按钮样式 ==================== */
+        QPushButton {
+            padding: 8px 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            background-color: #f0f0f0;
+            color: #333;
+        }
+        
+        QPushButton:hover {
+            background-color: #e0e0e0;
+            border-color: #999;
+        }
+        
+        QPushButton:pressed {
+            background-color: #d0d0d0;
         }
         
         /* ==================== 表格样式 ==================== */
-        QTableWidget#GroupTable, QTableWidget#UserTable {
-            border: 1px solid #E0E0E0;
-            border-radius: 10px;
+        QTableWidget {
+            border: 1px solid #ccc;
+            border-radius: 4px;
             background-color: #FFFFFF;
-            gridline-color: #F0F0F0;
+            gridline-color: #e0e0e0;
             font-size: 14px;
-            selection-background-color: #E6F7FF;
-            selection-color: #1890FF;
+            selection-background-color: #e6f7ff;
+            selection-color: #333;
         }
         
-        QTableWidget#GroupTable::item, QTableWidget#UserTable::item {
-            padding: 12px 8px;
-            color: #1A1A1A;
-            border-bottom: 1px solid #F5F5F5;
+        QTableWidget::item {
+            padding: 8px;
+            color: #333;
         }
         
-        QTableWidget#GroupTable::item:selected, QTableWidget#UserTable::item:selected {
-            background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                stop:0 #E6F7FF, stop:1 #BAE7FF);
-            color: #096DD9;
-            font-weight: 600;
+        QTableWidget::item:selected {
+            background-color: #e6f7ff;
+            color: #333;
         }
         
-        QTableWidget#GroupTable::item:hover, QTableWidget#UserTable::item:hover {
-            background-color: #F5F5F5;
+        QTableWidget::item:hover {
+            background-color: #f5f5f5;
         }
         
-        QTableWidget#GroupTable::item:alternate, QTableWidget#UserTable::item:alternate {
-            background-color: #FAFAFA;
+        QTableWidget::item:alternate {
+            background-color: #fafafa;
         }
         
         /* ==================== 表头样式 ==================== */
         QHeaderView::section {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #FAFAFA, stop:1 #F0F0F0);
-            color: #262626;
+            background-color: #f0f0f0;
+            color: #333;
             font-size: 14px;
-            font-weight: 700;
-            padding: 14px 12px;
+            font-weight: bold;
+            padding: 8px;
             border: none;
-            border-right: 1px solid #E8E8E8;
-            border-bottom: 2px solid #1890FF;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-        
-        QHeaderView::section:first {
-            border-top-left-radius: 10px;
+            border-right: 1px solid #ccc;
+            border-bottom: 1px solid #ccc;
         }
         
         QHeaderView::section:last {
             border-right: none;
-            border-top-right-radius: 10px;
-        }
-        
-        QHeaderView::section:hover {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #E6F7FF, stop:1 #D6EBFF);
-            color: #1890FF;
         }
         
         /* ==================== 滚动条样式 ==================== */
         QScrollBar:vertical {
             border: none;
-            background-color: #F5F5F5;
-            width: 10px;
-            border-radius: 5px;
+            background-color: #f0f0f0;
+            width: 12px;
+            border-radius: 6px;
             margin: 0;
         }
         
         QScrollBar::handle:vertical {
-            background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                stop:0 #BFBFBF, stop:1 #8C8C8C);
-            border-radius: 5px;
+            background-color: #ccc;
+            border-radius: 6px;
             min-height: 30px;
         }
         
         QScrollBar::handle:vertical:hover {
-            background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                stop:0 #40A9FF, stop:1 #1890FF);
+            background-color: #999;
         }
         
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
@@ -534,22 +443,20 @@ void UserPage::initStyle()
         
         QScrollBar:horizontal {
             border: none;
-            background-color: #F5F5F5;
-            height: 10px;
-            border-radius: 5px;
+            background-color: #f0f0f0;
+            height: 12px;
+            border-radius: 6px;
             margin: 0;
         }
         
         QScrollBar::handle:horizontal {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #BFBFBF, stop:1 #8C8C8C);
-            border-radius: 5px;
+            background-color: #ccc;
+            border-radius: 6px;
             min-width: 30px;
         }
         
         QScrollBar::handle:horizontal:hover {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 #40A9FF, stop:1 #1890FF);
+            background-color: #999;
         }
         
         QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
