@@ -12,6 +12,13 @@
 #include <QDateTime>
 #include <QMessageBox>
 #include <QList>
+#include <QFileDialog>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QFile>
+#include <QStandardPaths>
+#include <QSettings>
+#include <QShowEvent>
 #include "DatabaseManager.h" // For UserInfo struct
 #include "ModbusTcpClient.h"
 #include "HardwareAddressMapping.h"
@@ -27,6 +34,9 @@ public:
     // Update user info display
     void setUserInfo(const UserInfo& userInfo);
 
+protected:
+    void showEvent(QShowEvent* event) override;
+
 private slots:
     void updateDateTime();
     void onStartClicked();
@@ -37,12 +47,17 @@ private slots:
     void onModbusError(const QString& errorMessage);
     void onReadPlcData();  // 定时读取PLC数据
     void onHoldingRegisterRealReadCompleted(quint16 address, float value);  // 处理REAL类型数据读取完成
+    void onOpenRecipeClicked();  // 打开配方按钮点击
 
 private:
     void setupUI();
     void initStyle();
     void updateConnectionStatus(bool connected);
     void readNextData();  // 读取下一个数据（串行读取）
+    bool loadRecipeFromFile(const QString& filePath);  // 从文件加载配方信息
+    void saveLastRecipePath(const QString& filePath);  // 保存上次选择的配方路径
+    QString getLastRecipePath();  // 获取上次选择的配方路径
+    void askToLoadLastRecipe();  // 询问用户是否加载上次打开的配方
 
     // 数据读取队列
     struct ReadRequest {
@@ -54,6 +69,9 @@ private:
     
     // 连接状态跟踪
     bool m_lastConnectionState;  // 上一次的连接状态，用于避免重复提示
+    
+    // 配方加载询问标志
+    bool m_hasAskedToLoadRecipe;  // 是否已经询问过用户是否加载上次的配方
 
     // Header Info
     QLabel* m_operatorLabel;
@@ -67,6 +85,7 @@ private:
     QLineEdit* m_recipeEdit;
     QLineEdit* m_runModeEdit;
     QLineEdit* m_sampleRetentionEdit; // Yes/No
+    QPushButton* m_openRecipeBtn;  // 打开配方按钮
 
     // Real-time Data
     QLabel* m_weightLabel;
