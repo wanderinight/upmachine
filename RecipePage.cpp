@@ -988,3 +988,67 @@ QByteArray RecipePage::decryptJson(const QByteArray& encryptedData, const QStrin
     
     return decrypted;
 }
+
+bool RecipePage::loadRecipeFromFilePath(const QString& filePath)
+{
+    // 判断文件是否加密（检查文件开头）
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        qDebug() << "无法读取文件:" << filePath << file.errorString();
+        return false;
+    }
+    
+    QByteArray fileData = file.readAll();
+    file.close();
+    
+    bool encrypted = fileData.startsWith("ENCRYPTED:");
+    
+    // 加载配方（不显示成功消息，因为是从主页面同步过来的）
+    return loadRecipeFromFile(filePath, encrypted);
+}
+
+void RecipePage::newRecipe()
+{
+    // 清空配方名称
+    m_recipeNameEdit->clear();
+    
+    // 重置配方ID为1
+    m_recipeIdSpin->setValue(1);
+    
+    // 重置基本信息
+    m_shapeCombo->setCurrentIndex(0);
+    m_countSpin->setValue(1);
+    m_modeCombo->setCurrentIndex(0);
+    m_intervalSpin->setValue(1);
+    m_sampleCheck->setChecked(false);
+    m_sampleCupSpin->setValue(1);
+    m_spareCheck->setChecked(false);
+    m_spareCupSpin->setValue(1);
+    
+    // 重置所有质量容差指标为0
+    if (m_weightStd) m_weightStd->setValue(0.0);
+    if (m_weightUpDev) m_weightUpDev->setValue(0.0);
+    if (m_weightLowDev) m_weightLowDev->setValue(0.0);
+    if (m_weightUpLim) m_weightUpLim->setValue(0.0);
+    if (m_weightLowLim) m_weightLowLim->setValue(0.0);
+    
+    if (m_thickStd) m_thickStd->setValue(0.0);
+    if (m_thickUpDev) m_thickUpDev->setValue(0.0);
+    if (m_thickLowDev) m_thickLowDev->setValue(0.0);
+    if (m_thickUpLim) m_thickUpLim->setValue(0.0);
+    if (m_thickLowLim) m_thickLowLim->setValue(0.0);
+    
+    if (m_lenStd) m_lenStd->setValue(0.0);
+    if (m_lenUpDev) m_lenUpDev->setValue(0.0);
+    if (m_lenLowDev) m_lenLowDev->setValue(0.0);
+    if (m_lenUpLim) m_lenUpLim->setValue(0.0);
+    if (m_lenLowLim) m_lenLowLim->setValue(0.0);
+    
+    if (m_hardStd) m_hardStd->setValue(0.0);
+    if (m_hardUpDev) m_hardUpDev->setValue(0.0);
+    if (m_hardLowDev) m_hardLowDev->setValue(0.0);
+    if (m_hardUpLim) m_hardUpLim->setValue(0.0);
+    if (m_hardLowLim) m_hardLowLim->setValue(0.0);
+    
+    qDebug() << "已清空配方页面，进入新建配方模式";
+}

@@ -62,6 +62,12 @@ public:
     
     // 公开方法：打开配方（供外部调用）
     void openRecipe();
+    
+    // 公开方法：从文件路径加载配方（供外部调用，自动检测加密）
+    bool loadRecipeFromFilePath(const QString& filePath);
+    
+    // 公开方法：新建配方（清空所有字段）
+    void newRecipe();
 
 protected:
     void showEvent(QShowEvent* event) override;

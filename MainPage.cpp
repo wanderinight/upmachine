@@ -1,12 +1,24 @@
 #include "MainPage.h"
+#include "PharmQCS.h"
 #include <QDebug>
 #include <QMessageBox>
+#include <QFileDialog>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QFile>
+#include <QStandardPaths>
+#include <QDir>
+#include <QSettings>
+#include <QShowEvent>
+#include <QCoreApplication>
+#include <QFileInfo>
 
 MainPage::MainPage(QWidget *parent)
     : QWidget(parent)
     , m_modbusClient(nullptr)
     , m_currentReadIndex(0)
     , m_lastConnectionState(false)
+    , m_hasAskedToLoadRecipe(false)
 {
     // 创建Modbus客户端
     m_modbusClient = new ModbusTcpClient(this);
@@ -47,6 +59,10 @@ void MainPage::setUserInfo(const UserInfo& userInfo)
     m_operatorLabel->setText(userInfo.username);
     // Join roles with comma if multiple
     m_permissionLabel->setText(userInfo.roleNames.join(", "));
+    
+    // 用户登录后，延迟询问是否加载上次打开的配方（断电重启后也能恢复）
+    // 延迟确保UI完全初始化后再显示对话框
+    QTimer::singleShot(500, this, &MainPage::askToLoadLastRecipe);
 }
 
 void MainPage::updateDateTime()
@@ -97,6 +113,13 @@ void MainPage::setupUI()
     m_recipeEdit = new QLineEdit(this);
     m_recipeEdit->setReadOnly(true);
     productLayout->addWidget(m_recipeEdit, 0, 3);
+    
+    // 添加打开配方按钮（放在配方输入框旁边）
+    m_openRecipeBtn = new QPushButton("打开配方", this);
+    m_openRecipeBtn->setFixedSize(100, 30);
+    m_openRecipeBtn->setStyleSheet("background-color: #1890FF; color: white; font-size: 13px; font-weight: bold; border-radius: 5px;");
+    productLayout->addWidget(m_openRecipeBtn, 0, 4);
+    connect(m_openRecipeBtn, &QPushButton::clicked, this, &MainPage::onOpenRecipeClicked);
 
     productLayout->addWidget(new QLabel("运行模式:"), 1, 0);
     m_runModeEdit = new QLineEdit(this);
@@ -145,15 +168,15 @@ void MainPage::setupUI()
     QGroupBox* stateGroup = new QGroupBox("设备状态", this);
     QHBoxLayout* stateLayout = new QHBoxLayout(stateGroup);
 
-    stateLayout->addWidget(new QLabel("物料杯索引:"));
-    m_materialCupLabel = new QLabel("0", this);
+    stateLayout->addWidget(new QLabel("备料杯:"));
+    m_materialCupLabel = new QLabel("未启用", this);
     m_materialCupLabel->setStyleSheet("font-weight: bold; font-size: 16px;");
     stateLayout->addWidget(m_materialCupLabel);
     
     stateLayout->addSpacing(30);
     
-    stateLayout->addWidget(new QLabel("样品杯索引:"));
-    m_sampleCupLabel = new QLabel("0", this);
+    stateLayout->addWidget(new QLabel("留样杯:"));
+    m_sampleCupLabel = new QLabel("未启用", this);
     m_sampleCupLabel->setStyleSheet("font-weight: bold; font-size: 16px;");
     stateLayout->addWidget(m_sampleCupLabel);
     
@@ -211,6 +234,234 @@ void MainPage::setupUI()
     connect(m_stopBtn, &QPushButton::clicked, this, &MainPage::onStopClicked);
     connect(m_connectBtn, &QPushButton::clicked, this, &MainPage::onConnectClicked);
     connect(m_disconnectBtn, &QPushButton::clicked, this, &MainPage::onDisconnectClicked);
+}
+
+void MainPage::onOpenRecipeClicked()
+{
+    // 获取配方文件目录（与RecipePage保持一致）
+    QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QString recipeDir = appDataPath + "/recipes";
+    
+    // 如果目录不存在，尝试使用上次选择的文件所在目录，或当前目录
+    QDir dir(recipeDir);
+    if (!dir.exists()) {
+        QString lastPath = getLastRecipePath();
+        if (!lastPath.isEmpty() && QFile::exists(lastPath)) {
+            QFileInfo fileInfo(lastPath);
+            recipeDir = fileInfo.absolutePath();
+        } else {
+            recipeDir = QDir::currentPath();
+        }
+    }
+    
+    // 打开文件选择对话框
+    QString filePath = QFileDialog::getOpenFileName(
+        this,
+        "打开配方文件",
+        recipeDir,
+        "JSON文件 (*.json);;所有文件 (*.*)"
+    );
+    
+    if (filePath.isEmpty()) {
+        return; // 用户取消了选择
+    }
+    
+    // 加载配方文件
+    if (loadRecipeFromFile(filePath)) {
+        // 保存本次选择的配方路径
+        saveLastRecipePath(filePath);
+        QMessageBox::information(this, "打开成功", 
+            QString("配方已成功加载！\n\n文件路径：%1").arg(filePath));
+    }
+}
+
+bool MainPage::loadRecipeFromFile(const QString& filePath)
+{
+    // 读取文件
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QMessageBox::critical(this, "打开失败", 
+            QString("无法读取文件：\n%1\n%2").arg(filePath, file.errorString()));
+        return false;
+    }
+    
+    QByteArray fileData = file.readAll();
+    file.close();
+    
+    // 判断文件是否加密（检查文件开头）
+    bool encrypted = fileData.startsWith("ENCRYPTED:");
+    
+    // 如果需要解密（使用与RecipePage相同的解密方法）
+    if (encrypted) {
+        // 跳过 "ENCRYPTED:" 头
+        QByteArray data = fileData.mid(10);
+        data = QByteArray::fromBase64(data);
+        
+        // 简单的XOR解密（与RecipePage保持一致）
+        QString decryptionKey = "PharmQCS_DefaultKey_2024";
+        QByteArray keyBytes = decryptionKey.toUtf8();
+        QByteArray decrypted = data;
+        
+        for (int i = 0; i < decrypted.size(); ++i) {
+            decrypted[i] = decrypted[i] ^ keyBytes[i % keyBytes.size()];
+        }
+        
+        fileData = decrypted;
+    }
+    
+    // 解析JSON
+    QJsonParseError error;
+    QJsonDocument doc = QJsonDocument::fromJson(fileData, &error);
+    
+    if (error.error != QJsonParseError::NoError) {
+        QMessageBox::critical(this, "加载失败", 
+            QString("JSON解析错误：\n%1").arg(error.errorString()));
+        return false;
+    }
+    
+    QJsonObject root = doc.object();
+    
+    // 读取配方名称
+    QString recipeName = "";
+    if (root.contains("recipeName") && root["recipeName"].isString()) {
+        recipeName = root["recipeName"].toString();
+        m_recipeEdit->setText(recipeName);
+    } else {
+        m_recipeEdit->setText("");
+    }
+    
+    // 读取是否留样和备料信息
+    bool enableSample = false;
+    bool enableSpare = false;
+    int sampleCupNo = 0;
+    int spareCupNo = 0;
+    
+    if (root.contains("basic") && root["basic"].isObject()) {
+        QJsonObject basic = root["basic"].toObject();
+        if (basic.contains("enableSample") && basic["enableSample"].isBool()) {
+            enableSample = basic["enableSample"].toBool();
+        }
+        if (basic.contains("enableSpare") && basic["enableSpare"].isBool()) {
+            enableSpare = basic["enableSpare"].toBool();
+        }
+        if (basic.contains("sampleCupNo") && basic["sampleCupNo"].isDouble()) {
+            sampleCupNo = basic["sampleCupNo"].toInt();
+        }
+        if (basic.contains("spareCupNo") && basic["spareCupNo"].isDouble()) {
+            spareCupNo = basic["spareCupNo"].toInt();
+        }
+    }
+    
+    // 显示是否留样（"是"或"否"）
+    m_sampleRetentionEdit->setText(enableSample ? "是" : "否");
+    
+    // 更新备料杯和留样杯显示
+    if (enableSpare) {
+        m_materialCupLabel->setText(QString::number(spareCupNo));
+    } else {
+        m_materialCupLabel->setText("未启用");
+    }
+    
+    if (enableSample) {
+        m_sampleCupLabel->setText(QString::number(sampleCupNo));
+    } else {
+        m_sampleCupLabel->setText("未启用");
+    }
+    
+    qDebug() << "配方加载成功 - 配方名称:" << recipeName 
+             << "是否留样:" << (enableSample ? "是" : "否")
+             << "留样杯号:" << (enableSample ? QString::number(sampleCupNo) : "未启用")
+             << "是否备料:" << (enableSpare ? "是" : "否")
+             << "备料杯号:" << (enableSpare ? QString::number(spareCupNo) : "未启用");
+    
+    // 通知配方页面也加载该配方
+    // MainPage是PharmQCS的子窗口，通过parent()获取主窗口
+    QWidget* mainWindow = this;
+    while (mainWindow && mainWindow->parent()) {
+        QWidget* parent = qobject_cast<QWidget*>(mainWindow->parent());
+        if (!parent) break;
+        mainWindow = parent;
+    }
+    
+    // 尝试转换为PharmQCS
+    PharmQCS* pharmQCS = qobject_cast<PharmQCS*>(mainWindow);
+    if (pharmQCS) {
+        pharmQCS->loadRecipeInRecipePage(filePath);
+    }
+    
+    return true;
+}
+
+void MainPage::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+    // 注意：配方加载询问现在在setUserInfo中处理，确保在用户登录后触发
+}
+
+void MainPage::saveLastRecipePath(const QString& filePath)
+{
+    // 使用IniFormat确保跨平台持久化（Windows/Linux/Mac都使用配置文件）
+    QSettings settings(QSettings::IniFormat, QSettings::UserScope, 
+                       QCoreApplication::organizationName(), 
+                       QCoreApplication::applicationName());
+    settings.setValue("MainPage/LastRecipePath", filePath);
+    settings.sync();  // 立即同步到磁盘，确保断电后也能保存
+}
+
+QString MainPage::getLastRecipePath()
+{
+    // 使用IniFormat确保跨平台持久化
+    QSettings settings(QSettings::IniFormat, QSettings::UserScope, 
+                       QCoreApplication::organizationName(), 
+                       QCoreApplication::applicationName());
+    return settings.value("MainPage/LastRecipePath", "").toString();
+}
+
+void MainPage::askToLoadLastRecipe()
+{
+    // 只询问一次（避免重复询问）
+    if (m_hasAskedToLoadRecipe) {
+        return;
+    }
+    m_hasAskedToLoadRecipe = true;
+    
+    QString lastRecipePath = getLastRecipePath();
+    if (lastRecipePath.isEmpty() || !QFile::exists(lastRecipePath)) {
+        // 如果没有上次的配方或文件不存在，直接返回
+        qDebug() << "没有上次打开的配方或文件不存在";
+        return;
+    }
+    
+    // 获取配方文件名用于显示
+    QFileInfo fileInfo(lastRecipePath);
+    QString recipeFileName = fileInfo.fileName();
+    
+    // 询问用户是否要打开上次的配方（断电重启后也能恢复）
+    QMessageBox::StandardButton reply = QMessageBox::question(
+        this,
+        "打开配方",
+        QString("是否打开上次打开的配方？\n\n配方文件：%1").arg(recipeFileName),
+        QMessageBox::Yes | QMessageBox::No,
+        QMessageBox::Yes
+    );
+    
+    if (reply == QMessageBox::Yes) {
+        // 用户选择"是"，延迟加载，确保UI完全初始化
+        QTimer::singleShot(100, this, [this, lastRecipePath]() {
+            if (loadRecipeFromFile(lastRecipePath)) {
+                qDebug() << "用户确认加载上次选择的配方:" << lastRecipePath;
+            } else {
+                qDebug() << "加载配方失败，文件可能已删除或损坏:" << lastRecipePath;
+                QMessageBox::warning(this, "加载失败", 
+                    QString("无法加载配方文件：\n%1\n\n文件可能已删除或损坏。").arg(lastRecipePath));
+                // 如果文件不存在或加载失败，清除保存的路径
+                saveLastRecipePath("");
+            }
+        });
+    } else {
+        // 用户选择"否"，不加载配方
+        qDebug() << "用户选择不加载上次的配方";
+    }
 }
 
 void MainPage::initStyle()
