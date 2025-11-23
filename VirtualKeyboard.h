@@ -37,6 +37,10 @@ public:
     
     // 获取键盘是否可见
     bool isKeyboardVisible() const { return m_isVisible; }
+    
+    // 标记正在使用键盘输入（防止在输入过程中隐藏键盘）
+    void setInputActive(bool active);
+    bool isInputActive() const { return m_inputActive; }
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -83,6 +87,7 @@ private:
     bool m_isShiftPressed;             // Shift是否按下（大写模式）
     bool m_isNumericMode;              // 是否为数字/符号模式
     bool m_manuallyClosed;             // 用户是否手动关闭键盘
+    bool m_inputActive;                // 是否正在使用键盘输入
     
     // 动画
     QPropertyAnimation* m_showAnimation;

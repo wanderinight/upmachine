@@ -17,6 +17,7 @@ VirtualKeyboard::VirtualKeyboard(QWidget* parent)
     , m_isShiftPressed(false)
     , m_isNumericMode(false)
     , m_manuallyClosed(false)
+    , m_inputActive(false)
 {
     // 设置窗口属性：无边框、置顶
     // 使用 Qt::Window 而不是 Qt::Tool，以获得更好的层级控制
@@ -153,6 +154,7 @@ QPushButton* VirtualKeyboard::createKey(const QString& text, int width)
 {
     QPushButton* btn = new QPushButton(text, this);
     btn->setFixedSize(width, 55);
+    btn->setFocusPolicy(Qt::NoFocus);  // 关键：不获取焦点，保证输入框焦点不丢失
     btn->setProperty("keyValue", text);
     connect(btn, &QPushButton::clicked, this, &VirtualKeyboard::onKeyClicked);
     return btn;
@@ -162,6 +164,7 @@ QPushButton* VirtualKeyboard::createSpecialKey(const QString& text, int width)
 {
     QPushButton* btn = new QPushButton(text, this);
     btn->setFixedSize(width, 55);
+    btn->setFocusPolicy(Qt::NoFocus);  // 关键：不获取焦点
     btn->setObjectName("specialKey");
     btn->setProperty("keyValue", text);
     return btn;
@@ -329,6 +332,9 @@ void VirtualKeyboard::onKeyClicked()
         return;
     }
     
+    // 标记正在输入，防止键盘被隐藏
+    m_inputActive = true;
+    
     QString keyValue = btn->property("keyValue").toString();
     
     // 如果Shift按下，转换为大写
@@ -340,6 +346,22 @@ void VirtualKeyboard::onKeyClicked()
     }
     
     sendKeyToTarget(keyValue);
+    
+    // 关键：延迟恢复输入框焦点，确保能够连续输入
+    // 使用单次定时器，避免在事件处理过程中立即设置焦点导致的冲突
+    if (m_targetWidget) {
+        QTimer::singleShot(20, this, [this]() {
+            if (m_targetWidget && m_targetWidget->isVisible() && m_targetWidget->isEnabled()) {
+                m_targetWidget->setFocus();
+            }
+            // 延迟清除输入活动标志，给足够时间让焦点恢复
+            QTimer::singleShot(100, this, [this]() {
+                m_inputActive = false;
+            });
+        });
+    } else {
+        m_inputActive = false;
+    }
 }
 
 void VirtualKeyboard::onBackspaceClicked()
@@ -348,12 +370,30 @@ void VirtualKeyboard::onBackspaceClicked()
         return;
     }
     
+    // 标记正在输入，防止键盘被隐藏
+    m_inputActive = true;
+    
     // 发送Backspace按键事件
     QKeyEvent* pressEvent = new QKeyEvent(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
     QKeyEvent* releaseEvent = new QKeyEvent(QEvent::KeyRelease, Qt::Key_Backspace, Qt::NoModifier);
     
     QApplication::postEvent(m_targetWidget, pressEvent);
     QApplication::postEvent(m_targetWidget, releaseEvent);
+    
+    // 关键：延迟恢复输入框焦点，确保能够连续删除
+    if (m_targetWidget) {
+        QTimer::singleShot(20, this, [this]() {
+            if (m_targetWidget && m_targetWidget->isVisible() && m_targetWidget->isEnabled()) {
+                m_targetWidget->setFocus();
+            }
+            // 延迟清除输入活动标志
+            QTimer::singleShot(100, this, [this]() {
+                m_inputActive = false;
+            });
+        });
+    } else {
+        m_inputActive = false;
+    }
 }
 
 void VirtualKeyboard::onEnterClicked()
@@ -378,7 +418,25 @@ void VirtualKeyboard::onShiftClicked()
 
 void VirtualKeyboard::onSpaceClicked()
 {
+    // 标记正在输入，防止键盘被隐藏
+    m_inputActive = true;
+    
     sendKeyToTarget(" ");
+    
+    // 关键：延迟恢复输入框焦点
+    if (m_targetWidget) {
+        QTimer::singleShot(20, this, [this]() {
+            if (m_targetWidget && m_targetWidget->isVisible() && m_targetWidget->isEnabled()) {
+                m_targetWidget->setFocus();
+            }
+            // 延迟清除输入活动标志
+            QTimer::singleShot(100, this, [this]() {
+                m_inputActive = false;
+            });
+        });
+    } else {
+        m_inputActive = false;
+    }
 }
 
 void VirtualKeyboard::onModeClicked()
@@ -447,4 +505,9 @@ void VirtualKeyboard::updateKeyLabels()
 void VirtualKeyboard::paintEvent(QPaintEvent* event)
 {
     QWidget::paintEvent(event);
+}
+
+void VirtualKeyboard::setInputActive(bool active)
+{
+    m_inputActive = active;
 }

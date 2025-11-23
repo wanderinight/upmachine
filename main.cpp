@@ -74,6 +74,13 @@ protected:
                 return false;
             }
             
+            // 如果键盘已经可见且目标控件相同，不重复显示（避免闪烁）
+            if (m_keyboard->isKeyboardVisible() && m_keyboard->isInputActive()) {
+                // 正在输入中，只更新目标控件，不重新显示
+                m_keyboard->setTargetWidget(widget);
+                return false;
+            }
+            
             // 输入控件获取焦点，显示键盘
             m_keyboard->setTargetWidget(widget);
             m_keyboard->showKeyboard();
@@ -81,7 +88,26 @@ protected:
         else if (event->type() == QEvent::FocusOut) {
             // 输入控件失去焦点，延迟隐藏键盘
             // 使用QTimer延迟，避免在控件间切换时闪烁
-            QTimer::singleShot(100, this, [this]() {
+            QTimer::singleShot(150, this, [this, widget]() {
+                // 关键：如果正在使用键盘输入，不隐藏键盘
+                if (m_keyboard->isInputActive()) {
+                    // 确保输入框重新获得焦点
+                    if (widget && widget->isVisible() && widget->isEnabled()) {
+                        widget->setFocus();
+                    }
+                    return;
+                }
+                
+                // 如果键盘可见且目标控件还存在，先检查焦点是否恢复
+                if (m_keyboard->isKeyboardVisible() && widget) {
+                    // 检查焦点是否已经恢复到目标控件
+                    QWidget* focusWidget = QApplication::focusWidget();
+                    if (focusWidget == widget) {
+                        // 焦点已恢复，不隐藏键盘
+                        return;
+                    }
+                }
+                
                 // 检查当前焦点是否仍在输入控件上
                 QWidget* focusWidget = QApplication::focusWidget();
                 
@@ -103,6 +129,7 @@ protected:
                     }
                 }
                 
+                // 如果焦点不在输入控件上，才隐藏键盘
                 if (!isFocusOnInput) {
                     m_keyboard->hideKeyboard();
                 }
