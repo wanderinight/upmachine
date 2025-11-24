@@ -1,5 +1,6 @@
 #pragma once
 
+#include "CollapsibleBox.h"
 #include <QWidget>
 #include <QScrollArea>
 #include <QGroupBox>
@@ -16,38 +17,6 @@
 #include <QJsonObject>
 #include <QJsonDocument>
 #include <QShowEvent>
-
-// ========================================================
-// 1. 自定义折叠控件类 (企业级折叠面板)
-// ========================================================
-class CollapsibleBox : public QWidget {
-    Q_OBJECT
-        Q_PROPERTY(int contentHeight READ contentHeight WRITE setContentHeight) // 用于动画的属性
-
-public:
-    explicit CollapsibleBox(const QString& title, QWidget* content, QWidget* parent = nullptr);
-
-    // 获取内部状态
-    bool isExpanded() const { return m_toggleBtn->isChecked(); }
-    // 手动展开/折叠
-    void setExpanded(bool expanded);
-    // 在已展开状态下，重新按内容计算高度（例如页面首次显示后调用）
-    void refreshContentHeight();
-
-    int contentHeight() const { return m_contentHeight; }
-    void setContentHeight(int h);
-
-private slots:
-    void onToggled(bool checked);
-
-private:
-    QToolButton* m_toggleBtn;       // 标题栏按钮
-    QScrollArea* m_contentArea;     // 内容滚动区（用于裁剪高度）
-    QWidget* m_contentWidget;       // 实际内容
-    QParallelAnimationGroup* m_animGroup; // 动画组
-    QPropertyAnimation* m_heightAnim;     // 高度动画
-    int m_contentHeight = 0;        // 当前动态高度
-};
 
 // ========================================================
 // 2. 主页面类

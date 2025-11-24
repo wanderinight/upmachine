@@ -22,115 +22,6 @@
 #include <QFileDialog>
 
 // ========================================================
-// CollapsibleBox 实现
-// ========================================================
-CollapsibleBox::CollapsibleBox(const QString& title, QWidget* content, QWidget* parent)
-    : QWidget(parent), m_contentWidget(content)
-{
-    QVBoxLayout* mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(0, 0, 0, 0);
-    mainLayout->setSpacing(0);
-
-    // 1. 标题栏按钮
-    m_toggleBtn = new QToolButton(this);
-    m_toggleBtn->setText(title);
-    m_toggleBtn->setCheckable(true);
-    m_toggleBtn->setChecked(false);
-    m_toggleBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    m_toggleBtn->setArrowType(Qt::RightArrow);
-    m_toggleBtn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    m_toggleBtn->setFixedHeight(40);
-    m_toggleBtn->setCursor(Qt::PointingHandCursor);
-    m_toggleBtn->setObjectName("CollapseHeader");
-
-    // 2. 内容区域包装器
-    m_contentArea = new QScrollArea(this);
-    m_contentArea->setWidget(m_contentWidget);
-    m_contentArea->setFrameShape(QFrame::NoFrame);
-    m_contentArea->setWidgetResizable(true);
-    m_contentArea->setMaximumHeight(0);
-    m_contentArea->setMinimumHeight(0);
-    m_contentArea->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
-    m_contentArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_contentArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-
-    // 3. 动画设置
-    m_animGroup = new QParallelAnimationGroup(this);
-    m_heightAnim = new QPropertyAnimation(this, "contentHeight");
-    m_heightAnim->setDuration(350);
-    m_heightAnim->setEasingCurve(QEasingCurve::InOutCubic);
-    m_animGroup->addAnimation(m_heightAnim);
-
-    mainLayout->addWidget(m_toggleBtn);
-    mainLayout->addWidget(m_contentArea);
-
-    connect(m_toggleBtn, &QToolButton::toggled, this, &CollapsibleBox::onToggled);
-}
-
-void CollapsibleBox::onToggled(bool checked)
-{
-    m_toggleBtn->setArrowType(checked ? Qt::DownArrow : Qt::RightArrow);
-
-    if (checked) {
-        // 展开：确保内容完全显示
-        refreshContentHeight();
-    }
-    else {
-        // 折叠
-        int currentHeight = m_contentArea->maximumHeight();
-        m_heightAnim->setStartValue(currentHeight);
-        m_heightAnim->setEndValue(0);
-        m_animGroup->start();
-    }
-}
-
-void CollapsibleBox::refreshContentHeight()
-{
-    if (!m_toggleBtn->isChecked()) {
-        return;
-    }
-
-    // 强制刷新布局，避免内容高度计算不完整
-    m_contentWidget->adjustSize();
-    m_contentWidget->updateGeometry();
-
-    // 延迟一帧确保布局完成
-    QTimer::singleShot(0, this, [this]() {
-        int contentHeight = 0;
-
-        // 优先使用布局的 sizeHint（更接近实际完整高度）
-        if (m_contentWidget->layout()) {
-            contentHeight = m_contentWidget->layout()->sizeHint().height();
-        } else {
-            contentHeight = m_contentWidget->sizeHint().height();
-        }
-
-        // 添加额外余量（防止内容被截断）
-        contentHeight += 40;
-
-        qDebug() << "折叠面板重新计算高度:" << contentHeight;
-
-        // 执行动画：从当前高度平滑过渡到目标高度
-        int currentHeight = m_contentArea->maximumHeight();
-        m_heightAnim->setStartValue(currentHeight);
-        m_heightAnim->setEndValue(contentHeight);
-        m_animGroup->start();
-        });
-}
-
-void CollapsibleBox::setContentHeight(int h)
-{
-    m_contentHeight = h;
-    m_contentArea->setMaximumHeight(h);
-    m_contentArea->setMinimumHeight(h);
-}
-
-void CollapsibleBox::setExpanded(bool expanded)
-{
-    m_toggleBtn->setChecked(expanded);
-}
-
-// ========================================================
 // RecipePage 实现
 // ========================================================
 
@@ -169,12 +60,12 @@ void RecipePage::setupUI()
 
     // 创建可折叠区域
     QWidget* detectionPanel = createDetectionPanel();
-    CollapsibleBox* detectionBox = new CollapsibleBox("药片检测参数配置", detectionPanel);
+    CollapsibleBox* detectionBox = new CollapsibleBox("药片检测参数配置", detectionPanel, scrollContent);
     detectionBox->setExpanded(true);  // 默认展开
     contentLayout->addWidget(detectionBox);
 
     QWidget* plcPanel = createPLCPanel();
-    CollapsibleBox* plcBox = new CollapsibleBox("PLC 下位机控制参数", plcPanel);
+    CollapsibleBox* plcBox = new CollapsibleBox("PLC 下位机控制参数", plcPanel, scrollContent);
     plcBox->setExpanded(true);  // 默认展开
     contentLayout->addWidget(plcBox);
 

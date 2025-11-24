@@ -18,6 +18,7 @@ class MainPage;
 class UserPage;
 class PrintPage;
 class ReportPage;
+class SettingsPage;
 
 // Define module data structure
 struct ModuleData {
@@ -83,6 +84,7 @@ private:
     UserPage* m_userPage;      // User page pointer
     PrintPage* m_printPage;   // Print page pointer
     ReportPage* m_reportPage; // Report page pointer
+    SettingsPage* m_settingsPage; // Settings page pointer
     UserInfo m_userInfo;      // Current logged-in user
 
     // Data config: Store info for each module (Key: Index)
