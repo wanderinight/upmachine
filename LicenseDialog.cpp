@@ -7,6 +7,8 @@
 #include <QDebug>
 #include <QScreen>
 #include <QGuiApplication>
+#include <QFile>
+#include <QTextStream>
 
 LicenseDialog::LicenseDialog(QWidget* parent)
     : QDialog(parent)
@@ -53,7 +55,8 @@ LicenseDialog::LicenseDialog(QWidget* parent)
     
     // 连接信号槽
     connect(m_registerBtn, &QPushButton::clicked, this, &LicenseDialog::onRegisterClicked);
-    connect(m_copyBtn, &QPushButton::clicked, this, &LicenseDialog::onCopyDeviceSerial);
+    connect(m_saveBtn, &QPushButton::clicked, this, &LicenseDialog::onSaveDeviceSerial);
+    connect(m_copyLicenseBtn, &QPushButton::clicked, this, &LicenseDialog::onCopyLicenseKey);
 }
 
 bool LicenseDialog::checkLicense()
@@ -128,9 +131,9 @@ void LicenseDialog::setupUI()
         "}"
     );
     
-    m_copyBtn = new QPushButton("Copy", deviceFrame);
-    m_copyBtn->setFixedSize(120, 48);
-    m_copyBtn->setStyleSheet(
+    m_saveBtn = new QPushButton("Save", deviceFrame);
+    m_saveBtn->setFixedSize(120, 48);
+    m_saveBtn->setStyleSheet(
         "QPushButton {"
         "    background-color: #1890FF;"
         "    color: white;"
@@ -148,7 +151,7 @@ void LicenseDialog::setupUI()
     );
     
     deviceInputLayout->addWidget(m_deviceSerialEdit);
-    deviceInputLayout->addWidget(m_copyBtn);
+    deviceInputLayout->addWidget(m_saveBtn);
     
     deviceLayout->addWidget(deviceLabel);
     deviceLayout->addLayout(deviceInputLayout);
@@ -165,6 +168,9 @@ void LicenseDialog::setupUI()
     
     QLabel* licenseLabel = new QLabel("License Key:", licenseFrame);
     licenseLabel->setStyleSheet("color: #262626; font-size: 15px; font-weight: 600;");
+    
+    QHBoxLayout* licenseInputLayout = new QHBoxLayout();
+    licenseInputLayout->setSpacing(10);
     
     m_licenseEdit = new QLineEdit(licenseFrame);
     m_licenseEdit->setPlaceholderText("Enter license key here");
@@ -188,6 +194,28 @@ void LicenseDialog::setupUI()
         "}"
     );
     
+    m_copyLicenseBtn = new QPushButton("Copy", licenseFrame);
+    m_copyLicenseBtn->setFixedSize(120, 48);
+    m_copyLicenseBtn->setStyleSheet(
+        "QPushButton {"
+        "    background-color: #1890FF;"
+        "    color: white;"
+        "    border: none;"
+        "    border-radius: 6px;"
+        "    font-size: 14px;"
+        "    font-weight: 600;"
+        "}"
+        "QPushButton:hover {"
+        "    background-color: #40A9FF;"
+        "}"
+        "QPushButton:pressed {"
+        "    background-color: #096DD9;"
+        "}"
+    );
+    
+    licenseInputLayout->addWidget(m_licenseEdit);
+    licenseInputLayout->addWidget(m_copyLicenseBtn);
+    
     m_registerBtn = new QPushButton("Register", licenseFrame);
     m_registerBtn->setFixedSize(220, 52);
     m_registerBtn->setStyleSheet(
@@ -208,7 +236,7 @@ void LicenseDialog::setupUI()
     );
     
     licenseLayout->addWidget(licenseLabel);
-    licenseLayout->addWidget(m_licenseEdit);
+    licenseLayout->addLayout(licenseInputLayout);
     licenseLayout->addWidget(m_registerBtn, 0, Qt::AlignHCenter);
     
     contentLayout->addWidget(licenseFrame);
@@ -306,14 +334,47 @@ void LicenseDialog::onRegisterClicked()
     }
 }
 
-void LicenseDialog::onCopyDeviceSerial()
+void LicenseDialog::onSaveDeviceSerial()
 {
     QString deviceSerial = m_deviceSerialEdit->text();
-    QClipboard* clipboard = QApplication::clipboard();
-    clipboard->setText(deviceSerial);
+    QString filePath = "D:/machine_code.txt";
     
-    m_statusLabel->setText("✓ Device serial copied to clipboard");
-    m_statusLabel->setStyleSheet("color: #52C41A; font-size: 16px; font-weight: 500;");
+    QFile file(filePath);
+    if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QTextStream out(&file);
+        out << deviceSerial;
+        file.close();
+        
+        m_statusLabel->setText("✓ Device serial saved to D:/machine_code.txt");
+        m_statusLabel->setStyleSheet("color: #52C41A; font-size: 16px; font-weight: 500;");
+    } else {
+        m_statusLabel->setText("Error: Failed to save file, please check permissions");
+        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 16px; font-weight: 500;");
+    }
+    
+    // 2秒后清除提示
+    QTimer::singleShot(2000, this, [this]() {
+        m_statusLabel->clear();
+    });
+}
+
+void LicenseDialog::onCopyLicenseKey()
+{
+    QString filePath = "D:/license.txt";
+    
+    QFile file(filePath);
+    if (file.exists() && file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QTextStream in(&file);
+        QString licenseKey = in.readAll().trimmed();
+        file.close();
+        
+        m_licenseEdit->setText(licenseKey);
+        m_statusLabel->setText("✓ License key loaded from file");
+        m_statusLabel->setStyleSheet("color: #52C41A; font-size: 16px; font-weight: 500;");
+    } else {
+        m_statusLabel->setText("无授权码文件");
+        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 16px; font-weight: 500;");
+    }
     
     // 2秒后清除提示
     QTimer::singleShot(2000, this, [this]() {

@@ -36,7 +36,8 @@ signals:
 
 private slots:
     void onRegisterClicked();
-    void onCopyDeviceSerial();
+    void onSaveDeviceSerial();
+    void onCopyLicenseKey();
 
 private:
     void setupUI();
@@ -50,8 +51,9 @@ private:
     QLabel* m_titleLabel;
     QLabel* m_deviceSerialLabel;
     QLineEdit* m_deviceSerialEdit;
-    QPushButton* m_copyBtn;
+    QPushButton* m_saveBtn;
     QLineEdit* m_licenseEdit;
+    QPushButton* m_copyLicenseBtn;
     QPushButton* m_registerBtn;
     QLabel* m_statusLabel;
 };
