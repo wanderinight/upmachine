@@ -5,6 +5,7 @@
 #include "PrintPage.h"
 #include <QDateTime>
 #include <QDebug>
+#include <QPixmap>
 
 PharmQCS::PharmQCS(QWidget* parent)
     : QMainWindow(parent)
@@ -314,87 +315,74 @@ void PharmQCS::initStatusBar()
     layout->setSpacing(15);
 
     // 左侧：企业LOGO
-    m_logoLabel = new QLabel("SOTAX", m_statusBar);
-    m_logoLabel->setStyleSheet("color: white; font-size: 18px; font-weight: bold; font-family: Arial;");
-    m_logoLabel->setFixedWidth(80);
+    m_logoLabel = new QLabel(m_statusBar);
+    m_logoLabel->setFixedSize(150, 30);
+    m_logoLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    QPixmap logoPixmap(":/images/DT-STAR_LOGO.png");
+    if (!logoPixmap.isNull()) {
+        m_logoLabel->setPixmap(logoPixmap.scaled(m_logoLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    } else {
+        m_logoLabel->setText("DT-STAR");
+        m_logoLabel->setStyleSheet("color: white; font-size: 18px; font-weight: bold; font-family: Arial;");
+    }
     layout->addWidget(m_logoLabel);
 
-    // 分隔线
-    QLabel* separator1 = new QLabel("|", m_statusBar);
-    separator1->setStyleSheet("color: #888888;");
-    layout->addWidget(separator1);
+    auto addSeparator = [&](QHBoxLayout* targetLayout) {
+        QLabel* separator = new QLabel("|", m_statusBar);
+        separator->setStyleSheet("color: #888888; font-size: 18px;");
+        targetLayout->addWidget(separator);
+    };
 
-    // 登录者名称
-    QLabel* userNameTitle = new QLabel("操作员:", m_statusBar);
-    userNameTitle->setStyleSheet("color: #CCCCCC; font-size: 12px;");
-    layout->addWidget(userNameTitle);
-    m_userNameLabel = new QLabel("-", m_statusBar);
-    m_userNameLabel->setStyleSheet("color: #E0E0E0; font-size: 12px; font-weight: bold;");
-    m_userNameLabel->setFixedWidth(80);
-    layout->addWidget(m_userNameLabel);
+    const QString titleStyle = "color: #CCCCCC; font-size: 16px;";
+    const QString valueStyle = "color: #FFFFFF; font-size: 16px; font-weight: bold;";
 
-    // 分隔线
-    QLabel* separator2 = new QLabel("|", m_statusBar);
-    separator2->setStyleSheet("color: #888888;");
-    layout->addWidget(separator2);
+    auto addInfoBlock = [&](const QString& title, QLabel*& valueLabel, int width = 100) {
+        QLabel* titleLabel = new QLabel(title, m_statusBar);
+        titleLabel->setStyleSheet(titleStyle);
+        layout->addWidget(titleLabel);
 
-    // 权限等级
-    QLabel* permissionTitle = new QLabel("权限:", m_statusBar);
-    permissionTitle->setStyleSheet("color: #CCCCCC; font-size: 12px;");
-    layout->addWidget(permissionTitle);
-    m_permissionLabel = new QLabel("-", m_statusBar);
-    m_permissionLabel->setStyleSheet("color: #E0E0E0; font-size: 12px; font-weight: bold;");
-    m_permissionLabel->setFixedWidth(100);
-    layout->addWidget(m_permissionLabel);
+        valueLabel = new QLabel("-", m_statusBar);
+        valueLabel->setStyleSheet(valueStyle);
+        valueLabel->setFixedWidth(width);
+        valueLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        layout->addWidget(valueLabel);
 
-    // 分隔线
-    QLabel* separator3 = new QLabel("|", m_statusBar);
-    separator3->setStyleSheet("color: #888888;");
-    layout->addWidget(separator3);
+        addSeparator(layout);
+    };
 
-    // 软件版本号
-    QLabel* versionTitle = new QLabel("版本:", m_statusBar);
-    versionTitle->setStyleSheet("color: #CCCCCC; font-size: 12px;");
-    layout->addWidget(versionTitle);
-    m_versionLabel = new QLabel(getSoftwareVersion(), m_statusBar);
-    m_versionLabel->setStyleSheet("color: #E0E0E0; font-size: 12px;");
-    m_versionLabel->setFixedWidth(80);
-    layout->addWidget(m_versionLabel);
+    addInfoBlock("操作员:", m_userNameLabel, 140);
+    addInfoBlock("权限:", m_permissionLabel, 180);
+    addInfoBlock("版本:", m_versionLabel, 140);
+    addInfoBlock("模式:", m_modeLabel, 120);
 
-    // 分隔线
-    QLabel* separator4 = new QLabel("|", m_statusBar);
-    separator4->setStyleSheet("color: #888888;");
-    layout->addWidget(separator4);
+    QLabel* statusTitle = new QLabel("联机状态:", m_statusBar);
+    statusTitle->setStyleSheet(titleStyle);
+    layout->addWidget(statusTitle);
 
-    // 当前模式
-    QLabel* modeTitle = new QLabel("模式:", m_statusBar);
-    modeTitle->setStyleSheet("color: #CCCCCC; font-size: 12px;");
-    layout->addWidget(modeTitle);
-    m_modeLabel = new QLabel(getCurrentMode(), m_statusBar);
-    m_modeLabel->setStyleSheet("color: #E0E0E0; font-size: 12px;");
-    m_modeLabel->setFixedWidth(60);
-    layout->addWidget(m_modeLabel);
+    auto addStatusLabel = [&](const QString& title, QLabel*& label) {
+        QLabel* titleLbl = new QLabel(title, m_statusBar);
+        titleLbl->setStyleSheet("color: #CCCCCC; font-size: 14px;");
+        layout->addWidget(titleLbl);
 
-    // 分隔线
-    QLabel* separator5 = new QLabel("|", m_statusBar);
-    separator5->setStyleSheet("color: #888888;");
-    layout->addWidget(separator5);
+        label = new QLabel("未联机", m_statusBar);
+        label->setStyleSheet("color: #FF6B6B; font-size: 14px; font-weight: bold;");
+        label->setFixedWidth(90);
+        label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        layout->addWidget(label);
+    };
 
-    // 是否联机
-    QLabel* onlineTitle = new QLabel("状态:", m_statusBar);
-    onlineTitle->setStyleSheet("color: #CCCCCC; font-size: 12px;");
-    layout->addWidget(onlineTitle);
-    m_onlineStatusLabel = new QLabel("未联机", m_statusBar);
-    m_onlineStatusLabel->setStyleSheet("color: #FF6B6B; font-size: 12px; font-weight: bold;");
-    m_onlineStatusLabel->setFixedWidth(60);
-    layout->addWidget(m_onlineStatusLabel);
+    addStatusLabel("局域网:", m_networkStatusLabel);
+    addStatusLabel("StarD:", m_starDStatusLabel);
+    addStatusLabel("MAS:", m_masStatusLabel);
+    addStatusLabel("压片机:", m_pressStatusLabel);
+    addStatusLabel("打印机:", m_printerStatusLabel);
 
     // 中间拉伸
     layout->addStretch();
 
     // 右侧：面包屑导航
     m_breadCrumb = new QLabel("Menu", m_statusBar);
-    m_breadCrumb->setStyleSheet("color: white; font-weight: bold; font-family: Arial; font-size: 12px;");
+    m_breadCrumb->setStyleSheet("color: white; font-weight: bold; font-family: Arial; font-size: 16px;");
     layout->addWidget(m_breadCrumb);
 
     // 分隔线
@@ -404,8 +392,8 @@ void PharmQCS::initStatusBar()
 
     // 时间
     m_dateTimeLabel = new QLabel(m_statusBar);
-    m_dateTimeLabel->setStyleSheet("color: #E0E0E0; font-size: 12px;");
-    m_dateTimeLabel->setFixedWidth(180);
+    m_dateTimeLabel->setStyleSheet("color: #E0E0E0; font-size: 16px;");
+    m_dateTimeLabel->setFixedWidth(220);
     layout->addWidget(m_dateTimeLabel);
 }
 
@@ -509,7 +497,7 @@ void PharmQCS::initStyle()
 void PharmQCS::updateDateTime()
 {
     QDateTime now = QDateTime::currentDateTime();
-    m_dateTimeLabel->setText(now.toString("dd.MM.yyyy HH:mm:ss"));
+    m_dateTimeLabel->setText(now.toString("yyyy年MM月dd日"));
     updateStatusBar();
 }
 
@@ -532,15 +520,15 @@ void PharmQCS::updateStatusBar()
     // 更新当前模式
     m_modeLabel->setText(getCurrentMode());
 
+    // 更新软件版本
+    m_versionLabel->setText(getSoftwareVersion());
+
     // 更新联机状态
-    bool isOnline = getOnlineStatus();
-    if (isOnline) {
-        m_onlineStatusLabel->setText("已联机");
-        m_onlineStatusLabel->setStyleSheet("color: #52C41A; font-size: 12px; font-weight: bold;");
-    } else {
-        m_onlineStatusLabel->setText("未联机");
-        m_onlineStatusLabel->setStyleSheet("color: #FF6B6B; font-size: 12px; font-weight: bold;");
-    }
+    updateStatusLabel(m_networkStatusLabel, getNetworkStatus());
+    updateStatusLabel(m_starDStatusLabel, getStarDStatus());
+    updateStatusLabel(m_masStatusLabel, getMasStatus());
+    updateStatusLabel(m_pressStatusLabel, getPressStatus());
+    updateStatusLabel(m_printerStatusLabel, getPrinterStatus());
 }
 
 QString PharmQCS::getSoftwareVersion() const
@@ -555,11 +543,47 @@ QString PharmQCS::getCurrentMode() const
     return "生产";
 }
 
-bool PharmQCS::getOnlineStatus() const
+bool PharmQCS::getNetworkStatus() const
 {
-    // 从 MainPage 获取 Modbus 连接状态
+    // TODO: 根据实际网络检测结果返回
+    return true; // 目前默认局域网在线
+}
+
+bool PharmQCS::getStarDStatus() const
+{
+    // TODO: 替换为真实的 StarD 状态检测
+    return false;
+}
+
+bool PharmQCS::getMasStatus() const
+{
+    // 将 MAS 状态与 Modbus 连接保持一致
     if (m_mainPage) {
         return m_mainPage->isModbusConnected();
     }
     return false;
+}
+
+bool PharmQCS::getPressStatus() const
+{
+    // TODO: 替换为真实的压片机状态检测
+    return false;
+}
+
+bool PharmQCS::getPrinterStatus() const
+{
+    // TODO: 替换为真实的打印机状态检测
+    return false;
+}
+
+void PharmQCS::updateStatusLabel(QLabel* label, bool connected)
+{
+    if (!label) return;
+    if (connected) {
+        label->setText("已联机");
+        label->setStyleSheet("color: #52C41A; font-size: 14px; font-weight: bold;");
+    } else {
+        label->setText("未联机");
+        label->setStyleSheet("color: #FF6B6B; font-size: 14px; font-weight: bold;");
+    }
 }
