@@ -3,6 +3,7 @@
 #include "MainPage.h"
 #include "UserPage.h"
 #include "PrintPage.h"
+#include "ReportPage.h"
 #include <QDateTime>
 #include <QDebug>
 
@@ -12,6 +13,7 @@ PharmQCS::PharmQCS(QWidget* parent)
     , m_mainPage(nullptr)
     , m_userPage(nullptr)
     , m_printPage(nullptr)
+    , m_reportPage(nullptr)
 {
     // 1. Set window flags
     this->setWindowFlags(Qt::FramelessWindowHint | Qt::Window);
@@ -72,6 +74,7 @@ void PharmQCS::initData()
     m_modules[2] = { "设置", "⚙️", "#C0C0C0" }; // 2: Settings (Silver)
     m_modules[3] = { "服务", "🔧", "#FF69B4" }; // 3: Service (Pink)
     m_modules[4] = { "用户", "👤", "#87CEFA" }; // 4: User (SkyBlue)
+    m_modules[5] = { "报告", "📊", "#FFA500" }; // 5: Report (Orange)
 }
 
 void PharmQCS::setupUI()
@@ -376,6 +379,10 @@ void PharmQCS::initContentPages()
     // Stacked Index 6: User Page (Module 4)
     m_userPage = new UserPage(this);
     m_stackedWidget->addWidget(m_userPage);
+
+    // Stacked Index 7: Report Page (Module 5)
+    m_reportPage = new ReportPage(this);
+    m_stackedWidget->addWidget(m_reportPage);
 }
 
 void PharmQCS::initStyle()
