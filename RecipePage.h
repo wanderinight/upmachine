@@ -13,6 +13,7 @@
 #include <QParallelAnimationGroup>
 #include <QPropertyAnimation>
 #include <QLineEdit>
+#include <QLabel>
 #include <QJsonObject>
 #include <QJsonDocument>
 #include <QShowEvent>
@@ -80,9 +81,14 @@ private slots:
     void onSpareCheckToggled(bool checked);
 
 private:
+    // --- 配方标题显示 ---
+    QLabel* m_titleProductLabel;      // 页面顶部产品名称显示
+    QLabel* m_titleRecipeLabel;       // 页面顶部配方名称显示
+    
     // --- 配方标识 ---
     QLineEdit* m_recipeNameEdit;      // 配方名称输入框
-    QSpinBox* m_recipeIdSpin;         // 配方ID输入框
+    QLineEdit* m_productNameEdit;     // 产品名称输入框
+    int m_recipeId;                   // 配方ID（系统自动分配）
     
     // --- 基本信息控件 ---
     QComboBox* m_shapeCombo;
@@ -123,6 +129,8 @@ private:
     QJsonObject toJsonObject() const; // 将当前配方数据转换为JSON对象
     bool saveRecipeToFile(const QString& filePath, bool encrypt = false); // 保存配方到文件
     bool loadRecipeFromFile(const QString& filePath, bool encrypted = false); // 从文件加载配方（预留）
+    int generateUniqueRecipeId() const; // 生成唯一的配方ID
+    void updateTitleLabels(); // 更新页面顶部的标题显示
     
     // --- 加密接口（预留） ---
     static QByteArray encryptJson(const QByteArray& jsonData, const QString& key = ""); // 加密JSON数据

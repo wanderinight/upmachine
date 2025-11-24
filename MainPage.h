@@ -9,7 +9,6 @@
 #include <QHBoxLayout>
 #include <QGroupBox>
 #include <QTimer>
-#include <QDateTime>
 #include <QMessageBox>
 #include <QList>
 #include <QFileDialog>
@@ -45,7 +44,6 @@ protected:
     void showEvent(QShowEvent* event) override;
 
 private slots:
-    void updateDateTime();
     void onStartClicked();
     void onStopClicked();
     void onConnectClicked();
@@ -80,11 +78,6 @@ private:
     // 配方加载询问标志
     bool m_hasAskedToLoadRecipe;  // 是否已经询问过用户是否加载上次的配方
 
-    // Header Info
-    QLabel* m_operatorLabel;
-    QLabel* m_permissionLabel;
-    QLabel* m_dateLabel;
-    QTimer* m_timer;
     QTimer* m_dataReadTimer;  // 用于定时读取PLC数据
 
     // Machine Parameters (Placeholders for now)

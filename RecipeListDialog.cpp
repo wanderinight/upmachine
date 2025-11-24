@@ -39,8 +39,8 @@ void RecipeListDialog::setupUI()
     
     // 表格控件
     m_tableWidget = new QTableWidget(this);
-    m_tableWidget->setColumnCount(5);
-    m_tableWidget->setHorizontalHeaderLabels(QStringList() << "配方ID" << "配方名称" << "创建时间" << "文件路径" << "加密状态");
+    m_tableWidget->setColumnCount(4);
+    m_tableWidget->setHorizontalHeaderLabels(QStringList() << "配方名称" << "产品名称" << "创建时间" << "加密状态");
     m_tableWidget->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_tableWidget->setSelectionMode(QAbstractItemView::SingleSelection);
     m_tableWidget->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -75,11 +75,10 @@ void RecipeListDialog::setupUI()
     // 设置列宽
     QHeaderView* header = m_tableWidget->horizontalHeader();
     header->setStretchLastSection(true);
-    m_tableWidget->setColumnWidth(0, 100);  // 配方ID
-    m_tableWidget->setColumnWidth(1, 200);  // 配方名称
+    m_tableWidget->setColumnWidth(0, 250);  // 配方名称
+    m_tableWidget->setColumnWidth(1, 250);  // 产品名称
     m_tableWidget->setColumnWidth(2, 150);  // 创建时间
-    m_tableWidget->setColumnWidth(3, 200);  // 文件路径
-    m_tableWidget->setColumnWidth(4, 80);   // 加密状态
+    m_tableWidget->setColumnWidth(3, 80);   // 加密状态
     
     mainLayout->addWidget(m_tableWidget);
     
@@ -189,28 +188,52 @@ void RecipeListDialog::loadRecipes()
             int row = m_tableWidget->rowCount();
             m_tableWidget->insertRow(row);
             
-            // 配方ID
-            QTableWidgetItem* idItem = new QTableWidgetItem(recipeId);
-            idItem->setData(Qt::UserRole, filePath); // 保存文件路径到UserRole
-            m_tableWidget->setItem(row, 0, idItem);
-            
             // 配方名称
             QTableWidgetItem* nameItem = new QTableWidgetItem(recipeName);
-            m_tableWidget->setItem(row, 1, nameItem);
+            nameItem->setData(Qt::UserRole, filePath); // 保存文件路径到UserRole
+            m_tableWidget->setItem(row, 0, nameItem);
+            
+            // 产品名称（从JSON中读取）
+            QString productName = "--";
+            QFile file(filePath);
+            if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+                QByteArray fileData = file.readAll();
+                file.close();
+                
+                // 检查是否加密
+                if (fileData.startsWith("ENCRYPTED:")) {
+                    QByteArray data = fileData.mid(10);
+                    data = QByteArray::fromBase64(data);
+                    QString decryptionKey = "PharmQCS_DefaultKey_2024";
+                    QByteArray keyBytes = decryptionKey.toUtf8();
+                    for (int i = 0; i < data.size(); ++i) {
+                        data[i] = data[i] ^ keyBytes[i % keyBytes.size()];
+                    }
+                    fileData = data;
+                }
+                
+                QJsonParseError error;
+                QJsonDocument doc = QJsonDocument::fromJson(fileData, &error);
+                if (error.error == QJsonParseError::NoError) {
+                    QJsonObject root = doc.object();
+                    if (root.contains("productName") && root["productName"].isString()) {
+                        productName = root["productName"].toString();
+                        if (productName.isEmpty()) {
+                            productName = "--";
+                        }
+                    }
+                }
+            }
+            QTableWidgetItem* productItem = new QTableWidgetItem(productName);
+            m_tableWidget->setItem(row, 1, productItem);
             
             // 创建时间
             QTableWidgetItem* timeItem = new QTableWidgetItem(createTime);
             m_tableWidget->setItem(row, 2, timeItem);
             
-            // 文件路径（显示相对路径或文件名）
-            QString displayPath = fileInfo.fileName();
-            QTableWidgetItem* pathItem = new QTableWidgetItem(displayPath);
-            pathItem->setToolTip(filePath); // 鼠标悬停显示完整路径
-            m_tableWidget->setItem(row, 3, pathItem);
-            
             // 加密状态
             QTableWidgetItem* encryptItem = new QTableWidgetItem(encrypted ? "是" : "否");
-            m_tableWidget->setItem(row, 4, encryptItem);
+            m_tableWidget->setItem(row, 3, encryptItem);
         }
     }
     
