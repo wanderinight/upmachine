@@ -44,6 +44,7 @@ private:
     void initStyle();
     void closeEvent(QCloseEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
+    QString findUsbDrive();
 
     DeviceLock* m_deviceLock;
     

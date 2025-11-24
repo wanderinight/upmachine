@@ -9,6 +9,10 @@
 #include <QGuiApplication>
 #include <QFile>
 #include <QTextStream>
+#include <QDir>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
 
 LicenseDialog::LicenseDialog(QWidget* parent)
     : QDialog(parent)
@@ -74,14 +78,14 @@ void LicenseDialog::setupUI()
     
     // 顶部标题栏（与主界面风格一致）
     QWidget* headerWidget = new QWidget(this);
-    headerWidget->setFixedHeight(120);
+    headerWidget->setFixedHeight(80);
     headerWidget->setObjectName("LicenseHeader");
     
     QHBoxLayout* headerLayout = new QHBoxLayout(headerWidget);
-    headerLayout->setContentsMargins(30, 10, 30, 10);
+    headerLayout->setContentsMargins(20, 8, 20, 8);
     
-    m_titleLabel = new QLabel("SOTAX PHARM QCS - Software License", headerWidget);
-    m_titleLabel->setStyleSheet("color: white; font-size: 28px; font-weight: bold; letter-spacing: 1px;");
+    m_titleLabel = new QLabel("SOTAX PHARM QCS - 软件授权", headerWidget);
+    m_titleLabel->setStyleSheet("color: white; font-size: 22px; font-weight: bold; letter-spacing: 1px;");
     headerLayout->addWidget(m_titleLabel);
     headerLayout->addStretch();
     
@@ -92,12 +96,12 @@ void LicenseDialog::setupUI()
     contentWidget->setObjectName("LicenseContent");
     
     QVBoxLayout* contentLayout = new QVBoxLayout(contentWidget);
-    contentLayout->setContentsMargins(100, 80, 100, 80);
-    contentLayout->setSpacing(40);
+    contentLayout->setContentsMargins(60, 50, 60, 50);
+    contentLayout->setSpacing(30);
     
     // 说明文字
-    QLabel* infoLabel = new QLabel("Please enter a valid license key to continue using this software", contentWidget);
-    infoLabel->setStyleSheet("color: #333; font-size: 18px; font-weight: 500;");
+    QLabel* infoLabel = new QLabel("请输入有效的授权码以继续使用本软件", contentWidget);
+    infoLabel->setStyleSheet("color: #333; font-size: 16px; font-weight: 500;");
     infoLabel->setAlignment(Qt::AlignCenter);
     contentLayout->addWidget(infoLabel);
     
@@ -106,13 +110,13 @@ void LicenseDialog::setupUI()
     // 设备序列号区域
     QFrame* deviceFrame = new QFrame(contentWidget);
     deviceFrame->setObjectName("DeviceFrame");
-    deviceFrame->setStyleSheet("QFrame { background-color: white; border-radius: 10px; padding: 25px; border: 1px solid #E8E8E8; }");
+    deviceFrame->setStyleSheet("QFrame { background-color: white; border-radius: 8px; padding: 20px; border: 1px solid #E8E8E8; }");
     
     QVBoxLayout* deviceLayout = new QVBoxLayout(deviceFrame);
-    deviceLayout->setSpacing(15);
+    deviceLayout->setSpacing(12);
     
-    QLabel* deviceLabel = new QLabel("Device Serial (Machine Code):", deviceFrame);
-    deviceLabel->setStyleSheet("color: #262626; font-size: 15px; font-weight: 600;");
+    QLabel* deviceLabel = new QLabel("设备序列号（机器码）：", deviceFrame);
+    deviceLabel->setStyleSheet("color: #262626; font-size: 14px; font-weight: 600;");
     
     QHBoxLayout* deviceInputLayout = new QHBoxLayout();
     deviceInputLayout->setSpacing(10);
@@ -120,19 +124,19 @@ void LicenseDialog::setupUI()
     m_deviceSerialEdit = new QLineEdit(deviceFrame);
     m_deviceSerialEdit->setStyleSheet(
         "QLineEdit {"
-        "    min-height: 45px;"
+        "    min-height: 40px;"
         "    border: 2px solid #D9D9D9;"
         "    border-radius: 6px;"
-        "    padding: 8px 16px;"
+        "    padding: 6px 12px;"
         "    background-color: #F5F5F5;"
-        "    font-size: 14px;"
+        "    font-size: 13px;"
         "    color: #262626;"
         "    font-family: 'Courier New', monospace;"
         "}"
     );
     
-    m_saveBtn = new QPushButton("Save", deviceFrame);
-    m_saveBtn->setFixedSize(120, 48);
+    m_saveBtn = new QPushButton("保存", deviceFrame);
+    m_saveBtn->setFixedSize(100, 40);
     m_saveBtn->setStyleSheet(
         "QPushButton {"
         "    background-color: #1890FF;"
@@ -161,27 +165,27 @@ void LicenseDialog::setupUI()
     // 注册码输入区域
     QFrame* licenseFrame = new QFrame(contentWidget);
     licenseFrame->setObjectName("LicenseFrame");
-    licenseFrame->setStyleSheet("QFrame { background-color: white; border-radius: 10px; padding: 25px; border: 1px solid #E8E8E8; }");
+    licenseFrame->setStyleSheet("QFrame { background-color: white; border-radius: 8px; padding: 20px; border: 1px solid #E8E8E8; }");
     
     QVBoxLayout* licenseLayout = new QVBoxLayout(licenseFrame);
-    licenseLayout->setSpacing(15);
+    licenseLayout->setSpacing(12);
     
-    QLabel* licenseLabel = new QLabel("License Key:", licenseFrame);
-    licenseLabel->setStyleSheet("color: #262626; font-size: 15px; font-weight: 600;");
+    QLabel* licenseLabel = new QLabel("授权码：", licenseFrame);
+    licenseLabel->setStyleSheet("color: #262626; font-size: 14px; font-weight: 600;");
     
     QHBoxLayout* licenseInputLayout = new QHBoxLayout();
     licenseInputLayout->setSpacing(10);
     
     m_licenseEdit = new QLineEdit(licenseFrame);
-    m_licenseEdit->setPlaceholderText("Enter license key here");
+    m_licenseEdit->setPlaceholderText("请输入授权码");
     m_licenseEdit->setStyleSheet(
         "QLineEdit {"
-        "    min-height: 45px;"
+        "    min-height: 40px;"
         "    border: 2px solid #D9D9D9;"
         "    border-radius: 6px;"
-        "    padding: 8px 16px;"
+        "    padding: 6px 12px;"
         "    background-color: #FFFFFF;"
-        "    font-size: 14px;"
+        "    font-size: 13px;"
         "    color: #262626;"
         "    font-family: 'Courier New', monospace;"
         "}"
@@ -194,8 +198,8 @@ void LicenseDialog::setupUI()
         "}"
     );
     
-    m_copyLicenseBtn = new QPushButton("Copy", licenseFrame);
-    m_copyLicenseBtn->setFixedSize(120, 48);
+    m_copyLicenseBtn = new QPushButton("载入", licenseFrame);
+    m_copyLicenseBtn->setFixedSize(100, 40);
     m_copyLicenseBtn->setStyleSheet(
         "QPushButton {"
         "    background-color: #1890FF;"
@@ -216,15 +220,15 @@ void LicenseDialog::setupUI()
     licenseInputLayout->addWidget(m_licenseEdit);
     licenseInputLayout->addWidget(m_copyLicenseBtn);
     
-    m_registerBtn = new QPushButton("Register", licenseFrame);
-    m_registerBtn->setFixedSize(220, 52);
+    m_registerBtn = new QPushButton("注册", licenseFrame);
+    m_registerBtn->setFixedSize(180, 45);
     m_registerBtn->setStyleSheet(
         "QPushButton {"
         "    background-color: #52C41A;"
         "    color: white;"
         "    border: none;"
         "    border-radius: 6px;"
-        "    font-size: 18px;"
+        "    font-size: 16px;"
         "    font-weight: 600;"
         "}"
         "QPushButton:hover {"
@@ -243,7 +247,7 @@ void LicenseDialog::setupUI()
     
     // 状态标签
     m_statusLabel = new QLabel("", contentWidget);
-    m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 16px; font-weight: 500;");
+    m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
     m_statusLabel->setAlignment(Qt::AlignCenter);
     m_statusLabel->setWordWrap(true);
     contentLayout->addWidget(m_statusLabel);
@@ -254,14 +258,14 @@ void LicenseDialog::setupUI()
     
     // 底部状态栏（与主界面风格一致）
     QWidget* footerWidget = new QWidget(this);
-    footerWidget->setFixedHeight(40);
+    footerWidget->setFixedHeight(35);
     footerWidget->setObjectName("LicenseFooter");
     
     QHBoxLayout* footerLayout = new QHBoxLayout(footerWidget);
-    footerLayout->setContentsMargins(30, 0, 30, 0);
+    footerLayout->setContentsMargins(20, 0, 20, 0);
     
-    QLabel* footerLabel = new QLabel("© 2024 SOTAX PHARM QCS - Unauthorized use prohibited", footerWidget);
-    footerLabel->setStyleSheet("color: #E0E0E0; font-size: 14px;");
+    QLabel* footerLabel = new QLabel("© 2024 SOTAX PHARM QCS - 禁止未经授权使用", footerWidget);
+    footerLabel->setStyleSheet("color: #E0E0E0; font-size: 12px;");
     footerLayout->addWidget(footerLabel);
     
     mainLayout->addWidget(footerWidget);
@@ -305,8 +309,8 @@ void LicenseDialog::onRegisterClicked()
     QString licenseKey = m_licenseEdit->text().trimmed();
     
     if (licenseKey.isEmpty()) {
-        m_statusLabel->setText("Error: Please enter a license key");
-        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 16px; font-weight: 500;");
+        m_statusLabel->setText("错误：请输入授权码");
+        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
         return;
     }
     
@@ -314,8 +318,8 @@ void LicenseDialog::onRegisterClicked()
     if (m_deviceLock->validateLicense(licenseKey)) {
         // 保存到注册表
         if (m_deviceLock->saveLicenseToRegistry(licenseKey)) {
-            m_statusLabel->setText("✓ Registration successful! Starting application...");
-            m_statusLabel->setStyleSheet("color: #52C41A; font-size: 16px; font-weight: 500;");
+            m_statusLabel->setText("✓ 注册成功！正在启动应用程序...");
+            m_statusLabel->setStyleSheet("color: #52C41A; font-size: 14px; font-weight: 500;");
             
             // 延迟一下让用户看到成功消息
             QTimer::singleShot(1000, this, [this]() {
@@ -323,21 +327,50 @@ void LicenseDialog::onRegisterClicked()
                 accept();
             });
         } else {
-            m_statusLabel->setText("Error: Failed to save license key, please check permissions");
-            m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 16px; font-weight: 500;");
+            m_statusLabel->setText("错误：保存授权码失败，请检查权限");
+            m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
         }
     } else {
-        m_statusLabel->setText("Error: Invalid license key, please check and try again");
-        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 16px; font-weight: 500;");
+        m_statusLabel->setText("错误：无效的授权码，请检查后重试");
+        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
         m_licenseEdit->clear();
         m_licenseEdit->setFocus();
     }
 }
 
+QString LicenseDialog::findUsbDrive()
+{
+#ifdef Q_OS_WIN
+    QList<QFileInfo> drives = QDir::drives();
+    for (const QFileInfo& drive : drives) {
+        QString drivePath = drive.absolutePath();
+        QString rootPath = drivePath.left(2); // 例如 "C:"
+        
+        UINT driveType = GetDriveTypeA(rootPath.toLocal8Bit().constData());
+        // DRIVE_REMOVABLE = 2 表示可移动驱动器（U盘）
+        if (driveType == DRIVE_REMOVABLE) {
+            return drivePath;
+        }
+    }
+#endif
+    return QString(); // 未找到U盘
+}
+
 void LicenseDialog::onSaveDeviceSerial()
 {
     QString deviceSerial = m_deviceSerialEdit->text();
-    QString filePath = "D:/machine_code.txt";
+    QString usbPath = findUsbDrive();
+    
+    if (usbPath.isEmpty()) {
+        m_statusLabel->setText("错误：未找到U盘，请插入U盘");
+        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
+        QTimer::singleShot(2000, this, [this]() {
+            m_statusLabel->clear();
+        });
+        return;
+    }
+    
+    QString filePath = usbPath + "machine_code.txt";
     
     QFile file(filePath);
     if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
@@ -345,11 +378,11 @@ void LicenseDialog::onSaveDeviceSerial()
         out << deviceSerial;
         file.close();
         
-        m_statusLabel->setText("✓ Device serial saved to D:/machine_code.txt");
-        m_statusLabel->setStyleSheet("color: #52C41A; font-size: 16px; font-weight: 500;");
+        m_statusLabel->setText("✓ 设备序列号已保存到U盘： " + filePath);
+        m_statusLabel->setStyleSheet("color: #52C41A; font-size: 14px; font-weight: 500;");
     } else {
-        m_statusLabel->setText("Error: Failed to save file, please check permissions");
-        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 16px; font-weight: 500;");
+        m_statusLabel->setText("错误：保存文件失败，请检查权限");
+        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
     }
     
     // 2秒后清除提示
@@ -360,7 +393,18 @@ void LicenseDialog::onSaveDeviceSerial()
 
 void LicenseDialog::onCopyLicenseKey()
 {
-    QString filePath = "D:/license.txt";
+    QString usbPath = findUsbDrive();
+    
+    if (usbPath.isEmpty()) {
+        m_statusLabel->setText("错误：未找到U盘，请插入U盘");
+        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
+        QTimer::singleShot(2000, this, [this]() {
+            m_statusLabel->clear();
+        });
+        return;
+    }
+    
+    QString filePath = usbPath + "license.txt";
     
     QFile file(filePath);
     if (file.exists() && file.open(QIODevice::ReadOnly | QIODevice::Text)) {
@@ -368,12 +412,17 @@ void LicenseDialog::onCopyLicenseKey()
         QString licenseKey = in.readAll().trimmed();
         file.close();
         
-        m_licenseEdit->setText(licenseKey);
-        m_statusLabel->setText("✓ License key loaded from file");
-        m_statusLabel->setStyleSheet("color: #52C41A; font-size: 16px; font-weight: 500;");
+        if (licenseKey.isEmpty()) {
+            m_statusLabel->setText("错误：授权码文件为空，请检查文件内容");
+            m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
+        } else {
+            m_licenseEdit->setText(licenseKey);
+            m_statusLabel->setText("✓ 授权码已从U盘载入： " + filePath);
+            m_statusLabel->setStyleSheet("color: #52C41A; font-size: 14px; font-weight: 500;");
+        }
     } else {
-        m_statusLabel->setText("无授权码文件");
-        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 16px; font-weight: 500;");
+        m_statusLabel->setText("错误：未找到授权码文件，请确保U盘中存在 license.txt");
+        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
     }
     
     // 2秒后清除提示
