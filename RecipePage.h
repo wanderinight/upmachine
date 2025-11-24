@@ -14,6 +14,7 @@
 #include <QParallelAnimationGroup>
 #include <QPropertyAnimation>
 #include <QLineEdit>
+#include <QLabel>
 #include <QJsonObject>
 #include <QJsonDocument>
 #include <QShowEvent>
@@ -29,14 +30,13 @@ public:
     explicit RecipePage(QWidget* parent = nullptr);
     ~RecipePage();
     
-    // 公开方法：打开配方（供外部调用）
-    void openRecipe();
-    
     // 公开方法：从文件路径加载配方（供外部调用，自动检测加密）
     bool loadRecipeFromFilePath(const QString& filePath);
     
     // 公开方法：新建配方（清空所有字段）
     void newRecipe();
+    bool restoreLastLoadedRecipe();
+    bool hasLastLoadedRecipe() const { return !m_lastLoadedRecipePath.isEmpty(); }
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -44,14 +44,18 @@ protected:
 private slots:
     void onSaveClicked();
     void onCancelClicked();
-    void onOpenRecipeClicked();
     void onSampleCheckToggled(bool checked);
     void onSpareCheckToggled(bool checked);
 
 private:
+    // --- 配方标题显示 ---
+    QLabel* m_titleProductLabel;      // 页面顶部产品名称显示
+    QLabel* m_titleRecipeLabel;       // 页面顶部配方名称显示
+    
     // --- 配方标识 ---
     QLineEdit* m_recipeNameEdit;      // 配方名称输入框
-    QSpinBox* m_recipeIdSpin;         // 配方ID输入框
+    QLineEdit* m_productNameEdit;     // 产品名称输入框
+    int m_recipeId;                   // 配方ID（系统自动分配）
     
     // --- 基本信息控件 ---
     QComboBox* m_shapeCombo;
@@ -65,6 +69,7 @@ private:
     
     // --- 文件保存相关 ---
     QString m_recipeDir;              // 配方文件保存目录
+    QString m_lastLoadedRecipePath;   // 最近一次加载的配方路径
 
     // --- 重量 ---
     QDoubleSpinBox* m_weightStd; QDoubleSpinBox* m_weightUpDev; QDoubleSpinBox* m_weightLowDev; QDoubleSpinBox* m_weightUpLim; QDoubleSpinBox* m_weightLowLim;
@@ -92,6 +97,8 @@ private:
     QJsonObject toJsonObject() const; // 将当前配方数据转换为JSON对象
     bool saveRecipeToFile(const QString& filePath, bool encrypt = false); // 保存配方到文件
     bool loadRecipeFromFile(const QString& filePath, bool encrypted = false); // 从文件加载配方（预留）
+    int generateUniqueRecipeId() const; // 生成唯一的配方ID
+    void updateTitleLabels(); // 更新页面顶部的标题显示
     
     // --- 加密接口（预留） ---
     static QByteArray encryptJson(const QByteArray& jsonData, const QString& key = ""); // 加密JSON数据

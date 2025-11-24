@@ -109,6 +109,7 @@
     <ClCompile Include="UserPage.cpp" />
     <ClCompile Include="ModbusTcpClient.cpp" />
     <ClCompile Include="RecipeListDialog.cpp" />
+    <ClCompile Include="RecipeListPage.cpp" />
     <ClCompile Include="ReportPage.cpp" />
     <ClCompile Include="SettingsPage.cpp" />
     <ClCompile Include="CollapsibleBox.cpp" />
@@ -125,6 +126,7 @@
     <QtMoc Include="UserPage.h" />
     <QtMoc Include="ModbusTcpClient.h" />
     <QtMoc Include="RecipeListDialog.h" />
+    <QtMoc Include="RecipeListPage.h" />
     <QtMoc Include="ReportPage.h" />
     <QtMoc Include="SettingsPage.h" />
     <QtMoc Include="CollapsibleBox.h" />

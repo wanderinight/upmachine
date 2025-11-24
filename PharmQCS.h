@@ -19,6 +19,7 @@ class UserPage;
 class PrintPage;
 class ReportPage;
 class SettingsPage;
+class RecipeListPage;
 
 // Define module data structure
 struct ModuleData {
@@ -36,6 +37,7 @@ public:
     ~PharmQCS();
 
     void setUserInfo(const UserInfo& info);
+    void setOperationMode(bool manualMode);
     
     // 通知配方页面加载配方（从主页面调用）
     void loadRecipeInRecipePage(const QString& filePath);
@@ -52,6 +54,9 @@ private slots:
 
     // Slot: Back button clicked
     void onBackToHome();
+    void onRestoreCurrentRecipe();
+
+    void onRecipeListEditRequested(const QString& filePath);
 
 private:
     // UI Components
@@ -80,12 +85,15 @@ private:
     QTimer* m_timer;
     
     RecipePage* m_recipePage; // Recipe page pointer
+    RecipeListPage* m_recipeListPage; // Recipe list pointer
     MainPage* m_mainPage;     // Main page pointer
     UserPage* m_userPage;      // User page pointer
     PrintPage* m_printPage;   // Print page pointer
     ReportPage* m_reportPage; // Report page pointer
     SettingsPage* m_settingsPage; // Settings page pointer
+    bool m_isManualMode;      // 当前模式(true=手动, false=自动)
     UserInfo m_userInfo;      // Current logged-in user
+    int m_recipeListStackIndex = -1;
 
     // Data config: Store info for each module (Key: Index)
     QMap<int, ModuleData> m_modules;
@@ -131,4 +139,7 @@ private:
 
     // Helper: Update single status label
     void updateStatusLabel(QLabel* label, bool connected);
+
+    // Recipe list helpers
+    void showRecipeListPage();
 };
