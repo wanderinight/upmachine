@@ -22,6 +22,7 @@
 #include "DatabaseManager.h" // For UserInfo struct
 #include "ModbusTcpClient.h"
 #include "HardwareAddressMapping.h"
+#include "RecipeListDialog.h"
 
 // Forward declaration
 class PharmQCS;
