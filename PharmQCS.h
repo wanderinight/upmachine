@@ -53,6 +53,7 @@ private slots:
 
     // Slot: Back button clicked
     void onBackToHome();
+    void onRestoreCurrentRecipe();
 
     void onRecipeListEditRequested(const QString& filePath);
 

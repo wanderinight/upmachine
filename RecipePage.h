@@ -61,14 +61,13 @@ public:
     explicit RecipePage(QWidget* parent = nullptr);
     ~RecipePage();
     
-    // 公开方法：打开配方（供外部调用）
-    void openRecipe();
-    
     // 公开方法：从文件路径加载配方（供外部调用，自动检测加密）
     bool loadRecipeFromFilePath(const QString& filePath);
     
     // 公开方法：新建配方（清空所有字段）
     void newRecipe();
+    bool restoreLastLoadedRecipe();
+    bool hasLastLoadedRecipe() const { return !m_lastLoadedRecipePath.isEmpty(); }
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -76,7 +75,6 @@ protected:
 private slots:
     void onSaveClicked();
     void onCancelClicked();
-    void onOpenRecipeClicked();
     void onSampleCheckToggled(bool checked);
     void onSpareCheckToggled(bool checked);
 
@@ -102,6 +100,7 @@ private:
     
     // --- 文件保存相关 ---
     QString m_recipeDir;              // 配方文件保存目录
+    QString m_lastLoadedRecipePath;   // 最近一次加载的配方路径
 
     // --- 重量 ---
     QDoubleSpinBox* m_weightStd; QDoubleSpinBox* m_weightUpDev; QDoubleSpinBox* m_weightLowDev; QDoubleSpinBox* m_weightUpLim; QDoubleSpinBox* m_weightLowLim;

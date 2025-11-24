@@ -8,6 +8,7 @@
 #include <QDateTime>
 #include <QDebug>
 #include <QPixmap>
+#include <QMessageBox>
 
 PharmQCS::PharmQCS(QWidget* parent)
     : QMainWindow(parent)
@@ -170,30 +171,36 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
             QWidget* backItem = createNavItem("Remote", "🔙", -99, "#FFFFFF", true);
             m_topLayout->addWidget(backItem);
 
-            // 2. 特殊处理：配方页面（index=0）先添加"新建配方" & "配方列表"按钮
+            QWidget* recipeListItem = nullptr;
+            QWidget* currentRecipeShortcut = nullptr;
+            QWidget* currentItem = nullptr;
+
+            // 2. 特殊处理：配方页面（index=0）先添加"新建配方"按钮
             if (currentIndex == 0) {
+                currentRecipeShortcut = createNavItem("当前配方", "📋", -96, "#FFD700", false);
+                m_topLayout->addWidget(currentRecipeShortcut);
+
                 QWidget* newRecipeItem = createNavItem("新建配方", "➕", -98, "#52C41A", false);
                 m_topLayout->addWidget(newRecipeItem);
+                recipeListItem = createNavItem("配方列表", "📑", -97, "#FFD700", false);
+            }
 
-                QWidget* recipeListItem = createNavItem("配方列表", "📑", -97, "#FFD700", false);
+            // 3. Current Page Button（除配方页面外）
+            if (currentIndex != 0) {
+                currentItem = createNavItem(currentData.name, currentData.icon, currentIndex, currentData.color, false);
+
+                // Force checked state
+                QToolButton* btn = currentItem->findChild<QToolButton*>();
+                if (btn) {
+                    btn->setChecked(true);
+                }
+
+                m_topLayout->addWidget(currentItem);
+            }
+
+            if (recipeListItem) {
                 m_topLayout->addWidget(recipeListItem);
             }
-
-            // 3. Current Page Button
-            // 特殊处理：配方页面（index=0）按钮文字显示为"打开配方"
-            QString buttonText = currentData.name;
-            if (currentIndex == 0) {
-                buttonText = "打开配方";
-            }
-            QWidget* currentItem = createNavItem(buttonText, currentData.icon, currentIndex, currentData.color, false);
-
-            // Force checked state
-            QToolButton* btn = currentItem->findChild<QToolButton*>();
-            if (btn) {
-                btn->setChecked(true);
-            }
-
-            m_topLayout->addWidget(currentItem);
 
             // 4. Stretch
             m_topLayout->addStretch();
@@ -237,6 +244,10 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
             }
         });
     }
+    else if (pageIndex == -96) {
+        btn->setObjectName("CurrentRecipeButton");
+        connect(btn, &QToolButton::clicked, this, &PharmQCS::onRestoreCurrentRecipe);
+    }
     else {
         connect(btn, &QToolButton::clicked, this, [=]() {
             onMainMenuSelected(pageIndex);
@@ -266,15 +277,6 @@ void PharmQCS::onMainMenuSelected(int index)
         return;
     }
 
-    // Special handling: If clicking Recipe (index=0) and already on Recipe page
-    // Note: Recipe page is at stacked index 2 (0=Home, 1=MainPage, 2=Recipe)
-    if (index == 0 && m_stackedWidget->currentIndex() == 2) {
-        if (m_recipePage) {
-            m_recipePage->openRecipe();
-        }
-        return;
-    }
-    
     // Switch StackedWidget
     // Mapping:
     // Index -1 (MainPage) -> Stacked Index 1
@@ -336,6 +338,22 @@ void PharmQCS::onBackToHome()
     m_stackedWidget->setCurrentIndex(1);  // MainPage is at index 1
     updateTopHeader(false);  // 显示所有导航按钮，不显示返回按钮（主页面按钮会自动高亮）
     updateButtonSelection(-1);
+}
+
+void PharmQCS::onRestoreCurrentRecipe()
+{
+    if (!m_recipePage) {
+        return;
+    }
+
+    if (!m_recipePage->restoreLastLoadedRecipe()) {
+        QMessageBox::information(this, "提示", "暂无可恢复的配方。请先打开或保存一个配方。");
+        return;
+    }
+
+    m_stackedWidget->setCurrentIndex(2);
+    updateTopHeader(true, 0);
+    updateButtonSelection(0);
 }
 
 void PharmQCS::initStatusBar()

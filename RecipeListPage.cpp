@@ -7,6 +7,8 @@
 #include <QMessageBox>
 #include <QDateTime>
 #include <QByteArray>
+#include <QFrame>
+#include <QSizePolicy>
 
 RecipeListPage::RecipeListPage(QWidget* parent)
     : QWidget(parent)
@@ -14,6 +16,8 @@ RecipeListPage::RecipeListPage(QWidget* parent)
     , m_emptyHint(nullptr)
     , m_refreshBtn(nullptr)
 {
+    setObjectName("RecipeListPage");
+
     const QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     m_recipeDir = appDataPath + "/recipes";
 
@@ -23,6 +27,61 @@ RecipeListPage::RecipeListPage(QWidget* parent)
     }
 
     setupUI();
+    setStyleSheet(
+        "QWidget#RecipeListPage {"
+        "    background-color: #F4F6FB;"
+        "}"
+        "QFrame#RecipeListCard {"
+        "    background-color: #FFFFFF;"
+        "    border-radius: 18px;"
+        "    border: 1px solid #E4E7ED;"
+        "}"
+        "QLabel#RecipeListTitle {"
+        "    font-size: 28px;"
+        "    font-weight: 700;"
+        "    color: #1F2A44;"
+        "}"
+        "QLabel#RecipeListDesc {"
+        "    font-size: 15px;"
+        "    color: #6B7085;"
+        "}"
+        "QLabel#EmptyHintLabel {"
+        "    color: #9CA3B8;"
+        "    font-size: 16px;"
+        "}"
+        "QTableWidget {"
+        "    border: none;"
+        "    font-size: 14px;"
+        "    gridline-color: transparent;"
+        "}"
+        "QTableWidget::item {"
+        "    padding: 10px;"
+        "}"
+        "QTableWidget::item:selected {"
+        "    background-color: #EDF5FF;"
+        "    color: #1E5CD7;"
+        "}"
+        "QHeaderView::section {"
+        "    background-color: #F2F4F7;"
+        "    border: none;"
+        "    padding: 12px;"
+        "    font-size: 13px;"
+        "    font-weight: bold;"
+        "    color: #5C6275;"
+        "}"
+        "QPushButton#PrimaryActionButton {"
+        "    background-color: #1890FF;"
+        "    color: white;"
+        "    border: none;"
+        "    border-radius: 20px;"
+        "    font-size: 15px;"
+        "    font-weight: 600;"
+        "    padding: 8px 22px;"
+        "}"
+        "QPushButton#PrimaryActionButton:hover {"
+        "    background-color: #40A9FF;"
+        "}"
+    );
     loadRecipes();
 }
 
@@ -38,78 +97,62 @@ void RecipeListPage::setupUI()
     mainLayout->setSpacing(20);
 
     QLabel* titleLabel = new QLabel("配方列表", this);
-    titleLabel->setStyleSheet("font-size: 26px; font-weight: bold; color: #333;");
+    titleLabel->setObjectName("RecipeListTitle");
     mainLayout->addWidget(titleLabel);
 
     QLabel* descLabel = new QLabel("可在此查看所有配方，支持快速修改或删除。", this);
-    descLabel->setStyleSheet("font-size: 14px; color: #666;");
+    descLabel->setObjectName("RecipeListDesc");
     mainLayout->addWidget(descLabel);
 
-    m_tableWidget = new QTableWidget(this);
+    QFrame* card = new QFrame(this);
+    card->setObjectName("RecipeListCard");
+    QVBoxLayout* cardLayout = new QVBoxLayout(card);
+    cardLayout->setContentsMargins(24, 24, 24, 24);
+    cardLayout->setSpacing(18);
+
+    m_tableWidget = new QTableWidget(card);
     m_tableWidget->setColumnCount(5);
     m_tableWidget->setHorizontalHeaderLabels(QStringList() << "配方名称" << "产品名称" << "创建时间" << "加密状态" << "操作");
-    m_tableWidget->setSelectionMode(QAbstractItemView::NoSelection);
+    m_tableWidget->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_tableWidget->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_tableWidget->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    m_tableWidget->setAlternatingRowColors(true);
-    m_tableWidget->setStyleSheet(
-        "QTableWidget {"
-        "    border: 1px solid #ddd;"
-        "    border-radius: 6px;"
-        "    background-color: white;"
-        "    font-size: 14px;"
-        "}"
-        "QTableWidget::item {"
-        "    padding: 10px;"
-        "    border-bottom: 1px solid #f0f0f0;"
-        "}"
-        "QTableWidget::item:selected {"
-        "    background-color: #E6F7FF;"
-        "    color: #1890FF;"
-        "}"
-        "QHeaderView::section {"
-        "    background-color: #fafafa;"
-        "    padding: 12px;"
-        "    border: 1px solid #eee;"
-        "    font-weight: bold;"
-        "}"
-    );
+    m_tableWidget->setAlternatingRowColors(false);
+    m_tableWidget->setWordWrap(false);
+    m_tableWidget->setFocusPolicy(Qt::NoFocus);
+    m_tableWidget->setShowGrid(false);
+    m_tableWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    m_tableWidget->setMinimumHeight(420);
+    m_tableWidget->verticalHeader()->setVisible(false);
+    m_tableWidget->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
+    m_tableWidget->verticalHeader()->setDefaultSectionSize(58);
+    m_tableWidget->verticalHeader()->setMinimumSectionSize(58);
 
     QHeaderView* header = m_tableWidget->horizontalHeader();
-    header->setSectionResizeMode(0, QHeaderView::Stretch);
-    header->setSectionResizeMode(1, QHeaderView::Stretch);
-    header->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-    header->setSectionResizeMode(3, QHeaderView::ResizeToContents);
+    header->setStretchLastSection(false);
+    header->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    header->setHighlightSections(false);
+    header->setSectionResizeMode(QHeaderView::Stretch);
     header->setSectionResizeMode(4, QHeaderView::ResizeToContents);
 
-    mainLayout->addWidget(m_tableWidget);
+    cardLayout->addWidget(m_tableWidget);
 
-    m_emptyHint = new QLabel("暂无配方数据，先创建或导入一个吧。", this);
+    m_emptyHint = new QLabel("暂无配方数据，先创建或导入一个吧。", card);
     m_emptyHint->setAlignment(Qt::AlignCenter);
-    m_emptyHint->setStyleSheet("color: #999; font-size: 16px; padding: 80px;");
+    m_emptyHint->setObjectName("EmptyHintLabel");
+    m_emptyHint->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     m_emptyHint->hide();
-    mainLayout->addWidget(m_emptyHint);
+    cardLayout->addWidget(m_emptyHint);
 
     QHBoxLayout* btnLayout = new QHBoxLayout();
     btnLayout->addStretch();
 
-    m_refreshBtn = new QPushButton("刷新列表", this);
+    m_refreshBtn = new QPushButton("刷新列表", card);
+    m_refreshBtn->setObjectName("PrimaryActionButton");
     m_refreshBtn->setFixedSize(140, 40);
-    m_refreshBtn->setStyleSheet(
-        "QPushButton {"
-        "    background-color: #1890FF;"
-        "    color: #fff;"
-        "    border: none;"
-        "    border-radius: 6px;"
-        "    font-size: 15px;"
-        "    font-weight: bold;"
-        "}"
-        "QPushButton:hover {"
-        "    background-color: #40A9FF;"
-        "}"
-    );
     btnLayout->addWidget(m_refreshBtn);
 
-    mainLayout->addLayout(btnLayout);
+    cardLayout->addLayout(btnLayout);
+    mainLayout->addWidget(card);
 
     connect(m_refreshBtn, &QPushButton::clicked, this, &RecipeListPage::refreshRecipes);
 }
@@ -120,9 +163,9 @@ void RecipeListPage::loadRecipes()
 
     QDir dir(m_recipeDir);
     if (!dir.exists()) {
-        m_tableWidget->hide();
+        m_tableWidget->setVisible(false);
         m_emptyHint->setText("配方目录不存在，请先保存配方。");
-        m_emptyHint->show();
+        m_emptyHint->setVisible(true);
         return;
     }
 
@@ -217,10 +260,10 @@ QWidget* RecipeListPage::buildActionCell(const QString& filePath)
     layout->setSpacing(8);
     layout->setAlignment(Qt::AlignCenter);
 
-    auto createBtn = [&](const QString& text, const QString& color) {
+    auto createBtn = [&](const QString& text, const QString& color, const QString& hoverColor) {
         QPushButton* btn = new QPushButton(text, container);
         btn->setProperty("filePath", filePath);
-        btn->setFixedSize(70, 32);
+        btn->setFixedSize(78, 36);
         btn->setCursor(Qt::PointingHandCursor);
         btn->setStyleSheet(QStringLiteral(
             "QPushButton {"
@@ -231,13 +274,13 @@ QWidget* RecipeListPage::buildActionCell(const QString& filePath)
             "    font-size: 13px;"
             "}"
             "QPushButton:hover {"
-            "    filter: brightness(1.1);"
+            "    background-color: %2;"
             "}"
-        ).arg(color));
+        ).arg(color, hoverColor));
         return btn;
     };
 
-    QPushButton* editBtn = createBtn("修改", "#13C2C2");
+    QPushButton* editBtn = createBtn("修改", "#13C2C2", "#36D9D9");
     connect(editBtn, &QPushButton::clicked, this, [this, editBtn]() {
         const QString path = editBtn->property("filePath").toString();
         if (!path.isEmpty()) {
@@ -245,7 +288,7 @@ QWidget* RecipeListPage::buildActionCell(const QString& filePath)
         }
     });
 
-    QPushButton* deleteBtn = createBtn("删除", "#F5222D");
+    QPushButton* deleteBtn = createBtn("删除", "#F5222D", "#FF4D4F");
     connect(deleteBtn, &QPushButton::clicked, this, [this, deleteBtn]() {
         const QString path = deleteBtn->property("filePath").toString();
         if (path.isEmpty()) {

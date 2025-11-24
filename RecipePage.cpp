@@ -1,5 +1,4 @@
 #include "RecipePage.h"
-#include "RecipeListDialog.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -697,46 +696,6 @@ void RecipePage::onCancelClicked()
     qDebug() << "取消修改操作";
 }
 
-void RecipePage::onOpenRecipeClicked()
-{
-    openRecipe();
-}
-
-void RecipePage::openRecipe()
-{
-    // 显示配方列表对话框
-    RecipeListDialog dialog(this);
-    if (dialog.exec() == QDialog::Accepted) {
-        QString filePath = dialog.getSelectedRecipePath();
-        if (!filePath.isEmpty()) {
-            // 判断文件是否加密（简单判断：检查文件开头）
-            QFile file(filePath);
-            if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-                QMessageBox::critical(this, "打开失败", 
-                    QString("无法打开文件：\n%1\n%2").arg(filePath, file.errorString()));
-                return;
-            }
-            
-            QByteArray fileData = file.readAll();
-            file.close();
-            
-            bool encrypted = fileData.startsWith("ENCRYPTED:");
-            
-            // 加载配方
-            if (loadRecipeFromFile(filePath, encrypted)) {
-                QMessageBox::information(this, "打开成功", 
-                    QString("配方已成功加载！\n\n文件路径：%1\n加密状态：%2")
-                        .arg(filePath)
-                        .arg(encrypted ? "已加密" : "未加密"));
-                
-                qDebug() << "=== 配方加载成功 ===";
-                qDebug() << "文件路径:" << filePath;
-                qDebug() << "加密状态:" << (encrypted ? "已加密" : "未加密");
-            }
-        }
-    }
-}
-
 QJsonObject RecipePage::toJsonObject() const
 {
     QJsonObject root;
@@ -837,6 +796,7 @@ bool RecipePage::saveRecipeToFile(const QString& filePath, bool encrypt)
     
     file.write(jsonData);
     file.close();
+    m_lastLoadedRecipePath = filePath;
     
     return true;
 }
@@ -1040,11 +1000,25 @@ bool RecipePage::loadRecipeFromFilePath(const QString& filePath)
     bool encrypted = fileData.startsWith("ENCRYPTED:");
     
     // 加载配方（不显示成功消息，因为是从主页面同步过来的）
-    return loadRecipeFromFile(filePath, encrypted);
+    bool success = loadRecipeFromFile(filePath, encrypted);
+    if (success) {
+        m_lastLoadedRecipePath = filePath;
+    }
+    return success;
 }
 
 void RecipePage::newRecipe()
 {
+    QMessageBox::StandardButton result = QMessageBox::question(
+        this,
+        "新建配方确认",
+        "新建配方将清空当前页面内容。\n确定要继续吗？",
+        QMessageBox::Yes | QMessageBox::No,
+        QMessageBox::No);
+    if (result != QMessageBox::Yes) {
+        return;
+    }
+
     // 清空配方名称
     m_recipeNameEdit->clear();
     if (m_productNameEdit) {
@@ -1093,6 +1067,14 @@ void RecipePage::newRecipe()
     updateTitleLabels();
     
     qDebug() << "已清空配方页面，进入新建配方模式";
+}
+
+bool RecipePage::restoreLastLoadedRecipe()
+{
+    if (m_lastLoadedRecipePath.isEmpty()) {
+        return false;
+    }
+    return loadRecipeFromFilePath(m_lastLoadedRecipePath);
 }
 
 int RecipePage::generateUniqueRecipeId() const
