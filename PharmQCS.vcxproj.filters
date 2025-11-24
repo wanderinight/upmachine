@@ -73,6 +73,9 @@
     <ClCompile Include="UserPage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="RecipeListDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="DeviceLock.h">
@@ -99,6 +102,9 @@
       <Filter>Header Files</Filter>
     </QtMoc>
     <QtMoc Include="UserPage.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="RecipeListDialog.h">
       <Filter>Header Files</Filter>
     </QtMoc>
   </ItemGroup>

@@ -238,40 +238,19 @@ void MainPage::setupUI()
 
 void MainPage::onOpenRecipeClicked()
 {
-    // 获取配方文件目录（与RecipePage保持一致）
-    QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QString recipeDir = appDataPath + "/recipes";
-    
-    // 如果目录不存在，尝试使用上次选择的文件所在目录，或当前目录
-    QDir dir(recipeDir);
-    if (!dir.exists()) {
-        QString lastPath = getLastRecipePath();
-        if (!lastPath.isEmpty() && QFile::exists(lastPath)) {
-            QFileInfo fileInfo(lastPath);
-            recipeDir = fileInfo.absolutePath();
-        } else {
-            recipeDir = QDir::currentPath();
+    // 显示配方列表对话框
+    RecipeListDialog dialog(this);
+    if (dialog.exec() == QDialog::Accepted) {
+        QString filePath = dialog.getSelectedRecipePath();
+        if (!filePath.isEmpty()) {
+            // 加载配方文件
+            if (loadRecipeFromFile(filePath)) {
+                // 保存本次选择的配方路径
+                saveLastRecipePath(filePath);
+                QMessageBox::information(this, "打开成功", 
+                    QString("配方已成功加载！\n\n文件路径：%1").arg(filePath));
+            }
         }
-    }
-    
-    // 打开文件选择对话框
-    QString filePath = QFileDialog::getOpenFileName(
-        this,
-        "打开配方文件",
-        recipeDir,
-        "JSON文件 (*.json);;所有文件 (*.*)"
-    );
-    
-    if (filePath.isEmpty()) {
-        return; // 用户取消了选择
-    }
-    
-    // 加载配方文件
-    if (loadRecipeFromFile(filePath)) {
-        // 保存本次选择的配方路径
-        saveLastRecipePath(filePath);
-        QMessageBox::information(this, "打开成功", 
-            QString("配方已成功加载！\n\n文件路径：%1").arg(filePath));
     }
 }
 

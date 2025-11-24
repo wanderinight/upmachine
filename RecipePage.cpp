@@ -1,4 +1,5 @@
 #include "RecipePage.h"
+#include "RecipeListDialog.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -674,41 +675,36 @@ void RecipePage::onOpenRecipeClicked()
 
 void RecipePage::openRecipe()
 {
-    // 打开文件选择对话框
-    QString filePath = QFileDialog::getOpenFileName(
-        this,
-        "打开配方文件",
-        m_recipeDir,
-        "JSON文件 (*.json);;所有文件 (*.*)"
-    );
-    
-    if (filePath.isEmpty()) {
-        return; // 用户取消了选择
-    }
-    
-    // 判断文件是否加密（简单判断：检查文件开头）
-    QFile file(filePath);
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        QMessageBox::critical(this, "打开失败", 
-            QString("无法打开文件：\n%1\n%2").arg(filePath, file.errorString()));
-        return;
-    }
-    
-    QByteArray fileData = file.readAll();
-    file.close();
-    
-    bool encrypted = fileData.startsWith("ENCRYPTED:");
-    
-    // 加载配方
-    if (loadRecipeFromFile(filePath, encrypted)) {
-        QMessageBox::information(this, "打开成功", 
-            QString("配方已成功加载！\n\n文件路径：%1\n加密状态：%2")
-                .arg(filePath)
-                .arg(encrypted ? "已加密" : "未加密"));
-        
-        qDebug() << "=== 配方加载成功 ===";
-        qDebug() << "文件路径:" << filePath;
-        qDebug() << "加密状态:" << (encrypted ? "已加密" : "未加密");
+    // 显示配方列表对话框
+    RecipeListDialog dialog(this);
+    if (dialog.exec() == QDialog::Accepted) {
+        QString filePath = dialog.getSelectedRecipePath();
+        if (!filePath.isEmpty()) {
+            // 判断文件是否加密（简单判断：检查文件开头）
+            QFile file(filePath);
+            if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+                QMessageBox::critical(this, "打开失败", 
+                    QString("无法打开文件：\n%1\n%2").arg(filePath, file.errorString()));
+                return;
+            }
+            
+            QByteArray fileData = file.readAll();
+            file.close();
+            
+            bool encrypted = fileData.startsWith("ENCRYPTED:");
+            
+            // 加载配方
+            if (loadRecipeFromFile(filePath, encrypted)) {
+                QMessageBox::information(this, "打开成功", 
+                    QString("配方已成功加载！\n\n文件路径：%1\n加密状态：%2")
+                        .arg(filePath)
+                        .arg(encrypted ? "已加密" : "未加密"));
+                
+                qDebug() << "=== 配方加载成功 ===";
+                qDebug() << "文件路径:" << filePath;
+                qDebug() << "加密状态:" << (encrypted ? "已加密" : "未加密");
+            }
+        }
     }
 }
 
