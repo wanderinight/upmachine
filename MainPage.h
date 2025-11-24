@@ -37,6 +37,9 @@ public:
 
     // Update user info display
     void setUserInfo(const UserInfo& userInfo);
+    
+    // Get Modbus connection status
+    bool isModbusConnected() const;
 
 protected:
     void showEvent(QShowEvent* event) override;

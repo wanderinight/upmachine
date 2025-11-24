@@ -65,6 +65,14 @@ void MainPage::setUserInfo(const UserInfo& userInfo)
     QTimer::singleShot(500, this, &MainPage::askToLoadLastRecipe);
 }
 
+bool MainPage::isModbusConnected() const
+{
+    if (m_modbusClient) {
+        return m_modbusClient->isConnected();
+    }
+    return false;
+}
+
 void MainPage::updateDateTime()
 {
     m_dateLabel->setText(QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss"));

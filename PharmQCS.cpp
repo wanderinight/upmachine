@@ -43,11 +43,12 @@ PharmQCS::~PharmQCS()
 void PharmQCS::setUserInfo(const UserInfo& info)
 {
     m_userInfo = info;
-    m_userLabel->setText(info.username);
     
     if (m_mainPage) {
         m_mainPage->setUserInfo(info);
     }
+    
+    updateStatusBar();
 }
 
 void PharmQCS::loadRecipeInRecipePage(const QString& filePath)
@@ -308,27 +309,106 @@ void PharmQCS::onBackToHome()
 void PharmQCS::initStatusBar()
 {
     m_statusBar = new QWidget(this);
-    m_statusBar->setFixedHeight(35);
+    m_statusBar->setFixedHeight(50);
     m_statusBar->setObjectName("StatusBar");
 
     QHBoxLayout* layout = new QHBoxLayout(m_statusBar);
-    layout->setContentsMargins(20, 0, 20, 0);
+    layout->setContentsMargins(15, 5, 15, 5);
+    layout->setSpacing(15);
 
-    m_breadCrumb = new QLabel("Menu", m_statusBar);
-    m_breadCrumb->setStyleSheet("color: white; font-weight: bold; font-family: Arial;");
-    layout->addWidget(m_breadCrumb);
+    // 左侧：企业LOGO
+    m_logoLabel = new QLabel("SOTAX", m_statusBar);
+    m_logoLabel->setStyleSheet("color: white; font-size: 18px; font-weight: bold; font-family: Arial;");
+    m_logoLabel->setFixedWidth(80);
+    layout->addWidget(m_logoLabel);
 
+    // 分隔线
+    QLabel* separator1 = new QLabel("|", m_statusBar);
+    separator1->setStyleSheet("color: #888888;");
+    layout->addWidget(separator1);
+
+    // 登录者名称
+    QLabel* userNameTitle = new QLabel("操作员:", m_statusBar);
+    userNameTitle->setStyleSheet("color: #CCCCCC; font-size: 12px;");
+    layout->addWidget(userNameTitle);
+    m_userNameLabel = new QLabel("-", m_statusBar);
+    m_userNameLabel->setStyleSheet("color: #E0E0E0; font-size: 12px; font-weight: bold;");
+    m_userNameLabel->setFixedWidth(80);
+    layout->addWidget(m_userNameLabel);
+
+    // 分隔线
+    QLabel* separator2 = new QLabel("|", m_statusBar);
+    separator2->setStyleSheet("color: #888888;");
+    layout->addWidget(separator2);
+
+    // 权限等级
+    QLabel* permissionTitle = new QLabel("权限:", m_statusBar);
+    permissionTitle->setStyleSheet("color: #CCCCCC; font-size: 12px;");
+    layout->addWidget(permissionTitle);
+    m_permissionLabel = new QLabel("-", m_statusBar);
+    m_permissionLabel->setStyleSheet("color: #E0E0E0; font-size: 12px; font-weight: bold;");
+    m_permissionLabel->setFixedWidth(100);
+    layout->addWidget(m_permissionLabel);
+
+    // 分隔线
+    QLabel* separator3 = new QLabel("|", m_statusBar);
+    separator3->setStyleSheet("color: #888888;");
+    layout->addWidget(separator3);
+
+    // 软件版本号
+    QLabel* versionTitle = new QLabel("版本:", m_statusBar);
+    versionTitle->setStyleSheet("color: #CCCCCC; font-size: 12px;");
+    layout->addWidget(versionTitle);
+    m_versionLabel = new QLabel(getSoftwareVersion(), m_statusBar);
+    m_versionLabel->setStyleSheet("color: #E0E0E0; font-size: 12px;");
+    m_versionLabel->setFixedWidth(80);
+    layout->addWidget(m_versionLabel);
+
+    // 分隔线
+    QLabel* separator4 = new QLabel("|", m_statusBar);
+    separator4->setStyleSheet("color: #888888;");
+    layout->addWidget(separator4);
+
+    // 当前模式
+    QLabel* modeTitle = new QLabel("模式:", m_statusBar);
+    modeTitle->setStyleSheet("color: #CCCCCC; font-size: 12px;");
+    layout->addWidget(modeTitle);
+    m_modeLabel = new QLabel(getCurrentMode(), m_statusBar);
+    m_modeLabel->setStyleSheet("color: #E0E0E0; font-size: 12px;");
+    m_modeLabel->setFixedWidth(60);
+    layout->addWidget(m_modeLabel);
+
+    // 分隔线
+    QLabel* separator5 = new QLabel("|", m_statusBar);
+    separator5->setStyleSheet("color: #888888;");
+    layout->addWidget(separator5);
+
+    // 是否联机
+    QLabel* onlineTitle = new QLabel("状态:", m_statusBar);
+    onlineTitle->setStyleSheet("color: #CCCCCC; font-size: 12px;");
+    layout->addWidget(onlineTitle);
+    m_onlineStatusLabel = new QLabel("未联机", m_statusBar);
+    m_onlineStatusLabel->setStyleSheet("color: #FF6B6B; font-size: 12px; font-weight: bold;");
+    m_onlineStatusLabel->setFixedWidth(60);
+    layout->addWidget(m_onlineStatusLabel);
+
+    // 中间拉伸
     layout->addStretch();
 
-    QLabel* userIcon = new QLabel("👤", m_statusBar);
-    m_userLabel = new QLabel("SUPER1", m_statusBar);
-    m_userLabel->setStyleSheet("color: #E0E0E0; font-weight: bold; margin-right: 20px;");
+    // 右侧：面包屑导航
+    m_breadCrumb = new QLabel("Menu", m_statusBar);
+    m_breadCrumb->setStyleSheet("color: white; font-weight: bold; font-family: Arial; font-size: 12px;");
+    layout->addWidget(m_breadCrumb);
 
+    // 分隔线
+    QLabel* separator6 = new QLabel("|", m_statusBar);
+    separator6->setStyleSheet("color: #888888;");
+    layout->addWidget(separator6);
+
+    // 时间
     m_dateTimeLabel = new QLabel(m_statusBar);
-    m_dateTimeLabel->setStyleSheet("color: #E0E0E0;");
-
-    layout->addWidget(userIcon);
-    layout->addWidget(m_userLabel);
+    m_dateTimeLabel->setStyleSheet("color: #E0E0E0; font-size: 12px;");
+    m_dateTimeLabel->setFixedWidth(180);
     layout->addWidget(m_dateTimeLabel);
 }
 
@@ -437,4 +517,56 @@ void PharmQCS::updateDateTime()
 {
     QDateTime now = QDateTime::currentDateTime();
     m_dateTimeLabel->setText(now.toString("dd.MM.yyyy HH:mm:ss"));
+    updateStatusBar();
+}
+
+void PharmQCS::updateStatusBar()
+{
+    // 更新登录者名称
+    if (!m_userInfo.username.isEmpty()) {
+        m_userNameLabel->setText(m_userInfo.username);
+    } else {
+        m_userNameLabel->setText("-");
+    }
+
+    // 更新权限等级
+    if (!m_userInfo.roleNames.isEmpty()) {
+        m_permissionLabel->setText(m_userInfo.roleNames.join(", "));
+    } else {
+        m_permissionLabel->setText("-");
+    }
+
+    // 更新当前模式
+    m_modeLabel->setText(getCurrentMode());
+
+    // 更新联机状态
+    bool isOnline = getOnlineStatus();
+    if (isOnline) {
+        m_onlineStatusLabel->setText("已联机");
+        m_onlineStatusLabel->setStyleSheet("color: #52C41A; font-size: 12px; font-weight: bold;");
+    } else {
+        m_onlineStatusLabel->setText("未联机");
+        m_onlineStatusLabel->setStyleSheet("color: #FF6B6B; font-size: 12px; font-weight: bold;");
+    }
+}
+
+QString PharmQCS::getSoftwareVersion() const
+{
+    return "V1.0.0";
+}
+
+QString PharmQCS::getCurrentMode() const
+{
+    // 可以根据实际业务逻辑返回当前模式
+    // 例如：生产模式、测试模式、维护模式等
+    return "生产";
+}
+
+bool PharmQCS::getOnlineStatus() const
+{
+    // 从 MainPage 获取 Modbus 连接状态
+    if (m_mainPage) {
+        return m_mainPage->isModbusConnected();
+    }
+    return false;
 }

@@ -60,9 +60,16 @@ private:
     QWidget* m_statusBar;       // Middle gray status bar
     QStackedWidget* m_stackedWidget; // White content area
 
-    QLabel* m_userLabel;     // Username
-    QLabel* m_dateTimeLabel; // Time
     QLabel* m_breadCrumb;    // Breadcrumb navigation
+    
+    // Status bar labels
+    QLabel* m_userNameLabel;      // 登录者名称
+    QLabel* m_permissionLabel;    // 权限等级
+    QLabel* m_versionLabel;       // 软件版本号
+    QLabel* m_modeLabel;          // 当前模式
+    QLabel* m_onlineStatusLabel;  // 是否联机
+    QLabel* m_dateTimeLabel;      // 时间
+    QLabel* m_logoLabel;          // 企业LOGO
 
     QTimer* m_timer;
     
@@ -98,4 +105,16 @@ private:
 
     // Helper: Clear all widgets in layout
     void clearLayout(QLayout* layout);
+    
+    // Helper: Update status bar information
+    void updateStatusBar();
+    
+    // Helper: Get software version
+    QString getSoftwareVersion() const;
+    
+    // Helper: Get current mode
+    QString getCurrentMode() const;
+    
+    // Helper: Get online status
+    bool getOnlineStatus() const;
 };
