@@ -18,6 +18,7 @@ class MainPage;
 class UserPage;
 class PrintPage;
 class ReportPage;
+class SettingsPage;
 class RecipeListPage;
 
 // Define module data structure
@@ -89,6 +90,7 @@ private:
     UserPage* m_userPage;      // User page pointer
     PrintPage* m_printPage;   // Print page pointer
     ReportPage* m_reportPage; // Report page pointer
+    SettingsPage* m_settingsPage; // Settings page pointer
     bool m_isManualMode;      // 当前模式(true=手动, false=自动)
     UserInfo m_userInfo;      // Current logged-in user
     int m_recipeListStackIndex = -1;

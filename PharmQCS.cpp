@@ -5,6 +5,7 @@
 #include "UserPage.h"
 #include "PrintPage.h"
 #include "ReportPage.h"
+#include "SettingsPage.h"
 #include <QDateTime>
 #include <QDebug>
 #include <QPixmap>
@@ -18,6 +19,7 @@ PharmQCS::PharmQCS(QWidget* parent)
     , m_userPage(nullptr)
     , m_printPage(nullptr)
     , m_reportPage(nullptr)
+    , m_settingsPage(nullptr)
     , m_isManualMode(true)
     , m_recipeListStackIndex(-1)
 {
@@ -469,14 +471,8 @@ void PharmQCS::initContentPages()
     m_stackedWidget->addWidget(m_printPage);
 
     // Stacked Index 4: Settings (Module 2)
-    QWidget* settingsPage = new QWidget();
-    settingsPage->setStyleSheet("background-color: #F5F5F7;");
-    QVBoxLayout* settingsLayout = new QVBoxLayout(settingsPage);
-    QLabel* settingsLabel = new QLabel("设置界面", settingsPage);
-    settingsLabel->setAlignment(Qt::AlignCenter);
-    settingsLabel->setStyleSheet("color: #333; font-size: 48px;");
-    settingsLayout->addWidget(settingsLabel);
-    m_stackedWidget->addWidget(settingsPage);
+    m_settingsPage = new SettingsPage(this);
+    m_stackedWidget->addWidget(m_settingsPage);
 
     // Stacked Index 5: Service (Module 3)
     QWidget* servicePage = new QWidget();
