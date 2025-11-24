@@ -67,9 +67,14 @@ private:
     QLabel* m_permissionLabel;    // 权限等级
     QLabel* m_versionLabel;       // 软件版本号
     QLabel* m_modeLabel;          // 当前模式
-    QLabel* m_onlineStatusLabel;  // 是否联机
     QLabel* m_dateTimeLabel;      // 时间
     QLabel* m_logoLabel;          // 企业LOGO
+
+    QLabel* m_networkStatusLabel; // 局域网状态
+    QLabel* m_starDStatusLabel;   // StarD状态
+    QLabel* m_masStatusLabel;     // MAS状态
+    QLabel* m_pressStatusLabel;   // 压片机状态
+    QLabel* m_printerStatusLabel; // 打印机状态
 
     QTimer* m_timer;
     
@@ -116,5 +121,12 @@ private:
     QString getCurrentMode() const;
     
     // Helper: Get online status
-    bool getOnlineStatus() const;
+    bool getNetworkStatus() const;
+    bool getStarDStatus() const;
+    bool getMasStatus() const;
+    bool getPressStatus() const;
+    bool getPrinterStatus() const;
+
+    // Helper: Update single status label
+    void updateStatusLabel(QLabel* label, bool connected);
 };
