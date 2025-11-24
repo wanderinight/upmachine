@@ -36,13 +36,15 @@ signals:
 
 private slots:
     void onRegisterClicked();
-    void onCopyDeviceSerial();
+    void onSaveDeviceSerial();
+    void onCopyLicenseKey();
 
 private:
     void setupUI();
     void initStyle();
     void closeEvent(QCloseEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
+    QString findUsbDrive();
 
     DeviceLock* m_deviceLock;
     
@@ -50,8 +52,9 @@ private:
     QLabel* m_titleLabel;
     QLabel* m_deviceSerialLabel;
     QLineEdit* m_deviceSerialEdit;
-    QPushButton* m_copyBtn;
+    QPushButton* m_saveBtn;
     QLineEdit* m_licenseEdit;
+    QPushButton* m_copyLicenseBtn;
     QPushButton* m_registerBtn;
     QLabel* m_statusLabel;
 };

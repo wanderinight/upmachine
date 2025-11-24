@@ -42,14 +42,14 @@ void LoginDialog::setupUI()
 
     // Header
     QWidget* headerWidget = new QWidget(this);
-    headerWidget->setFixedHeight(120);
+    headerWidget->setFixedHeight(80);
     headerWidget->setObjectName("LoginHeader");
 
     QHBoxLayout* headerLayout = new QHBoxLayout(headerWidget);
-    headerLayout->setContentsMargins(30, 10, 30, 10);
+    headerLayout->setContentsMargins(20, 8, 20, 8);
 
-    m_titleLabel = new QLabel("SOTAX PHARM QCS - User Login", headerWidget);
-    m_titleLabel->setStyleSheet("color: white; font-size: 28px; font-weight: bold; letter-spacing: 1px;");
+    m_titleLabel = new QLabel("SOTAX PHARM QCS - 用户登录", headerWidget);
+    m_titleLabel->setStyleSheet("color: white; font-size: 22px; font-weight: bold; letter-spacing: 1px;");
     headerLayout->addWidget(m_titleLabel);
     headerLayout->addStretch();
 
@@ -60,12 +60,12 @@ void LoginDialog::setupUI()
     contentWidget->setObjectName("LoginContent");
 
     QVBoxLayout* contentLayout = new QVBoxLayout(contentWidget);
-    contentLayout->setContentsMargins(100, 80, 100, 80);
-    contentLayout->setSpacing(40);
+    contentLayout->setContentsMargins(60, 50, 60, 50);
+    contentLayout->setSpacing(30);
 
     // Info label
-    QLabel* infoLabel = new QLabel("Please enter your credentials to access the system", contentWidget);
-    infoLabel->setStyleSheet("color: #333; font-size: 18px; font-weight: 500;");
+    QLabel* infoLabel = new QLabel("请输入您的凭据以访问系统", contentWidget);
+    infoLabel->setStyleSheet("color: #333; font-size: 16px; font-weight: 500;");
     infoLabel->setAlignment(Qt::AlignCenter);
     contentLayout->addWidget(infoLabel);
 
@@ -74,26 +74,26 @@ void LoginDialog::setupUI()
     // Login form frame
     QFrame* loginFrame = new QFrame(contentWidget);
     loginFrame->setObjectName("LoginFrame");
-    loginFrame->setStyleSheet("QFrame { background-color: white; border-radius: 10px; padding: 25px; border: 1px solid #E0E0E0; }");
+    loginFrame->setStyleSheet("QFrame { background-color: white; border-radius: 8px; padding: 20px; border: 1px solid #E0E0E0; }");
 
     QVBoxLayout* loginLayout = new QVBoxLayout(loginFrame);
-    loginLayout->setSpacing(20);
+    loginLayout->setSpacing(15);
 
     // Username field
-    QLabel* usernameLabel = new QLabel("Username:", loginFrame);
-    usernameLabel->setStyleSheet("color: #262626; font-size: 15px; font-weight: 600;");
+    QLabel* usernameLabel = new QLabel("用户名：", loginFrame);
+    usernameLabel->setStyleSheet("color: #262626; font-size: 14px; font-weight: 600;");
 
     m_usernameEdit = new QLineEdit(loginFrame);
-    m_usernameEdit->setPlaceholderText("Enter your username");
+    m_usernameEdit->setPlaceholderText("请输入用户名");
     m_usernameEdit->setText("admin"); // Pre-fill for testing
     m_usernameEdit->setStyleSheet(
         "QLineEdit {"
-        "    min-height: 45px;"
+        "    min-height: 40px;"
         "    border: 2px solid #D9D9D9;"
         "    border-radius: 6px;"
-        "    padding: 8px 16px;"
+        "    padding: 6px 12px;"
         "    background-color: #FFFFFF;"
-        "    font-size: 14px;"
+        "    font-size: 13px;"
         "    color: #262626;"
         "}"
         "QLineEdit:hover {"
@@ -109,21 +109,21 @@ void LoginDialog::setupUI()
     loginLayout->addWidget(m_usernameEdit);
 
     // Password field
-    QLabel* passwordLabel = new QLabel("Password:", loginFrame);
-    passwordLabel->setStyleSheet("color: #262626; font-size: 15px; font-weight: 600;");
+    QLabel* passwordLabel = new QLabel("密码：", loginFrame);
+    passwordLabel->setStyleSheet("color: #262626; font-size: 14px; font-weight: 600;");
 
     m_passwordEdit = new QLineEdit(loginFrame);
-    m_passwordEdit->setPlaceholderText("Enter your password");
+    m_passwordEdit->setPlaceholderText("请输入密码");
     m_passwordEdit->setEchoMode(QLineEdit::Password);
     m_passwordEdit->setText("Admin123!"); // Pre-fill for testing
     m_passwordEdit->setStyleSheet(
         "QLineEdit {"
-        "    min-height: 45px;"
+        "    min-height: 40px;"
         "    border: 2px solid #D9D9D9;"
         "    border-radius: 6px;"
-        "    padding: 8px 16px;"
+        "    padding: 6px 12px;"
         "    background-color: #FFFFFF;"
-        "    font-size: 14px;"
+        "    font-size: 13px;"
         "    color: #262626;"
         "}"
         "QLineEdit:hover {"
@@ -139,15 +139,15 @@ void LoginDialog::setupUI()
     loginLayout->addWidget(m_passwordEdit);
 
     // Login button
-    m_loginBtn = new QPushButton("Login", loginFrame);
-    m_loginBtn->setFixedSize(220, 52);
+    m_loginBtn = new QPushButton("登录", loginFrame);
+    m_loginBtn->setFixedSize(180, 45);
     m_loginBtn->setStyleSheet(
         "QPushButton {"
         "    background-color: #1890FF;"
         "    color: white;"
         "    border: none;"
         "    border-radius: 6px;"
-        "    font-size: 18px;"
+        "    font-size: 16px;"
         "    font-weight: 600;"
         "}"
         "QPushButton:hover {"
@@ -164,7 +164,7 @@ void LoginDialog::setupUI()
 
     // Status label
     m_statusLabel = new QLabel("", contentWidget);
-    m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 16px; font-weight: 500;");
+    m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
     m_statusLabel->setAlignment(Qt::AlignCenter);
     m_statusLabel->setWordWrap(true);
     contentLayout->addWidget(m_statusLabel);
@@ -175,14 +175,14 @@ void LoginDialog::setupUI()
 
     // Footer status bar
     QWidget* footerWidget = new QWidget(this);
-    footerWidget->setFixedHeight(40);
+    footerWidget->setFixedHeight(35);
     footerWidget->setObjectName("LoginFooter");
 
     QHBoxLayout* footerLayout = new QHBoxLayout(footerWidget);
-    footerLayout->setContentsMargins(30, 0, 30, 0);
+    footerLayout->setContentsMargins(20, 0, 20, 0);
 
-    QLabel* footerLabel = new QLabel("© 2024 SOTAX PHARM QCS - Unauthorized access prohibited", footerWidget);
-    footerLabel->setStyleSheet("color: #E0E0E0; font-size: 14px;");
+    QLabel* footerLabel = new QLabel("© 2024 SOTAX PHARM QCS - 禁止未经授权访问", footerWidget);
+    footerLabel->setStyleSheet("color: #E0E0E0; font-size: 12px;");
     footerLayout->addWidget(footerLabel);
 
     mainLayout->addWidget(footerWidget);
@@ -230,29 +230,29 @@ void LoginDialog::onLoginClicked()
     QString password = m_passwordEdit->text();
     
     if (username.isEmpty()) {
-        m_statusLabel->setText("Error: Please enter username");
-        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 16px; font-weight: 500;");
+        m_statusLabel->setText("错误：请输入用户名");
+        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
         return;
     }
     
     if (password.isEmpty()) {
-        m_statusLabel->setText("Error: Please enter password");
-        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 16px; font-weight: 500;");
+        m_statusLabel->setText("错误：请输入密码");
+        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
         return;
     }
     
     // Validate user credentials
     if (m_dbManager->validateUser(username, password, m_userInfo)) {
-        m_statusLabel->setText("✓ Login successful! Loading application...");
-        m_statusLabel->setStyleSheet("color: #52C41A; font-size: 16px; font-weight: 500;");
+        m_statusLabel->setText("✓ 登录成功！正在加载应用程序...");
+        m_statusLabel->setStyleSheet("color: #52C41A; font-size: 14px; font-weight: 500;");
         
         // Delay to show success message
         QTimer::singleShot(500, this, [this]() {
             accept();
         });
     } else {
-        m_statusLabel->setText("Error: Invalid username or password");
-        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 16px; font-weight: 500;");
+        m_statusLabel->setText("错误：用户名或密码无效");
+        m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
         m_passwordEdit->clear();
         m_passwordEdit->setFocus();
     }
