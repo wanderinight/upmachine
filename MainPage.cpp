@@ -35,12 +35,6 @@ MainPage::MainPage(QWidget *parent)
     
     setupUI();
     initStyle();
-
-    // Timer for date update
-    m_timer = new QTimer(this);
-    connect(m_timer, &QTimer::timeout, this, &MainPage::updateDateTime);
-    m_timer->start(1000);
-    updateDateTime();
     
     // Timer for PLC data reading (每500ms读取一次)
     m_dataReadTimer = new QTimer(this);
@@ -56,10 +50,7 @@ MainPage::~MainPage()
 
 void MainPage::setUserInfo(const UserInfo& userInfo)
 {
-    m_operatorLabel->setText(userInfo.username);
-    // Join roles with comma if multiple
-    m_permissionLabel->setText(userInfo.roleNames.join(", "));
-    
+    Q_UNUSED(userInfo);
     // 用户登录后，延迟询问是否加载上次打开的配方（断电重启后也能恢复）
     // 延迟确保UI完全初始化后再显示对话框
     QTimer::singleShot(500, this, &MainPage::askToLoadLastRecipe);
@@ -73,40 +64,11 @@ bool MainPage::isModbusConnected() const
     return false;
 }
 
-void MainPage::updateDateTime()
-{
-    m_dateLabel->setText(QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss"));
-}
-
 void MainPage::setupUI()
 {
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(20, 20, 20, 20);
     mainLayout->setSpacing(20);
-
-    // --- Top Info Section ---
-    QGroupBox* infoGroup = new QGroupBox("系统状态", this);
-    QHBoxLayout* infoLayout = new QHBoxLayout(infoGroup);
-    
-    QLabel* lblOp = new QLabel("操作员:", this);
-    m_operatorLabel = new QLabel("-", this);
-    
-    QLabel* lblPerm = new QLabel("权限:", this);
-    m_permissionLabel = new QLabel("-", this);
-    
-    QLabel* lblDate = new QLabel("日期:", this);
-    m_dateLabel = new QLabel("-", this);
-
-    infoLayout->addWidget(lblOp);
-    infoLayout->addWidget(m_operatorLabel);
-    infoLayout->addSpacing(20);
-    infoLayout->addWidget(lblPerm);
-    infoLayout->addWidget(m_permissionLabel);
-    infoLayout->addStretch();
-    infoLayout->addWidget(lblDate);
-    infoLayout->addWidget(m_dateLabel);
-
-    mainLayout->addWidget(infoGroup);
 
     // --- Product & Recipe Section ---
     QGroupBox* productGroup = new QGroupBox("产品信息", this);

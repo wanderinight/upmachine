@@ -1,5 +1,6 @@
 #include "PharmQCS.h"
 #include "RecipePage.h"
+#include "RecipeListPage.h"
 #include "MainPage.h"
 #include "UserPage.h"
 #include "PrintPage.h"
@@ -7,14 +8,18 @@
 #include <QDateTime>
 #include <QDebug>
 #include <QPixmap>
+#include <QMessageBox>
 
 PharmQCS::PharmQCS(QWidget* parent)
     : QMainWindow(parent)
     , m_recipePage(nullptr)
+    , m_recipeListPage(nullptr)
     , m_mainPage(nullptr)
     , m_userPage(nullptr)
     , m_printPage(nullptr)
     , m_reportPage(nullptr)
+    , m_isManualMode(true)
+    , m_recipeListStackIndex(-1)
 {
     // 1. Set window flags
     this->setWindowFlags(Qt::FramelessWindowHint | Qt::Window);
@@ -32,6 +37,7 @@ PharmQCS::PharmQCS(QWidget* parent)
     // 3. Default to Main Page (主界面)
     m_stackedWidget->setCurrentIndex(1);  // MainPage is at index 1
     updateTopHeader(false);  // 显示所有导航按钮，不显示返回按钮（主页面按钮会自动高亮）
+    updateButtonSelection(-1);
 
     // 4. Show full screen
     this->showFullScreen();
@@ -49,6 +55,15 @@ void PharmQCS::setUserInfo(const UserInfo& info)
         m_mainPage->setUserInfo(info);
     }
     
+    updateStatusBar();
+}
+
+void PharmQCS::setOperationMode(bool manualMode)
+{
+    if (m_isManualMode == manualMode) {
+        return;
+    }
+    m_isManualMode = manualMode;
     updateStatusBar();
 }
 
@@ -121,7 +136,9 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
 
     if (!isSubPage) {
         // === Mode A: Main Menu ===
-        m_breadCrumb->setText("Menu");
+        if (m_breadCrumb) {
+            m_breadCrumb->clear();
+        }
 
         // Add all modules
         for (auto it = m_modules.begin(); it != m_modules.end(); ++it) {
@@ -146,33 +163,44 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
         // === Mode B: Sub Page ===
         if (m_modules.contains(currentIndex)) {
             ModuleData currentData = m_modules[currentIndex];
-            m_breadCrumb->setText("Menu / " + currentData.name);
+            if (m_breadCrumb) {
+                m_breadCrumb->setText(currentData.name);
+            }
 
             // 1. Back Button
             QWidget* backItem = createNavItem("Remote", "🔙", -99, "#FFFFFF", true);
             m_topLayout->addWidget(backItem);
 
+            QWidget* recipeListItem = nullptr;
+            QWidget* currentRecipeShortcut = nullptr;
+            QWidget* currentItem = nullptr;
+
             // 2. 特殊处理：配方页面（index=0）先添加"新建配方"按钮
             if (currentIndex == 0) {
+                currentRecipeShortcut = createNavItem("当前配方", "📋", -96, "#FFD700", false);
+                m_topLayout->addWidget(currentRecipeShortcut);
+
                 QWidget* newRecipeItem = createNavItem("新建配方", "➕", -98, "#52C41A", false);
                 m_topLayout->addWidget(newRecipeItem);
+                recipeListItem = createNavItem("配方列表", "📑", -97, "#FFD700", false);
             }
 
-            // 3. Current Page Button
-            // 特殊处理：配方页面（index=0）按钮文字显示为"打开配方"
-            QString buttonText = currentData.name;
-            if (currentIndex == 0) {
-                buttonText = "打开配方";
-            }
-            QWidget* currentItem = createNavItem(buttonText, currentData.icon, currentIndex, currentData.color, false);
+            // 3. Current Page Button（除配方页面外）
+            if (currentIndex != 0) {
+                currentItem = createNavItem(currentData.name, currentData.icon, currentIndex, currentData.color, false);
 
-            // Force checked state
-            QToolButton* btn = currentItem->findChild<QToolButton*>();
-            if (btn) {
-                btn->setChecked(true);
+                // Force checked state
+                QToolButton* btn = currentItem->findChild<QToolButton*>();
+                if (btn) {
+                    btn->setChecked(true);
+                }
+
+                m_topLayout->addWidget(currentItem);
             }
 
-            m_topLayout->addWidget(currentItem);
+            if (recipeListItem) {
+                m_topLayout->addWidget(recipeListItem);
+            }
 
             // 4. Stretch
             m_topLayout->addStretch();
@@ -216,6 +244,10 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
             }
         });
     }
+    else if (pageIndex == -96) {
+        btn->setObjectName("CurrentRecipeButton");
+        connect(btn, &QToolButton::clicked, this, &PharmQCS::onRestoreCurrentRecipe);
+    }
     else {
         connect(btn, &QToolButton::clicked, this, [=]() {
             onMainMenuSelected(pageIndex);
@@ -240,15 +272,11 @@ void PharmQCS::clearLayout(QLayout* layout)
 
 void PharmQCS::onMainMenuSelected(int index)
 {
-    // Special handling: If clicking Recipe (index=0) and already on Recipe page
-    // Note: Recipe page is at stacked index 2 (0=Home, 1=MainPage, 2=Recipe)
-    if (index == 0 && m_stackedWidget->currentIndex() == 2) {
-        if (m_recipePage) {
-            m_recipePage->openRecipe();
-        }
+    if (index == -97) {
+        showRecipeListPage();
         return;
     }
-    
+
     // Switch StackedWidget
     // Mapping:
     // Index -1 (MainPage) -> Stacked Index 1
@@ -269,6 +297,8 @@ void PharmQCS::onMainMenuSelected(int index)
             // 其他页面：显示返回按钮和当前页面按钮
             updateTopHeader(true, index);
         }
+
+        updateButtonSelection(index);
     }
 }
 
@@ -292,11 +322,13 @@ void PharmQCS::updateButtonSelection(int selectedIndex)
     }
     
     // 更新面包屑导航
-    if (m_modules.contains(selectedIndex)) {
-        ModuleData data = m_modules[selectedIndex];
-        m_breadCrumb->setText("Menu / " + data.name);
-    } else {
-        m_breadCrumb->setText("Menu");
+    if (m_breadCrumb) {
+        if (m_modules.contains(selectedIndex)) {
+            ModuleData data = m_modules[selectedIndex];
+            m_breadCrumb->setText(data.name);
+        } else {
+            m_breadCrumb->clear();
+        }
     }
 }
 
@@ -305,6 +337,23 @@ void PharmQCS::onBackToHome()
     // Switch to Main Page (主界面)
     m_stackedWidget->setCurrentIndex(1);  // MainPage is at index 1
     updateTopHeader(false);  // 显示所有导航按钮，不显示返回按钮（主页面按钮会自动高亮）
+    updateButtonSelection(-1);
+}
+
+void PharmQCS::onRestoreCurrentRecipe()
+{
+    if (!m_recipePage) {
+        return;
+    }
+
+    if (!m_recipePage->restoreLastLoadedRecipe()) {
+        QMessageBox::information(this, "提示", "暂无可恢复的配方。请先打开或保存一个配方。");
+        return;
+    }
+
+    m_stackedWidget->setCurrentIndex(2);
+    updateTopHeader(true, 0);
+    updateButtonSelection(0);
 }
 
 void PharmQCS::initStatusBar()
@@ -383,17 +432,12 @@ void PharmQCS::initStatusBar()
     // 中间拉伸
     layout->addStretch();
 
-    // 右侧：面包屑导航
-    m_breadCrumb = new QLabel("Menu", m_statusBar);
-    m_breadCrumb->setStyleSheet("color: white; font-weight: bold; font-family: Arial; font-size: 16px;");
-    layout->addWidget(m_breadCrumb);
-
-    // 分隔线
-    QLabel* separator6 = new QLabel("|", m_statusBar);
-    separator6->setStyleSheet("color: #888888;");
-    layout->addWidget(separator6);
+    // 面包屑（保留逻辑但不在界面显示）
+    m_breadCrumb = new QLabel(this);
+    m_breadCrumb->hide();
 
     // 时间
+    addSeparator(layout);
     m_dateTimeLabel = new QLabel(m_statusBar);
     m_dateTimeLabel->setStyleSheet("color: #E0E0E0; font-size: 16px;");
     m_dateTimeLabel->setFixedWidth(220);
@@ -451,6 +495,11 @@ void PharmQCS::initContentPages()
     // Stacked Index 7: Report Page (Module 5)
     m_reportPage = new ReportPage(this);
     m_stackedWidget->addWidget(m_reportPage);
+
+    // Extra Page: Recipe List (not part of module mapping)
+    m_recipeListPage = new RecipeListPage(this);
+    connect(m_recipeListPage, &RecipeListPage::requestEditRecipe, this, &PharmQCS::onRecipeListEditRequested);
+    m_recipeListStackIndex = m_stackedWidget->addWidget(m_recipeListPage);
 }
 
 void PharmQCS::initStyle()
@@ -545,9 +594,7 @@ QString PharmQCS::getSoftwareVersion() const
 
 QString PharmQCS::getCurrentMode() const
 {
-    // 可以根据实际业务逻辑返回当前模式
-    // 例如：生产模式、测试模式、维护模式等
-    return "生产";
+    return m_isManualMode ? "手动" : "自动";
 }
 
 bool PharmQCS::getNetworkStatus() const
@@ -592,5 +639,30 @@ void PharmQCS::updateStatusLabel(QLabel* label, bool connected)
     } else {
         label->setText("未联机");
         label->setStyleSheet("color: #FF6B6B; font-size: 14px; font-weight: bold;");
+    }
+}
+
+void PharmQCS::showRecipeListPage()
+{
+    if (!m_recipeListPage || m_recipeListStackIndex < 0) {
+        return;
+    }
+
+    m_recipeListPage->refreshRecipes();
+    m_stackedWidget->setCurrentIndex(m_recipeListStackIndex);
+    updateTopHeader(true, 0);
+    updateButtonSelection(-97);
+}
+
+void PharmQCS::onRecipeListEditRequested(const QString& filePath)
+{
+    if (!m_recipePage || filePath.isEmpty()) {
+        return;
+    }
+
+    if (m_recipePage->loadRecipeFromFilePath(filePath)) {
+        m_stackedWidget->setCurrentIndex(2);
+        updateTopHeader(true, 0);
+        updateButtonSelection(0);
     }
 }

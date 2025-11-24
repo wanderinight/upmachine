@@ -1,5 +1,4 @@
 #include "RecipePage.h"
-#include "RecipeListDialog.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -136,6 +135,7 @@ void CollapsibleBox::setExpanded(bool expanded)
 
 RecipePage::RecipePage(QWidget* parent)
     : QWidget(parent)
+    , m_recipeId(0)
 {
     // 初始化配方保存目录（使用应用程序数据目录）
     QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -156,6 +156,24 @@ void RecipePage::setupUI()
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(20, 20, 20, 20);
     mainLayout->setSpacing(20);
+    
+    // 页面顶部标题区域
+    QWidget* titleWidget = new QWidget(this);
+    QHBoxLayout* titleLayout = new QHBoxLayout(titleWidget);
+    titleLayout->setContentsMargins(10, 10, 10, 10);
+    titleLayout->setSpacing(30);
+    
+    m_titleProductLabel = new QLabel("产品: --", titleWidget);
+    m_titleProductLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #1890FF;");
+    
+    m_titleRecipeLabel = new QLabel("配方: --", titleWidget);
+    m_titleRecipeLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #52C41A;");
+    
+    titleLayout->addWidget(m_titleProductLabel);
+    titleLayout->addWidget(m_titleRecipeLabel);
+    titleLayout->addStretch();
+    
+    mainLayout->addWidget(titleWidget);
 
     QScrollArea* scrollArea = new QScrollArea(this);
     scrollArea->setWidgetResizable(true);
@@ -181,12 +199,24 @@ void RecipePage::setupUI()
     contentLayout->addStretch();
 
     // 底部按钮栏
-    QGroupBox* bottomBar = new QGroupBox("配方信息", this);
+    QGroupBox* bottomBar = new QGroupBox("基本信息", this);
     QHBoxLayout* btnLayout = new QHBoxLayout(bottomBar);
     btnLayout->setContentsMargins(20, 20, 20, 20);
     btnLayout->setSpacing(12);
     
-    // 配方标识输入框（左侧）
+    // 配方标识输入框（左侧）- 产品名称放在第一个
+    QLabel* productLabel = new QLabel("产品名称:", bottomBar);
+    btnLayout->addWidget(productLabel);
+
+    m_productNameEdit = new QLineEdit(bottomBar);
+    m_productNameEdit->setPlaceholderText("请输入产品名称");
+    m_productNameEdit->setMaxLength(100);
+    m_productNameEdit->setFixedWidth(220);
+    btnLayout->addWidget(m_productNameEdit);
+    
+    // 连接信号以更新标题
+    connect(m_productNameEdit, &QLineEdit::textChanged, this, &RecipePage::updateTitleLabels);
+    
     QLabel* nameLabel = new QLabel("配方名称:", bottomBar);
     btnLayout->addWidget(nameLabel);
     
@@ -196,15 +226,8 @@ void RecipePage::setupUI()
     m_recipeNameEdit->setFixedWidth(200);
     btnLayout->addWidget(m_recipeNameEdit);
     
-    QLabel* idLabel = new QLabel("配方ID:", bottomBar);
-    btnLayout->addWidget(idLabel);
-    
-    m_recipeIdSpin = new QSpinBox(bottomBar);
-    m_recipeIdSpin->setRange(1, 999999);
-    m_recipeIdSpin->setValue(1);
-    m_recipeIdSpin->setButtonSymbols(QAbstractSpinBox::NoButtons);
-    m_recipeIdSpin->setFixedWidth(120);
-    btnLayout->addWidget(m_recipeIdSpin);
+    // 连接信号以更新标题
+    connect(m_recipeNameEdit, &QLineEdit::textChanged, this, &RecipePage::updateTitleLabels);
     
     btnLayout->addStretch();
 
@@ -621,9 +644,14 @@ void RecipePage::onSaveClicked()
         return;
     }
     
+    // 如果是新配方（ID为0），生成唯一ID
+    if (m_recipeId == 0) {
+        m_recipeId = generateUniqueRecipeId();
+    }
+    
     // 生成文件名（配方ID_配方名称.json）
     QString fileName = QString("Recipe_%1_%2.json")
-        .arg(m_recipeIdSpin->value(), 6, 10, QChar('0'))
+        .arg(m_recipeId, 6, 10, QChar('0'))
         .arg(recipeName);
     
     // 清理文件名中的非法字符
@@ -637,7 +665,7 @@ void RecipePage::onSaveClicked()
         "保存配方",
         QString("是否加密保存配方？\n\n配方名称：%1\n配方ID：%2\n保存路径：%3")
             .arg(recipeName)
-            .arg(m_recipeIdSpin->value())
+            .arg(m_recipeId)
             .arg(filePath),
         QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel
     );
@@ -657,7 +685,7 @@ void RecipePage::onSaveClicked()
         
         qDebug() << "=== 配方保存成功 ===";
         qDebug() << "配方名称:" << recipeName;
-        qDebug() << "配方ID:" << m_recipeIdSpin->value();
+        qDebug() << "配方ID:" << m_recipeId;
         qDebug() << "文件路径:" << filePath;
         qDebug() << "加密状态:" << (encrypt ? "已加密" : "未加密");
     }
@@ -668,53 +696,14 @@ void RecipePage::onCancelClicked()
     qDebug() << "取消修改操作";
 }
 
-void RecipePage::onOpenRecipeClicked()
-{
-    openRecipe();
-}
-
-void RecipePage::openRecipe()
-{
-    // 显示配方列表对话框
-    RecipeListDialog dialog(this);
-    if (dialog.exec() == QDialog::Accepted) {
-        QString filePath = dialog.getSelectedRecipePath();
-        if (!filePath.isEmpty()) {
-            // 判断文件是否加密（简单判断：检查文件开头）
-            QFile file(filePath);
-            if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-                QMessageBox::critical(this, "打开失败", 
-                    QString("无法打开文件：\n%1\n%2").arg(filePath, file.errorString()));
-                return;
-            }
-            
-            QByteArray fileData = file.readAll();
-            file.close();
-            
-            bool encrypted = fileData.startsWith("ENCRYPTED:");
-            
-            // 加载配方
-            if (loadRecipeFromFile(filePath, encrypted)) {
-                QMessageBox::information(this, "打开成功", 
-                    QString("配方已成功加载！\n\n文件路径：%1\n加密状态：%2")
-                        .arg(filePath)
-                        .arg(encrypted ? "已加密" : "未加密"));
-                
-                qDebug() << "=== 配方加载成功 ===";
-                qDebug() << "文件路径:" << filePath;
-                qDebug() << "加密状态:" << (encrypted ? "已加密" : "未加密");
-            }
-        }
-    }
-}
-
 QJsonObject RecipePage::toJsonObject() const
 {
     QJsonObject root;
     
     // 配方基本信息
-    root["recipeId"] = m_recipeIdSpin->value();
+    root["recipeId"] = m_recipeId;
     root["recipeName"] = m_recipeNameEdit->text();
+    root["productName"] = m_productNameEdit ? m_productNameEdit->text() : "";
     root["createTime"] = QDateTime::currentDateTime().toString(Qt::ISODate);
     root["version"] = "1.0";
     
@@ -807,6 +796,7 @@ bool RecipePage::saveRecipeToFile(const QString& filePath, bool encrypt)
     
     file.write(jsonData);
     file.close();
+    m_lastLoadedRecipePath = filePath;
     
     return true;
 }
@@ -847,11 +837,21 @@ bool RecipePage::loadRecipeFromFile(const QString& filePath, bool encrypted)
     
     // 加载配方基本信息
     if (root.contains("recipeId") && root["recipeId"].isDouble()) {
-        m_recipeIdSpin->setValue(root["recipeId"].toInt());
+        m_recipeId = root["recipeId"].toInt();
     }
     if (root.contains("recipeName") && root["recipeName"].isString()) {
         m_recipeNameEdit->setText(root["recipeName"].toString());
     }
+    if (root.contains("productName") && root["productName"].isString()) {
+        if (m_productNameEdit) {
+            m_productNameEdit->setText(root["productName"].toString());
+        }
+    } else if (m_productNameEdit) {
+        m_productNameEdit->clear();
+    }
+    
+    // 更新标题显示
+    updateTitleLabels();
     
     // 加载基础设定
     if (root.contains("basic") && root["basic"].isObject()) {
@@ -1000,16 +1000,33 @@ bool RecipePage::loadRecipeFromFilePath(const QString& filePath)
     bool encrypted = fileData.startsWith("ENCRYPTED:");
     
     // 加载配方（不显示成功消息，因为是从主页面同步过来的）
-    return loadRecipeFromFile(filePath, encrypted);
+    bool success = loadRecipeFromFile(filePath, encrypted);
+    if (success) {
+        m_lastLoadedRecipePath = filePath;
+    }
+    return success;
 }
 
 void RecipePage::newRecipe()
 {
+    QMessageBox::StandardButton result = QMessageBox::question(
+        this,
+        "新建配方确认",
+        "新建配方将清空当前页面内容。\n确定要继续吗？",
+        QMessageBox::Yes | QMessageBox::No,
+        QMessageBox::No);
+    if (result != QMessageBox::Yes) {
+        return;
+    }
+
     // 清空配方名称
     m_recipeNameEdit->clear();
+    if (m_productNameEdit) {
+        m_productNameEdit->clear();
+    }
     
-    // 重置配方ID为1
-    m_recipeIdSpin->setValue(1);
+    // 重置配方ID为0（新建状态，保存时自动生成）
+    m_recipeId = 0;
     
     // 重置基本信息
     m_shapeCombo->setCurrentIndex(0);
@@ -1046,5 +1063,96 @@ void RecipePage::newRecipe()
     if (m_hardUpLim) m_hardUpLim->setValue(0.0);
     if (m_hardLowLim) m_hardLowLim->setValue(0.0);
     
+    // 更新标题显示
+    updateTitleLabels();
+    
     qDebug() << "已清空配方页面，进入新建配方模式";
+}
+
+bool RecipePage::restoreLastLoadedRecipe()
+{
+    if (m_lastLoadedRecipePath.isEmpty()) {
+        return false;
+    }
+    return loadRecipeFromFilePath(m_lastLoadedRecipePath);
+}
+
+int RecipePage::generateUniqueRecipeId() const
+{
+    // 扫描配方目录，找到最大的ID，然后+1
+    QDir dir(m_recipeDir);
+    if (!dir.exists()) {
+        return 1; // 如果目录不存在，返回1
+    }
+    
+    QStringList filters;
+    filters << "*.json";
+    QFileInfoList fileList = dir.entryInfoList(filters, QDir::Files);
+    
+    int maxId = 0;
+    
+    // 遍历所有配方文件，找到最大ID
+    for (const QFileInfo& fileInfo : fileList) {
+        QString filePath = fileInfo.absoluteFilePath();
+        
+        // 读取文件
+        QFile file(filePath);
+        if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            continue;
+        }
+        
+        QByteArray fileData = file.readAll();
+        file.close();
+        
+        // 检查是否加密
+        bool encrypted = fileData.startsWith("ENCRYPTED:");
+        
+        // 如果加密，解密
+        if (encrypted) {
+            fileData = decryptJson(fileData);
+            if (fileData.isEmpty()) {
+                continue;
+            }
+        }
+        
+        // 解析JSON
+        QJsonParseError error;
+        QJsonDocument doc = QJsonDocument::fromJson(fileData, &error);
+        
+        if (error.error != QJsonParseError::NoError) {
+            continue;
+        }
+        
+        QJsonObject root = doc.object();
+        
+        // 读取配方ID
+        if (root.contains("recipeId") && root["recipeId"].isDouble()) {
+            int id = root["recipeId"].toInt();
+            if (id > maxId) {
+                maxId = id;
+            }
+        }
+    }
+    
+    // 返回最大ID+1
+    return maxId + 1;
+}
+
+void RecipePage::updateTitleLabels()
+{
+    // 更新产品名称标题
+    QString productName = m_productNameEdit ? m_productNameEdit->text().trimmed() : "";
+    if (productName.isEmpty()) {
+        m_titleProductLabel->setText("产品: --");
+    } else {
+        m_titleProductLabel->setText(QString("产品: %1").arg(productName));
+    }
+    
+    // 更新配方名称标题
+    QString recipeName = m_recipeNameEdit->text().trimmed();
+    if (recipeName.isEmpty()) {
+        m_titleRecipeLabel->setText("配方: --");
+    } else {
+        m_titleRecipeLabel->setText(QString("配方: %1").arg(recipeName));
+    }
 }
