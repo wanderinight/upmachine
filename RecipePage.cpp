@@ -131,10 +131,46 @@ void RecipePage::setupUI()
 
     m_btnModify = new QPushButton("修改", bottomBar);
     m_btnModify->setFixedSize(130, 40);
+    m_btnModify->setStyleSheet(R"(
+        QPushButton {
+            background-color: #1890FF;
+            color: #ffffff;
+            border: none;
+            font-weight: bold;
+        }
+        QPushButton:hover {
+            background-color: #40a9ff;
+        }
+        QPushButton:pressed {
+            background-color: #096dd9;
+        }
+        QPushButton:disabled {
+            background-color: #d9d9d9;
+            color: #bfbfbf;
+        }
+    )");
     connect(m_btnModify, &QPushButton::clicked, this, &RecipePage::onModifyClicked);
 
     m_btnSave = new QPushButton("保存配方", bottomBar);
     m_btnSave->setFixedSize(130, 40);
+    m_btnSave->setStyleSheet(R"(
+        QPushButton {
+            background-color: #52C41A;
+            color: #ffffff;
+            border: none;
+            font-weight: bold;
+        }
+        QPushButton:hover {
+            background-color: #73d13d;
+        }
+        QPushButton:pressed {
+            background-color: #389e0d;
+        }
+        QPushButton:disabled {
+            background-color: #d9d9d9;
+            color: #bfbfbf;
+        }
+    )");
     connect(m_btnSave, &QPushButton::clicked, this, &RecipePage::onSaveClicked);
 
     btnLayout->addWidget(m_btnModify);
@@ -415,9 +451,18 @@ void RecipePage::initStyle()
             border: 1px solid #ccc;
             border-radius: 4px;
             font-size: 14px;
+            background-color: #ffffff;
+            color: #333333;
         }
         QLineEdit:focus {
             border: 1px solid #52C41A;
+        }
+        /* 只读状态样式 - 增强对比度 */
+        QLineEdit:read-only {
+            background-color: #ffffff;
+            color: #000000;
+            border: 1px solid #dee2e6;
+            font-weight: bold;
         }
         
         /* ==================== 下拉框样式 ==================== */
@@ -427,12 +472,21 @@ void RecipePage::initStyle()
             border-radius: 4px;
             font-size: 14px;
             min-height: 20px;
+            background-color: #ffffff;
+            color: #333333;
         }
         QComboBox:focus {
             border: 1px solid #52C41A;
         }
         QComboBox::drop-down {
             border: none;
+        }
+        /* 禁用状态样式 - 增强对比度 */
+        QComboBox:disabled {
+            background-color: #ffffff;
+            color: #000000;
+            border: 1px solid #dee2e6;
+            font-weight: bold;
         }
         
         /* ==================== 数字输入框样式 ==================== */
@@ -441,18 +495,33 @@ void RecipePage::initStyle()
             border: 1px solid #ccc;
             border-radius: 4px;
             font-size: 14px;
+            background-color: #ffffff;
+            color: #333333;
         }
         QSpinBox:focus, QDoubleSpinBox:focus {
             border: 1px solid #52C41A;
         }
+        /* 只读状态样式 - 增强对比度 */
+        QSpinBox:read-only, QDoubleSpinBox:read-only {
+            background-color: #ffffff;
+            color: #000000;
+            border: 1px solid #dee2e6;
+            font-weight: bold;
+        }
+        /* 禁用状态样式 */
         QSpinBox:disabled, QDoubleSpinBox:disabled {
-            background-color: #f5f5f5;
-            color: #999;
+            background-color: #f0f0f0;
+            color: #999999;
         }
         
         /* ==================== 复选框样式 ==================== */
         QCheckBox {
             font-size: 14px;
+            color: #333333;
+        }
+        /* 禁用状态样式 */
+        QCheckBox:disabled {
+            color: #495057;
         }
         QCheckBox::indicator {
             width: 18px;
@@ -1137,20 +1206,75 @@ void RecipePage::updateEditState(bool editable, bool isNewRecipe)
     m_isEditing = editable;
 
     // 1. 更新输入控件状态
-    if (m_productNameEdit) m_productNameEdit->setEnabled(editable);
-    if (m_recipeNameEdit) m_recipeNameEdit->setEnabled(editable);
+    // 将输入框设置为只读来禁用输入，这样可以防止虚拟键盘弹出
+    if (m_productNameEdit) {
+        m_productNameEdit->setReadOnly(!editable);
+        if (!editable) {
+            m_productNameEdit->clearFocus();
+        }
+    }
+    if (m_recipeNameEdit) {
+        m_recipeNameEdit->setReadOnly(!editable);
+        if (!editable) {
+            m_recipeNameEdit->clearFocus();
+        }
+    }
 
-    if (m_detectionPanel) m_detectionPanel->setEnabled(editable);
-    if (m_plcPanel) m_plcPanel->setEnabled(editable);
+    if (m_detectionPanel) {
+        m_detectionPanel->setEnabled(editable);
+        // 禁用检测面板中所有输入控件的编辑
+        if (!editable) {
+            setReadOnlyForChildren(m_detectionPanel, true);
+        } else {
+            setReadOnlyForChildren(m_detectionPanel, false);
+        }
+    }
+    if (m_plcPanel) {
+        m_plcPanel->setEnabled(editable);
+        // 禁用PLC面板中所有输入控件的编辑
+        if (!editable) {
+            setReadOnlyForChildren(m_plcPanel, true);
+        } else {
+            setReadOnlyForChildren(m_plcPanel, false);
+        }
+    }
 
     // 2. 更新按钮状态
     if (m_btnModify) {
         m_btnModify->setText(editable ? "取消修改" : "修改");
         // 设置不同的样式以区分
         if (editable) {
-            m_btnModify->setStyleSheet("background-color: #FFF2F0; color: #FF4D4F; border: 1px solid #FF4D4F;");
+            // 编辑状态：红色
+            m_btnModify->setStyleSheet(R"(
+                QPushButton {
+                    background-color: #FF4D4F;
+                    color: #ffffff;
+                    border: none;
+                    font-weight: bold;
+                }
+                QPushButton:hover {
+                    background-color: #ff7875;
+                }
+                QPushButton:pressed {
+                    background-color: #cf1322;
+                }
+            )");
         } else {
-            m_btnModify->setStyleSheet(""); // 恢复默认
+            // 查看状态：蓝色（即使锁定也要显示颜色）
+            m_btnModify->setStyleSheet(R"(
+                QPushButton {
+                    background-color: #1890FF;
+                    color: #ffffff;
+                    border: none;
+                    font-weight: bold;
+                }
+                QPushButton:hover {
+                    background-color: #40a9ff;
+                }
+                QPushButton:pressed {
+                    background-color: #096dd9;
+                }
+            )");
         }
     }
 
@@ -1181,4 +1305,45 @@ void RecipePage::onPrintRecipeClicked()
 {
     // 发出打印配方请求信号
     emit requestPrintRecipe();
+}
+
+void RecipePage::setReadOnlyForChildren(QWidget* parent, bool readOnly)
+{
+    if (!parent) return;
+
+    // 设置所有 QLineEdit 的只读状态
+    QList<QLineEdit*> lineEdits = parent->findChildren<QLineEdit*>();
+    for (QLineEdit* edit : lineEdits) {
+        edit->setReadOnly(readOnly);
+        if (readOnly) {
+            edit->clearFocus();
+        }
+    }
+
+    // 设置所有 QSpinBox 的只读状态
+    QList<QSpinBox*> spinBoxes = parent->findChildren<QSpinBox*>();
+    for (QSpinBox* spin : spinBoxes) {
+        spin->setReadOnly(readOnly);
+        if (readOnly) {
+            spin->clearFocus();
+        }
+    }
+
+    // 设置所有 QDoubleSpinBox 的只读状态
+    QList<QDoubleSpinBox*> doubleSpinBoxes = parent->findChildren<QDoubleSpinBox*>();
+    for (QDoubleSpinBox* spin : doubleSpinBoxes) {
+        spin->setReadOnly(readOnly);
+        if (readOnly) {
+            spin->clearFocus();
+        }
+    }
+
+    // 注意：QComboBox 不支持只读，只能通过禁用
+    QList<QComboBox*> comboBoxes = parent->findChildren<QComboBox*>();
+    for (QComboBox* combo : comboBoxes) {
+        combo->setEnabled(!readOnly);
+        if (readOnly) {
+            combo->clearFocus();
+        }
+    }
 }

@@ -100,7 +100,10 @@ private:
     // 创建指标组的辅助函数 (纯布局，不带边框)
     void addToleranceRow(QGridLayout* layout, int row, const QString& title, const QString& unit,
         QDoubleSpinBox** std, QDoubleSpinBox** upDev, QDoubleSpinBox** lowDev, QDoubleSpinBox** upLim, QDoubleSpinBox** lowLim);
-    
+
+    // 设置面板及其子控件的只读状态（用于锁定状态时防止虚拟键盘弹出）
+    void setReadOnlyForChildren(QWidget* parent, bool readOnly);
+
     // --- 数据序列化和文件操作 ---
     QJsonObject toJsonObject() const; // 将当前配方数据转换为JSON对象
     bool saveRecipeToFile(const QString& filePath, bool encrypt = false); // 保存配方到文件
