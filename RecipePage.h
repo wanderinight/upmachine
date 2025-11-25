@@ -51,6 +51,7 @@ private:
     // --- 配方标题显示 ---
     QLabel* m_titleProductLabel;      // 页面顶部产品名称显示
     QLabel* m_titleRecipeLabel;       // 页面顶部配方名称显示
+    QLabel* m_titleStatusLabel;       // 页面顶部状态显示（新增/编辑）
     
     // --- 配方标识 ---
     QLineEdit* m_recipeNameEdit;      // 配方名称输入框

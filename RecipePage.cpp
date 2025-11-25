@@ -53,15 +53,20 @@ void RecipePage::setupUI()
     QHBoxLayout* titleLayout = new QHBoxLayout(titleWidget);
     titleLayout->setContentsMargins(10, 10, 10, 10);
     titleLayout->setSpacing(30);
-    
+
     m_titleProductLabel = new QLabel("产品: --", titleWidget);
     m_titleProductLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #1890FF;");
-    
+
     m_titleRecipeLabel = new QLabel("配方: --", titleWidget);
     m_titleRecipeLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #52C41A;");
-    
+
+    m_titleStatusLabel = new QLabel("", titleWidget);
+    m_titleStatusLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #FF4D4F; background-color: #FFF2F0; padding: 2px 8px; border-radius: 4px;");
+    m_titleStatusLabel->hide(); // 默认隐藏
+
     titleLayout->addWidget(m_titleProductLabel);
     titleLayout->addWidget(m_titleRecipeLabel);
+    titleLayout->addWidget(m_titleStatusLabel);
     titleLayout->addStretch();
     
     mainLayout->addWidget(titleWidget);
@@ -743,6 +748,11 @@ bool RecipePage::loadRecipeFromFile(const QString& filePath, bool encrypted)
     
     // 更新标题显示
     updateTitleLabels();
+
+    // 隐藏"新增"状态标识（因为这是加载现有配方）
+    if (m_titleStatusLabel) {
+        m_titleStatusLabel->hide();
+    }
     
     // 加载基础设定
     if (root.contains("basic") && root["basic"].isObject()) {
@@ -915,10 +925,10 @@ void RecipePage::newRecipe()
     if (m_productNameEdit) {
         m_productNameEdit->clear();
     }
-    
+
     // 重置配方ID为0（新建状态，保存时自动生成）
     m_recipeId = 0;
-    
+
     // 重置基本信息
     m_shapeCombo->setCurrentIndex(0);
     m_countSpin->setValue(1);
@@ -928,35 +938,39 @@ void RecipePage::newRecipe()
     m_sampleCupSpin->setValue(1);
     m_spareCheck->setChecked(false);
     m_spareCupSpin->setValue(1);
-    
+
     // 重置所有质量容差指标为0
     if (m_weightStd) m_weightStd->setValue(0.0);
     if (m_weightUpDev) m_weightUpDev->setValue(0.0);
     if (m_weightLowDev) m_weightLowDev->setValue(0.0);
     if (m_weightUpLim) m_weightUpLim->setValue(0.0);
     if (m_weightLowLim) m_weightLowLim->setValue(0.0);
-    
+
     if (m_thickStd) m_thickStd->setValue(0.0);
     if (m_thickUpDev) m_thickUpDev->setValue(0.0);
     if (m_thickLowDev) m_thickLowDev->setValue(0.0);
     if (m_thickUpLim) m_thickUpLim->setValue(0.0);
     if (m_thickLowLim) m_thickLowLim->setValue(0.0);
-    
+
     if (m_lenStd) m_lenStd->setValue(0.0);
     if (m_lenUpDev) m_lenUpDev->setValue(0.0);
     if (m_lenLowDev) m_lenLowDev->setValue(0.0);
     if (m_lenUpLim) m_lenUpLim->setValue(0.0);
     if (m_lenLowLim) m_lenLowLim->setValue(0.0);
-    
+
     if (m_hardStd) m_hardStd->setValue(0.0);
     if (m_hardUpDev) m_hardUpDev->setValue(0.0);
     if (m_hardLowDev) m_hardLowDev->setValue(0.0);
     if (m_hardUpLim) m_hardUpLim->setValue(0.0);
     if (m_hardLowLim) m_hardLowLim->setValue(0.0);
-    
-    // 更新标题显示
+
+    // 更新标题显示并显示新建状态
     updateTitleLabels();
-    
+    if (m_titleStatusLabel) {
+        m_titleStatusLabel->setText("新增");
+        m_titleStatusLabel->show();
+    }
+
     qDebug() << "已清空配方页面，进入新建配方模式";
 }
 
@@ -1038,12 +1052,21 @@ void RecipePage::updateTitleLabels()
     } else {
         m_titleProductLabel->setText(QString("产品: %1").arg(productName));
     }
-    
+
     // 更新配方名称标题
     QString recipeName = m_recipeNameEdit->text().trimmed();
     if (recipeName.isEmpty()) {
         m_titleRecipeLabel->setText("配方: --");
     } else {
         m_titleRecipeLabel->setText(QString("配方: %1").arg(recipeName));
+    }
+
+    // 如果是新建配方且配方名称为空，显示"新增"状态
+    if (m_recipeId == 0 && recipeName.isEmpty() && m_titleStatusLabel) {
+        m_titleStatusLabel->setText("新增");
+        m_titleStatusLabel->show();
+    } else if (m_titleStatusLabel && m_titleStatusLabel->text() == "新增" && !recipeName.isEmpty()) {
+        // 如果用户开始输入配方名称，隐藏"新增"状态
+        m_titleStatusLabel->hide();
     }
 }
