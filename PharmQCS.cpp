@@ -413,23 +413,50 @@ void PharmQCS::initStatusBar()
     statusTitle->setStyleSheet(titleStyle);
     layout->addWidget(statusTitle);
 
-    auto addStatusLabel = [&](const QString& title, QLabel*& label) {
-        QLabel* titleLbl = new QLabel(title, m_statusBar);
-        titleLbl->setStyleSheet("color: #CCCCCC; font-size: 14px;");
-        layout->addWidget(titleLbl);
-
-        label = new QLabel("未联机", m_statusBar);
-        label->setStyleSheet("color: #FF6B6B; font-size: 14px; font-weight: bold;");
-        label->setFixedWidth(90);
-        label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        layout->addWidget(label);
-    };
-
-    addStatusLabel("局域网:", m_networkStatusLabel);
-    addStatusLabel("StarD:", m_starDStatusLabel);
-    addStatusLabel("MAS:", m_masStatusLabel);
-    addStatusLabel("压片机:", m_pressStatusLabel);
-    addStatusLabel("打印机:", m_printerStatusLabel);
+    // 创建联机状态下拉框
+    m_connectionStatusCombo = new QComboBox(m_statusBar);
+    m_connectionStatusCombo->setFixedWidth(200);
+    m_connectionStatusCombo->setStyleSheet(
+        "QComboBox {"
+        "    background-color: #3A3A3A;"
+        "    color: #FFFFFF;"
+        "    border: 1px solid #555555;"
+        "    border-radius: 4px;"
+        "    padding: 4px 8px;"
+        "    font-size: 14px;"
+        "}"
+        "QComboBox:hover {"
+        "    background-color: #4A4A4A;"
+        "}"
+        "QComboBox::drop-down {"
+        "    border: none;"
+        "    width: 20px;"
+        "}"
+        "QComboBox::down-arrow {"
+        "    image: none;"
+        "    border-left: 4px solid transparent;"
+        "    border-right: 4px solid transparent;"
+        "    border-top: 6px solid #CCCCCC;"
+        "    margin-right: 4px;"
+        "}"
+        "QComboBox QAbstractItemView {"
+        "    background-color: #3A3A3A;"
+        "    color: #FFFFFF;"
+        "    border: 1px solid #555555;"
+        "    selection-background-color: #1890FF;"
+        "    selection-color: #FFFFFF;"
+        "    padding: 4px;"
+        "}"
+        "QComboBox QAbstractItemView::item {"
+        "    padding: 6px 8px;"
+        "    border-bottom: 1px solid #555555;"
+        "}"
+        "QComboBox QAbstractItemView::item:hover {"
+        "    background-color: #4A4A4A;"
+        "}"
+    );
+    m_connectionStatusCombo->setEditable(false);
+    layout->addWidget(m_connectionStatusCombo);
 
     // 中间拉伸
     layout->addStretch();
@@ -549,7 +576,7 @@ void PharmQCS::initStyle()
 void PharmQCS::updateDateTime()
 {
     QDateTime now = QDateTime::currentDateTime();
-    m_dateTimeLabel->setText(now.toString("yyyy年MM月dd日"));
+    m_dateTimeLabel->setText(now.toString("yyyy年MM月dd日 HH:mm:ss"));
     updateStatusBar();
 }
 
@@ -575,12 +602,46 @@ void PharmQCS::updateStatusBar()
     // 更新软件版本
     m_versionLabel->setText(getSoftwareVersion());
 
-    // 更新联机状态
-    updateStatusLabel(m_networkStatusLabel, getNetworkStatus());
-    updateStatusLabel(m_starDStatusLabel, getStarDStatus());
-    updateStatusLabel(m_masStatusLabel, getMasStatus());
-    updateStatusLabel(m_pressStatusLabel, getPressStatus());
-    updateStatusLabel(m_printerStatusLabel, getPrinterStatus());
+    // 更新联机状态下拉框
+    if (m_connectionStatusCombo) {
+        // 获取所有状态
+        bool networkStatus = getNetworkStatus();
+        bool starDStatus = getStarDStatus();
+        bool masStatus = getMasStatus();
+        bool pressStatus = getPressStatus();
+        bool printerStatus = getPrinterStatus();
+        
+        // 计算联机数量
+        int connectedCount = 0;
+        if (networkStatus) connectedCount++;
+        if (starDStatus) connectedCount++;
+        if (masStatus) connectedCount++;
+        if (pressStatus) connectedCount++;
+        if (printerStatus) connectedCount++;
+        
+        // 清空并重新填充下拉框
+        m_connectionStatusCombo->clear();
+        
+        // 第一项：汇总信息（作为当前显示文本）
+        QString summaryText = QString("联机状态 (%1/5)").arg(connectedCount);
+        m_connectionStatusCombo->addItem(summaryText);
+        
+        // 其他项：详细状态
+        QString networkText = QString("局域网: %1").arg(networkStatus ? "已联机" : "未联机");
+        QString starDText = QString("StarD: %1").arg(starDStatus ? "已联机" : "未联机");
+        QString masText = QString("MAS: %1").arg(masStatus ? "已联机" : "未联机");
+        QString pressText = QString("压片机: %1").arg(pressStatus ? "已联机" : "未联机");
+        QString printerText = QString("打印机: %1").arg(printerStatus ? "已联机" : "未联机");
+        
+        m_connectionStatusCombo->addItem(networkText);
+        m_connectionStatusCombo->addItem(starDText);
+        m_connectionStatusCombo->addItem(masText);
+        m_connectionStatusCombo->addItem(pressText);
+        m_connectionStatusCombo->addItem(printerText);
+        
+        // 设置当前显示为汇总信息（第一项）
+        m_connectionStatusCombo->setCurrentIndex(0);
+    }
 }
 
 QString PharmQCS::getSoftwareVersion() const
@@ -626,17 +687,6 @@ bool PharmQCS::getPrinterStatus() const
     return false;
 }
 
-void PharmQCS::updateStatusLabel(QLabel* label, bool connected)
-{
-    if (!label) return;
-    if (connected) {
-        label->setText("已联机");
-        label->setStyleSheet("color: #52C41A; font-size: 14px; font-weight: bold;");
-    } else {
-        label->setText("未联机");
-        label->setStyleSheet("color: #FF6B6B; font-size: 14px; font-weight: bold;");
-    }
-}
 
 void PharmQCS::showRecipeListPage()
 {

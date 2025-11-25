@@ -10,6 +10,7 @@
 #include <QVBoxLayout>
 #include <QMap>
 #include <QCloseEvent>
+#include <QComboBox>
 #include "DatabaseManager.h" // For UserInfo
 
 // Forward declarations
@@ -76,11 +77,7 @@ private:
     QLabel* m_dateTimeLabel;      // 时间
     QLabel* m_logoLabel;          // 企业LOGO
 
-    QLabel* m_networkStatusLabel; // 局域网状态
-    QLabel* m_starDStatusLabel;   // StarD状态
-    QLabel* m_masStatusLabel;     // MAS状态
-    QLabel* m_pressStatusLabel;   // 压片机状态
-    QLabel* m_printerStatusLabel; // 打印机状态
+    QComboBox* m_connectionStatusCombo; // 联机状态下拉框
 
     QTimer* m_timer;
     
@@ -136,9 +133,6 @@ private:
     bool getMasStatus() const;
     bool getPressStatus() const;
     bool getPrinterStatus() const;
-
-    // Helper: Update single status label
-    void updateStatusLabel(QLabel* label, bool connected);
 
     // Recipe list helpers
     void showRecipeListPage();
