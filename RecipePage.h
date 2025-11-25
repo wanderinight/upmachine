@@ -113,5 +113,5 @@ private:
     QWidget* m_detectionPanel;        // 检测参数面板
     QWidget* m_plcPanel;              // PLC参数面板
 
-    void updateEditState(bool editable); // 更新页面编辑状态
+    void updateEditState(bool editable, bool isNewRecipe = false); // 更新页面编辑状态
 };

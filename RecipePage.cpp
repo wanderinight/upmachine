@@ -1026,17 +1026,13 @@ void RecipePage::newRecipe()
     if (m_hardUpLim) m_hardUpLim->setValue(0.0);
     if (m_hardLowLim) m_hardLowLim->setValue(0.0);
 
-    // 更新标题显示并显示新建状态
+    // 更新标题显示
     updateTitleLabels();
-    if (m_titleStatusLabel) {
-        m_titleStatusLabel->setText("新增");
-        m_titleStatusLabel->show();
-    }
 
     qDebug() << "已清空配方页面，进入新建配方模式";
-    
-    // 新建配方自动进入编辑模式
-    updateEditState(true);
+
+    // 新建配方自动进入编辑模式，并标记为新建
+    updateEditState(true, true);
 }
 
 bool RecipePage::restoreLastLoadedRecipe()
@@ -1136,14 +1132,14 @@ void RecipePage::updateTitleLabels()
     }
 }
 
-void RecipePage::updateEditState(bool editable)
+void RecipePage::updateEditState(bool editable, bool isNewRecipe)
 {
     m_isEditing = editable;
 
     // 1. 更新输入控件状态
     if (m_productNameEdit) m_productNameEdit->setEnabled(editable);
     if (m_recipeNameEdit) m_recipeNameEdit->setEnabled(editable);
-    
+
     if (m_detectionPanel) m_detectionPanel->setEnabled(editable);
     if (m_plcPanel) m_plcPanel->setEnabled(editable);
 
@@ -1165,8 +1161,15 @@ void RecipePage::updateEditState(bool editable)
     // 3. 更新状态标签
     if (m_titleStatusLabel) {
         if (editable) {
-            m_titleStatusLabel->setText("编辑中");
-            m_titleStatusLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #FAAD14; background-color: #FFFBE6; padding: 2px 8px; border-radius: 4px;");
+            if (isNewRecipe) {
+                // 新建配方状态
+                m_titleStatusLabel->setText("新建");
+                m_titleStatusLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #FF4D4F; background-color: #FFF2F0; padding: 2px 8px; border-radius: 4px;");
+            } else {
+                // 编辑现有配方状态
+                m_titleStatusLabel->setText("编辑中");
+                m_titleStatusLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #FAAD14; background-color: #FFFBE6; padding: 2px 8px; border-radius: 4px;");
+            }
             m_titleStatusLabel->show();
         } else {
             m_titleStatusLabel->hide();
