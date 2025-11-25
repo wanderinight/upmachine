@@ -363,6 +363,9 @@ void SettingsPage::onRunModeChanged()
     }
 
     m_runModeDescription->setText(description);
+
+    // 发出信号通知主窗口模式已改变，发送完整模式名称
+    emit operationModeChanged(mode);
 }
 
 void SettingsPage::onAccountPermissionChanged()

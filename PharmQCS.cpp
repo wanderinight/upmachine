@@ -20,7 +20,7 @@ PharmQCS::PharmQCS(QWidget* parent)
     , m_printPage(nullptr)
     , m_reportPage(nullptr)
     , m_settingsPage(nullptr)
-    , m_isManualMode(true)
+    , m_currentMode("手动")
     , m_recipeListStackIndex(-1)
 {
     // 1. Set window flags
@@ -60,12 +60,29 @@ void PharmQCS::setUserInfo(const UserInfo& info)
     updateStatusBar();
 }
 
-void PharmQCS::setOperationMode(bool manualMode)
+void PharmQCS::setOperationMode(const QString& mode)
 {
-    if (m_isManualMode == manualMode) {
+    // 检查模式是否发生变化
+    if (m_currentMode == mode) {
         return;
     }
-    m_isManualMode = manualMode;
+
+    // 验证模式值
+    if (mode != "手动模式" && mode != "自动模式" && mode != "调试模式") {
+        qWarning() << "无效的运行模式:" << mode;
+        return;
+    }
+
+    // 更新当前模式（去掉"模式"后缀）
+    if (mode == "手动模式") {
+        m_currentMode = "手动";
+    } else if (mode == "自动模式") {
+        m_currentMode = "自动";
+    } else if (mode == "调试模式") {
+        m_currentMode = "调试";
+    }
+
+    // 更新状态栏
     updateStatusBar();
 }
 
@@ -418,10 +435,56 @@ void PharmQCS::initStatusBar()
         addSeparator(layout);
     };
 
+    // 其他信息块
     addInfoBlock("操作员:", m_userNameLabel, 140);
     addInfoBlock("权限:", m_permissionLabel, 180);
     addInfoBlock("版本:", m_versionLabel, 140);
-    addInfoBlock("模式:", m_modeLabel, 120);
+
+    // 运行模式标签和设置按钮
+    m_modeLabel = new QLabel("手动", m_statusBar);
+    m_modeLabel->setStyleSheet(valueStyle);
+    m_modeLabel->setFixedWidth(80);
+    m_modeLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+
+    // 设置按钮（齿轮图标）
+    m_settingsBtn = new QToolButton(m_statusBar);
+    m_settingsBtn->setText("⚙");
+    m_settingsBtn->setFixedSize(24, 24);
+    m_settingsBtn->setStyleSheet(R"(
+        QToolButton {
+            background-color: transparent;
+            color: #CCCCCC;
+            border: none;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        QToolButton:hover {
+            color: #1890FF;
+        }
+    )");
+    connect(m_settingsBtn, &QToolButton::clicked, this, [=]() {
+        // 跳转到设置页面的运行模式配置
+        if (m_settingsPage) {
+            // 切换到设置页面（Module 2）
+            m_stackedWidget->setCurrentIndex(4); // Settings Page index
+            updateTopHeader(true, 2); // 显示子页面导航
+            updateButtonSelection(2);
+        }
+    });
+
+    QHBoxLayout* modeLayout = new QHBoxLayout();
+    modeLayout->setContentsMargins(0, 0, 0, 0);
+    modeLayout->setSpacing(5);
+    modeLayout->addWidget(m_modeLabel);
+    modeLayout->addWidget(m_settingsBtn);
+    modeLayout->addStretch();
+
+    QLabel* modeTitleLabel = new QLabel("运行模式:", m_statusBar);
+    modeTitleLabel->setStyleSheet(titleStyle);
+    layout->addWidget(modeTitleLabel);
+    layout->addLayout(modeLayout);
+
+    addSeparator(layout);
 
     QLabel* statusTitle = new QLabel("联机状态:", m_statusBar);
     statusTitle->setStyleSheet(titleStyle);
@@ -520,6 +583,9 @@ void PharmQCS::initContentPages()
     // Stacked Index 4: Settings (Module 2)
     m_settingsPage = new SettingsPage(this);
     m_stackedWidget->addWidget(m_settingsPage);
+
+    // 连接设置页面的运行模式变更信号
+    connect(m_settingsPage, &SettingsPage::operationModeChanged, this, &PharmQCS::setOperationMode);
 
     // Stacked Index 5: Service (Module 3)
     QWidget* servicePage = new QWidget();
@@ -671,7 +737,7 @@ QString PharmQCS::getSoftwareVersion() const
 
 QString PharmQCS::getCurrentMode() const
 {
-    return m_isManualMode ? "手动" : "自动";
+    return m_currentMode;
 }
 
 bool PharmQCS::getNetworkStatus() const

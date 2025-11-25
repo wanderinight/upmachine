@@ -18,6 +18,9 @@ class SettingsPage : public QWidget
 public:
     explicit SettingsPage(QWidget* parent = nullptr);
 
+signals:
+    void operationModeChanged(const QString& mode);
+
 private slots:
     void onRunModeChanged();
     void onAccountPermissionChanged();
