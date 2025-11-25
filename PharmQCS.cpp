@@ -177,13 +177,18 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
             QWidget* currentRecipeShortcut = nullptr;
             QWidget* currentItem = nullptr;
 
-            // 2. 特殊处理：配方页面（index=0）先添加"新建配方"按钮
+            // 2. 特殊处理：配方页面（index=0）添加自定义按钮
             if (currentIndex == 0) {
                 currentRecipeShortcut = createNavItem("当前配方", "📋", -96, "#FFD700", false);
                 m_topLayout->addWidget(currentRecipeShortcut);
 
                 QWidget* newRecipeItem = createNavItem("新建配方", "➕", -98, "#52C41A", false);
                 m_topLayout->addWidget(newRecipeItem);
+
+                // 添加打印配方按钮
+                QWidget* printRecipeItem = createNavItem("打印配方", "🖨️", -95, "#1890FF", false);
+                m_topLayout->addWidget(printRecipeItem);
+
                 recipeListItem = createNavItem("配方列表", "📑", -97, "#FFD700", false);
             }
 
@@ -249,6 +254,15 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
     else if (pageIndex == -96) {
         btn->setObjectName("CurrentRecipeButton");
         connect(btn, &QToolButton::clicked, this, &PharmQCS::onRestoreCurrentRecipe);
+    }
+    else if (pageIndex == -95) {
+        // "打印配方"按钮
+        btn->setObjectName("PrintRecipeButton");
+        connect(btn, &QToolButton::clicked, this, [=]() {
+            if (m_recipePage) {
+                m_recipePage->onPrintRecipeClicked();
+            }
+        });
     }
     else {
         connect(btn, &QToolButton::clicked, this, [=]() {
@@ -492,6 +506,12 @@ void PharmQCS::initContentPages()
     // Stacked Index 2: Recipe Page (Module 0)
     m_recipePage = new RecipePage(this);
     m_stackedWidget->addWidget(m_recipePage);
+
+    // 连接打印配方信号
+    connect(m_recipePage, &RecipePage::requestPrintRecipe, this, [=]() {
+        m_stackedWidget->setCurrentIndex(3); // 切换到PrintPage
+        updateTopHeader(true, 0); // 保持配方页面的导航栏状态
+    });
 
     // Stacked Index 3: Print Page (Module 1)
     m_printPage = new PrintPage(this);

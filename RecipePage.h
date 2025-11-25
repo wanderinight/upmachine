@@ -48,6 +48,12 @@ private slots:
     void onSampleCheckToggled(bool checked);
     void onSpareCheckToggled(bool checked);
 
+public slots:
+    void onPrintRecipeClicked();
+
+signals:
+    void requestPrintRecipe();
+
 private:
     // --- 配方标题显示 ---
     QLabel* m_titleProductLabel;      // 页面顶部产品名称显示

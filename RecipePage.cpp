@@ -1176,3 +1176,9 @@ void RecipePage::updateEditState(bool editable, bool isNewRecipe)
         }
     }
 }
+
+void RecipePage::onPrintRecipeClicked()
+{
+    // 发出打印配方请求信号
+    emit requestPrintRecipe();
+}
