@@ -43,6 +43,7 @@ protected:
 
 private slots:
     void onSaveClicked();
+    void onModifyClicked();
     void onCancelClicked();
     void onSampleCheckToggled(bool checked);
     void onSpareCheckToggled(bool checked);

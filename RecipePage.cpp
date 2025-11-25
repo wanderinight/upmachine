@@ -127,15 +127,15 @@ void RecipePage::setupUI()
     
     btnLayout->addStretch();
 
-    QPushButton* btnCancel = new QPushButton("取消修改", bottomBar);
-    btnCancel->setFixedSize(130, 40);
-    connect(btnCancel, &QPushButton::clicked, this, &RecipePage::onCancelClicked);
+    QPushButton* btnModify = new QPushButton("修改", bottomBar);
+    btnModify->setFixedSize(130, 40);
+    connect(btnModify, &QPushButton::clicked, this, &RecipePage::onModifyClicked);
 
     QPushButton* btnSave = new QPushButton("保存配方", bottomBar);
     btnSave->setFixedSize(130, 40);
     connect(btnSave, &QPushButton::clicked, this, &RecipePage::onSaveClicked);
 
-    btnLayout->addWidget(btnCancel);
+    btnLayout->addWidget(btnModify);
     btnLayout->addWidget(btnSave);
 
     scrollArea->setWidget(scrollContent);
@@ -539,22 +539,22 @@ void RecipePage::onSaveClicked()
         m_recipeNameEdit->setFocus();
         return;
     }
-    
+
     // 如果是新配方（ID为0），生成唯一ID
     if (m_recipeId == 0) {
         m_recipeId = generateUniqueRecipeId();
     }
-    
+
     // 生成文件名（配方ID_配方名称.json）
     QString fileName = QString("Recipe_%1_%2.json")
         .arg(m_recipeId, 6, 10, QChar('0'))
         .arg(recipeName);
-    
+
     // 清理文件名中的非法字符
     fileName = fileName.replace(QRegularExpression("[\\\\/:*?\"<>|]"), "_");
-    
+
     QString filePath = m_recipeDir + "/" + fileName;
-    
+
     // 询问是否加密保存
     QMessageBox::StandardButton reply = QMessageBox::question(
         this,
@@ -565,25 +565,52 @@ void RecipePage::onSaveClicked()
             .arg(filePath),
         QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel
     );
-    
+
     if (reply == QMessageBox::Cancel) {
         return;
     }
-    
+
     bool encrypt = (reply == QMessageBox::Yes);
-    
+
     // 保存文件
     if (saveRecipeToFile(filePath, encrypt)) {
-        QMessageBox::information(this, "保存成功", 
+        QMessageBox::information(this, "保存成功",
             QString("配方已成功保存！\n\n文件路径：%1\n加密状态：%2")
                 .arg(filePath)
                 .arg(encrypt ? "已加密" : "未加密"));
-        
+
         qDebug() << "=== 配方保存成功 ===";
         qDebug() << "配方名称:" << recipeName;
         qDebug() << "配方ID:" << m_recipeId;
         qDebug() << "文件路径:" << filePath;
         qDebug() << "加密状态:" << (encrypt ? "已加密" : "未加密");
+    }
+}
+
+void RecipePage::onModifyClicked()
+{
+    // 获取当前配方名称
+    QString recipeName = m_recipeNameEdit->text().trimmed();
+    if (recipeName.isEmpty()) {
+        QMessageBox::information(this, "提示", "请先选择或创建一个配方。");
+        return;
+    }
+
+    // 提示用户确认是否要对当前配方进行修改
+    QMessageBox::StandardButton result = QMessageBox::question(
+        this,
+        "修改确认",
+        QString("确定要对配方“%1”进行修改吗？").arg(recipeName),
+        QMessageBox::Yes | QMessageBox::No,
+        QMessageBox::No);
+
+    if (result == QMessageBox::Yes) {
+        // 用户确认修改，可以在这里添加修改逻辑
+        // 目前只是显示一个提示信息
+        qDebug() << "用户确认修改配方:" << recipeName;
+        QMessageBox::information(this, "提示", QString("现在可以对配方“%1”进行修改了。").arg(recipeName));
+    } else {
+        qDebug() << "用户取消修改配方:" << recipeName;
     }
 }
 
