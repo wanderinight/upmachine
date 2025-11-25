@@ -1,3 +1,4 @@
+
 #include "RecipePage.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -27,6 +28,7 @@
 RecipePage::RecipePage(QWidget* parent)
     : QWidget(parent)
     , m_recipeId(0)
+    , m_isEditing(false)
 {
     // 初始化配方保存目录（使用应用程序数据目录）
     QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -82,13 +84,13 @@ void RecipePage::setupUI()
     contentLayout->setSpacing(20);
 
     // 创建可折叠区域
-    QWidget* detectionPanel = createDetectionPanel();
-    CollapsibleBox* detectionBox = new CollapsibleBox("药片检测参数配置", detectionPanel, scrollContent);
+    m_detectionPanel = createDetectionPanel();
+    CollapsibleBox* detectionBox = new CollapsibleBox("药片检测参数配置", m_detectionPanel, scrollContent);
     detectionBox->setExpanded(true);  // 默认展开
     contentLayout->addWidget(detectionBox);
 
-    QWidget* plcPanel = createPLCPanel();
-    CollapsibleBox* plcBox = new CollapsibleBox("PLC 下位机控制参数", plcPanel, scrollContent);
+    m_plcPanel = createPLCPanel();
+    CollapsibleBox* plcBox = new CollapsibleBox("PLC 下位机控制参数", m_plcPanel, scrollContent);
     plcBox->setExpanded(true);  // 默认展开
     contentLayout->addWidget(plcBox);
 
@@ -127,20 +129,23 @@ void RecipePage::setupUI()
     
     btnLayout->addStretch();
 
-    QPushButton* btnModify = new QPushButton("修改", bottomBar);
-    btnModify->setFixedSize(130, 40);
-    connect(btnModify, &QPushButton::clicked, this, &RecipePage::onModifyClicked);
+    m_btnModify = new QPushButton("修改", bottomBar);
+    m_btnModify->setFixedSize(130, 40);
+    connect(m_btnModify, &QPushButton::clicked, this, &RecipePage::onModifyClicked);
 
-    QPushButton* btnSave = new QPushButton("保存配方", bottomBar);
-    btnSave->setFixedSize(130, 40);
-    connect(btnSave, &QPushButton::clicked, this, &RecipePage::onSaveClicked);
+    m_btnSave = new QPushButton("保存配方", bottomBar);
+    m_btnSave->setFixedSize(130, 40);
+    connect(m_btnSave, &QPushButton::clicked, this, &RecipePage::onSaveClicked);
 
-    btnLayout->addWidget(btnModify);
-    btnLayout->addWidget(btnSave);
+    btnLayout->addWidget(m_btnModify);
+    btnLayout->addWidget(m_btnSave);
 
     scrollArea->setWidget(scrollContent);
     mainLayout->addWidget(scrollArea);
     mainLayout->addWidget(bottomBar);
+
+    // 初始化编辑状态
+    updateEditState(false);
 }
 
 QWidget* RecipePage::createDetectionPanel()
@@ -584,33 +589,60 @@ void RecipePage::onSaveClicked()
         qDebug() << "配方ID:" << m_recipeId;
         qDebug() << "文件路径:" << filePath;
         qDebug() << "加密状态:" << (encrypt ? "已加密" : "未加密");
+
+        // 保存成功后退出编辑模式
+        updateEditState(false);
     }
 }
 
 void RecipePage::onModifyClicked()
 {
-    // 获取当前配方名称
-    QString recipeName = m_recipeNameEdit->text().trimmed();
-    if (recipeName.isEmpty()) {
-        QMessageBox::information(this, "提示", "请先选择或创建一个配方。");
-        return;
-    }
+    if (m_isEditing) {
+        // 如果当前是编辑模式，点击按钮表示"取消修改"
+        QMessageBox::StandardButton result = QMessageBox::question(
+            this,
+            "取消修改",
+            "确定要取消修改吗？\n未保存的更改将丢失。",
+            QMessageBox::Yes | QMessageBox::No,
+            QMessageBox::No);
 
-    // 提示用户确认是否要对当前配方进行修改
-    QMessageBox::StandardButton result = QMessageBox::question(
-        this,
-        "修改确认",
-        QString("确定要对配方“%1”进行修改吗？").arg(recipeName),
-        QMessageBox::Yes | QMessageBox::No,
-        QMessageBox::No);
-
-    if (result == QMessageBox::Yes) {
-        // 用户确认修改，可以在这里添加修改逻辑
-        // 目前只是显示一个提示信息
-        qDebug() << "用户确认修改配方:" << recipeName;
-        QMessageBox::information(this, "提示", QString("现在可以对配方“%1”进行修改了。").arg(recipeName));
+        if (result == QMessageBox::Yes) {
+            // 恢复到上一次加载的配方（如果存在）
+            if (!m_lastLoadedRecipePath.isEmpty()) {
+                restoreLastLoadedRecipe();
+            } else {
+                // 如果是新建配方且未保存，则清空
+                newRecipe(); 
+                // newRecipe 会自动进入编辑模式，所以这里需要手动强制退出编辑模式
+                // 或者，我们可以简单地清空并禁用
+                // 更好的做法是：如果是新建的，取消修改应该回到什么状态？
+                // 也许回到"无配方"状态？或者保持新建状态但只读？
+                // 简单起见，恢复到初始只读状态
+                updateEditState(false);
+            }
+            updateEditState(false);
+        }
     } else {
-        qDebug() << "用户取消修改配方:" << recipeName;
+        // 如果当前是查看模式，点击按钮表示"修改"
+        // 获取当前配方名称
+        QString recipeName = m_recipeNameEdit->text().trimmed();
+        if (recipeName.isEmpty() && m_recipeId == 0) {
+             // 如果是空配方，直接进入编辑模式（相当于新建）
+             updateEditState(true);
+             return;
+        }
+
+        // 提示用户确认是否要对当前配方进行修改
+        QMessageBox::StandardButton result = QMessageBox::question(
+            this,
+            "修改确认",
+            QString("确定要对配方“%1”进行修改吗？").arg(recipeName.isEmpty() ? "当前配方" : recipeName),
+            QMessageBox::Yes | QMessageBox::No,
+            QMessageBox::No);
+
+        if (result == QMessageBox::Yes) {
+            updateEditState(true);
+        }
     }
 }
 
@@ -869,6 +901,9 @@ bool RecipePage::loadRecipeFromFile(const QString& filePath, bool encrypted)
         }
     }
     
+    
+    // 加载完成后进入查看模式
+    updateEditState(false);
     return true;
 }
 
@@ -999,6 +1034,9 @@ void RecipePage::newRecipe()
     }
 
     qDebug() << "已清空配方页面，进入新建配方模式";
+    
+    // 新建配方自动进入编辑模式
+    updateEditState(true);
 }
 
 bool RecipePage::restoreLastLoadedRecipe()
@@ -1095,5 +1133,43 @@ void RecipePage::updateTitleLabels()
     } else if (m_titleStatusLabel && m_titleStatusLabel->text() == "新增" && !recipeName.isEmpty()) {
         // 如果用户开始输入配方名称，隐藏"新增"状态
         m_titleStatusLabel->hide();
+    }
+}
+
+void RecipePage::updateEditState(bool editable)
+{
+    m_isEditing = editable;
+
+    // 1. 更新输入控件状态
+    if (m_productNameEdit) m_productNameEdit->setEnabled(editable);
+    if (m_recipeNameEdit) m_recipeNameEdit->setEnabled(editable);
+    
+    if (m_detectionPanel) m_detectionPanel->setEnabled(editable);
+    if (m_plcPanel) m_plcPanel->setEnabled(editable);
+
+    // 2. 更新按钮状态
+    if (m_btnModify) {
+        m_btnModify->setText(editable ? "取消修改" : "修改");
+        // 设置不同的样式以区分
+        if (editable) {
+            m_btnModify->setStyleSheet("background-color: #FFF2F0; color: #FF4D4F; border: 1px solid #FF4D4F;");
+        } else {
+            m_btnModify->setStyleSheet(""); // 恢复默认
+        }
+    }
+
+    if (m_btnSave) {
+        m_btnSave->setEnabled(editable);
+    }
+
+    // 3. 更新状态标签
+    if (m_titleStatusLabel) {
+        if (editable) {
+            m_titleStatusLabel->setText("编辑中");
+            m_titleStatusLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #FAAD14; background-color: #FFFBE6; padding: 2px 8px; border-radius: 4px;");
+            m_titleStatusLabel->show();
+        } else {
+            m_titleStatusLabel->hide();
+        }
     }
 }

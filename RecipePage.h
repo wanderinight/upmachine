@@ -105,4 +105,13 @@ private:
     // --- 加密接口（预留） ---
     static QByteArray encryptJson(const QByteArray& jsonData, const QString& key = ""); // 加密JSON数据
     static QByteArray decryptJson(const QByteArray& encryptedData, const QString& key = ""); // 解密JSON数据
+
+    // --- 编辑模式控制 ---
+    bool m_isEditing;                 // 当前是否处于编辑模式
+    QPushButton* m_btnModify;         // 修改按钮
+    QPushButton* m_btnSave;           // 保存按钮
+    QWidget* m_detectionPanel;        // 检测参数面板
+    QWidget* m_plcPanel;              // PLC参数面板
+
+    void updateEditState(bool editable); // 更新页面编辑状态
 };
