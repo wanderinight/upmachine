@@ -1,3 +1,4 @@
+
 #include "RecipePage.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -27,6 +28,7 @@
 RecipePage::RecipePage(QWidget* parent)
     : QWidget(parent)
     , m_recipeId(0)
+    , m_isEditing(false)
 {
     // 初始化配方保存目录（使用应用程序数据目录）
     QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -53,15 +55,20 @@ void RecipePage::setupUI()
     QHBoxLayout* titleLayout = new QHBoxLayout(titleWidget);
     titleLayout->setContentsMargins(10, 10, 10, 10);
     titleLayout->setSpacing(30);
-    
+
     m_titleProductLabel = new QLabel("产品: --", titleWidget);
     m_titleProductLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #1890FF;");
-    
+
     m_titleRecipeLabel = new QLabel("配方: --", titleWidget);
     m_titleRecipeLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #52C41A;");
-    
+
+    m_titleStatusLabel = new QLabel("", titleWidget);
+    m_titleStatusLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #FF4D4F; background-color: #FFF2F0; padding: 2px 8px; border-radius: 4px;");
+    m_titleStatusLabel->hide(); // 默认隐藏
+
     titleLayout->addWidget(m_titleProductLabel);
     titleLayout->addWidget(m_titleRecipeLabel);
+    titleLayout->addWidget(m_titleStatusLabel);
     titleLayout->addStretch();
     
     mainLayout->addWidget(titleWidget);
@@ -77,13 +84,13 @@ void RecipePage::setupUI()
     contentLayout->setSpacing(20);
 
     // 创建可折叠区域
-    QWidget* detectionPanel = createDetectionPanel();
-    CollapsibleBox* detectionBox = new CollapsibleBox("药片检测参数配置", detectionPanel, scrollContent);
+    m_detectionPanel = createDetectionPanel();
+    CollapsibleBox* detectionBox = new CollapsibleBox("药片检测参数配置", m_detectionPanel, scrollContent);
     detectionBox->setExpanded(true);  // 默认展开
     contentLayout->addWidget(detectionBox);
 
-    QWidget* plcPanel = createPLCPanel();
-    CollapsibleBox* plcBox = new CollapsibleBox("PLC 下位机控制参数", plcPanel, scrollContent);
+    m_plcPanel = createPLCPanel();
+    CollapsibleBox* plcBox = new CollapsibleBox("PLC 下位机控制参数", m_plcPanel, scrollContent);
     plcBox->setExpanded(true);  // 默认展开
     contentLayout->addWidget(plcBox);
 
@@ -122,20 +129,59 @@ void RecipePage::setupUI()
     
     btnLayout->addStretch();
 
-    QPushButton* btnCancel = new QPushButton("取消修改", bottomBar);
-    btnCancel->setFixedSize(130, 40);
-    connect(btnCancel, &QPushButton::clicked, this, &RecipePage::onCancelClicked);
+    m_btnModify = new QPushButton("修改", bottomBar);
+    m_btnModify->setFixedSize(130, 40);
+    m_btnModify->setStyleSheet(R"(
+        QPushButton {
+            background-color: #1890FF;
+            color: #ffffff;
+            border: none;
+            font-weight: bold;
+        }
+        QPushButton:hover {
+            background-color: #40a9ff;
+        }
+        QPushButton:pressed {
+            background-color: #096dd9;
+        }
+        QPushButton:disabled {
+            background-color: #d9d9d9;
+            color: #bfbfbf;
+        }
+    )");
+    connect(m_btnModify, &QPushButton::clicked, this, &RecipePage::onModifyClicked);
 
-    QPushButton* btnSave = new QPushButton("保存配方", bottomBar);
-    btnSave->setFixedSize(130, 40);
-    connect(btnSave, &QPushButton::clicked, this, &RecipePage::onSaveClicked);
+    m_btnSave = new QPushButton("保存配方", bottomBar);
+    m_btnSave->setFixedSize(130, 40);
+    m_btnSave->setStyleSheet(R"(
+        QPushButton {
+            background-color: #52C41A;
+            color: #ffffff;
+            border: none;
+            font-weight: bold;
+        }
+        QPushButton:hover {
+            background-color: #73d13d;
+        }
+        QPushButton:pressed {
+            background-color: #389e0d;
+        }
+        QPushButton:disabled {
+            background-color: #d9d9d9;
+            color: #bfbfbf;
+        }
+    )");
+    connect(m_btnSave, &QPushButton::clicked, this, &RecipePage::onSaveClicked);
 
-    btnLayout->addWidget(btnCancel);
-    btnLayout->addWidget(btnSave);
+    btnLayout->addWidget(m_btnModify);
+    btnLayout->addWidget(m_btnSave);
 
     scrollArea->setWidget(scrollContent);
     mainLayout->addWidget(scrollArea);
     mainLayout->addWidget(bottomBar);
+
+    // 初始化编辑状态
+    updateEditState(false);
 }
 
 QWidget* RecipePage::createDetectionPanel()
@@ -405,9 +451,18 @@ void RecipePage::initStyle()
             border: 1px solid #ccc;
             border-radius: 4px;
             font-size: 14px;
+            background-color: #ffffff;
+            color: #333333;
         }
         QLineEdit:focus {
             border: 1px solid #52C41A;
+        }
+        /* 只读状态样式 - 增强对比度 */
+        QLineEdit:read-only {
+            background-color: #ffffff;
+            color: #000000;
+            border: 1px solid #dee2e6;
+            font-weight: bold;
         }
         
         /* ==================== 下拉框样式 ==================== */
@@ -417,12 +472,21 @@ void RecipePage::initStyle()
             border-radius: 4px;
             font-size: 14px;
             min-height: 20px;
+            background-color: #ffffff;
+            color: #333333;
         }
         QComboBox:focus {
             border: 1px solid #52C41A;
         }
         QComboBox::drop-down {
             border: none;
+        }
+        /* 禁用状态样式 - 增强对比度 */
+        QComboBox:disabled {
+            background-color: #ffffff;
+            color: #000000;
+            border: 1px solid #dee2e6;
+            font-weight: bold;
         }
         
         /* ==================== 数字输入框样式 ==================== */
@@ -431,18 +495,33 @@ void RecipePage::initStyle()
             border: 1px solid #ccc;
             border-radius: 4px;
             font-size: 14px;
+            background-color: #ffffff;
+            color: #333333;
         }
         QSpinBox:focus, QDoubleSpinBox:focus {
             border: 1px solid #52C41A;
         }
+        /* 只读状态样式 - 增强对比度 */
+        QSpinBox:read-only, QDoubleSpinBox:read-only {
+            background-color: #ffffff;
+            color: #000000;
+            border: 1px solid #dee2e6;
+            font-weight: bold;
+        }
+        /* 禁用状态样式 */
         QSpinBox:disabled, QDoubleSpinBox:disabled {
-            background-color: #f5f5f5;
-            color: #999;
+            background-color: #f0f0f0;
+            color: #999999;
         }
         
         /* ==================== 复选框样式 ==================== */
         QCheckBox {
             font-size: 14px;
+            color: #333333;
+        }
+        /* 禁用状态样式 */
+        QCheckBox:disabled {
+            color: #495057;
         }
         QCheckBox::indicator {
             width: 18px;
@@ -534,22 +613,22 @@ void RecipePage::onSaveClicked()
         m_recipeNameEdit->setFocus();
         return;
     }
-    
+
     // 如果是新配方（ID为0），生成唯一ID
     if (m_recipeId == 0) {
         m_recipeId = generateUniqueRecipeId();
     }
-    
+
     // 生成文件名（配方ID_配方名称.json）
     QString fileName = QString("Recipe_%1_%2.json")
         .arg(m_recipeId, 6, 10, QChar('0'))
         .arg(recipeName);
-    
+
     // 清理文件名中的非法字符
     fileName = fileName.replace(QRegularExpression("[\\\\/:*?\"<>|]"), "_");
-    
+
     QString filePath = m_recipeDir + "/" + fileName;
-    
+
     // 询问是否加密保存
     QMessageBox::StandardButton reply = QMessageBox::question(
         this,
@@ -560,25 +639,79 @@ void RecipePage::onSaveClicked()
             .arg(filePath),
         QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel
     );
-    
+
     if (reply == QMessageBox::Cancel) {
         return;
     }
-    
+
     bool encrypt = (reply == QMessageBox::Yes);
-    
+
     // 保存文件
     if (saveRecipeToFile(filePath, encrypt)) {
-        QMessageBox::information(this, "保存成功", 
+        QMessageBox::information(this, "保存成功",
             QString("配方已成功保存！\n\n文件路径：%1\n加密状态：%2")
                 .arg(filePath)
                 .arg(encrypt ? "已加密" : "未加密"));
-        
+
         qDebug() << "=== 配方保存成功 ===";
         qDebug() << "配方名称:" << recipeName;
         qDebug() << "配方ID:" << m_recipeId;
         qDebug() << "文件路径:" << filePath;
         qDebug() << "加密状态:" << (encrypt ? "已加密" : "未加密");
+
+        // 保存成功后退出编辑模式
+        updateEditState(false);
+    }
+}
+
+void RecipePage::onModifyClicked()
+{
+    if (m_isEditing) {
+        // 如果当前是编辑模式，点击按钮表示"取消修改"
+        QMessageBox::StandardButton result = QMessageBox::question(
+            this,
+            "取消修改",
+            "确定要取消修改吗？\n未保存的更改将丢失。",
+            QMessageBox::Yes | QMessageBox::No,
+            QMessageBox::No);
+
+        if (result == QMessageBox::Yes) {
+            // 恢复到上一次加载的配方（如果存在）
+            if (!m_lastLoadedRecipePath.isEmpty()) {
+                restoreLastLoadedRecipe();
+            } else {
+                // 如果是新建配方且未保存，则清空
+                newRecipe(); 
+                // newRecipe 会自动进入编辑模式，所以这里需要手动强制退出编辑模式
+                // 或者，我们可以简单地清空并禁用
+                // 更好的做法是：如果是新建的，取消修改应该回到什么状态？
+                // 也许回到"无配方"状态？或者保持新建状态但只读？
+                // 简单起见，恢复到初始只读状态
+                updateEditState(false);
+            }
+            updateEditState(false);
+        }
+    } else {
+        // 如果当前是查看模式，点击按钮表示"修改"
+        // 获取当前配方名称
+        QString recipeName = m_recipeNameEdit->text().trimmed();
+        if (recipeName.isEmpty() && m_recipeId == 0) {
+             // 如果是空配方，直接进入编辑模式（相当于新建）
+             updateEditState(true);
+             return;
+        }
+
+        // 提示用户确认是否要对当前配方进行修改
+        QMessageBox::StandardButton result = QMessageBox::question(
+            this,
+            "修改确认",
+            QString("确定要对配方“%1”进行修改吗？").arg(recipeName.isEmpty() ? "当前配方" : recipeName),
+            QMessageBox::Yes | QMessageBox::No,
+            QMessageBox::No);
+
+        if (result == QMessageBox::Yes) {
+            updateEditState(true);
+        }
     }
 }
 
@@ -743,6 +876,11 @@ bool RecipePage::loadRecipeFromFile(const QString& filePath, bool encrypted)
     
     // 更新标题显示
     updateTitleLabels();
+
+    // 隐藏"新增"状态标识（因为这是加载现有配方）
+    if (m_titleStatusLabel) {
+        m_titleStatusLabel->hide();
+    }
     
     // 加载基础设定
     if (root.contains("basic") && root["basic"].isObject()) {
@@ -832,6 +970,9 @@ bool RecipePage::loadRecipeFromFile(const QString& filePath, bool encrypted)
         }
     }
     
+    
+    // 加载完成后进入查看模式
+    updateEditState(false);
     return true;
 }
 
@@ -915,10 +1056,10 @@ void RecipePage::newRecipe()
     if (m_productNameEdit) {
         m_productNameEdit->clear();
     }
-    
+
     // 重置配方ID为0（新建状态，保存时自动生成）
     m_recipeId = 0;
-    
+
     // 重置基本信息
     m_shapeCombo->setCurrentIndex(0);
     m_countSpin->setValue(1);
@@ -928,36 +1069,39 @@ void RecipePage::newRecipe()
     m_sampleCupSpin->setValue(1);
     m_spareCheck->setChecked(false);
     m_spareCupSpin->setValue(1);
-    
+
     // 重置所有质量容差指标为0
     if (m_weightStd) m_weightStd->setValue(0.0);
     if (m_weightUpDev) m_weightUpDev->setValue(0.0);
     if (m_weightLowDev) m_weightLowDev->setValue(0.0);
     if (m_weightUpLim) m_weightUpLim->setValue(0.0);
     if (m_weightLowLim) m_weightLowLim->setValue(0.0);
-    
+
     if (m_thickStd) m_thickStd->setValue(0.0);
     if (m_thickUpDev) m_thickUpDev->setValue(0.0);
     if (m_thickLowDev) m_thickLowDev->setValue(0.0);
     if (m_thickUpLim) m_thickUpLim->setValue(0.0);
     if (m_thickLowLim) m_thickLowLim->setValue(0.0);
-    
+
     if (m_lenStd) m_lenStd->setValue(0.0);
     if (m_lenUpDev) m_lenUpDev->setValue(0.0);
     if (m_lenLowDev) m_lenLowDev->setValue(0.0);
     if (m_lenUpLim) m_lenUpLim->setValue(0.0);
     if (m_lenLowLim) m_lenLowLim->setValue(0.0);
-    
+
     if (m_hardStd) m_hardStd->setValue(0.0);
     if (m_hardUpDev) m_hardUpDev->setValue(0.0);
     if (m_hardLowDev) m_hardLowDev->setValue(0.0);
     if (m_hardUpLim) m_hardUpLim->setValue(0.0);
     if (m_hardLowLim) m_hardLowLim->setValue(0.0);
-    
+
     // 更新标题显示
     updateTitleLabels();
-    
+
     qDebug() << "已清空配方页面，进入新建配方模式";
+
+    // 新建配方自动进入编辑模式，并标记为新建
+    updateEditState(true, true);
 }
 
 bool RecipePage::restoreLastLoadedRecipe()
@@ -1038,12 +1182,168 @@ void RecipePage::updateTitleLabels()
     } else {
         m_titleProductLabel->setText(QString("产品: %1").arg(productName));
     }
-    
+
     // 更新配方名称标题
     QString recipeName = m_recipeNameEdit->text().trimmed();
     if (recipeName.isEmpty()) {
         m_titleRecipeLabel->setText("配方: --");
     } else {
         m_titleRecipeLabel->setText(QString("配方: %1").arg(recipeName));
+    }
+
+    // 如果是新建配方且配方名称为空，显示"新增"状态
+    if (m_recipeId == 0 && recipeName.isEmpty() && m_titleStatusLabel) {
+        m_titleStatusLabel->setText("新增");
+        m_titleStatusLabel->show();
+    } else if (m_titleStatusLabel && m_titleStatusLabel->text() == "新增" && !recipeName.isEmpty()) {
+        // 如果用户开始输入配方名称，隐藏"新增"状态
+        m_titleStatusLabel->hide();
+    }
+}
+
+void RecipePage::updateEditState(bool editable, bool isNewRecipe)
+{
+    m_isEditing = editable;
+
+    // 1. 更新输入控件状态
+    // 将输入框设置为只读来禁用输入，这样可以防止虚拟键盘弹出
+    if (m_productNameEdit) {
+        m_productNameEdit->setReadOnly(!editable);
+        if (!editable) {
+            m_productNameEdit->clearFocus();
+        }
+    }
+    if (m_recipeNameEdit) {
+        m_recipeNameEdit->setReadOnly(!editable);
+        if (!editable) {
+            m_recipeNameEdit->clearFocus();
+        }
+    }
+
+    if (m_detectionPanel) {
+        m_detectionPanel->setEnabled(editable);
+        // 禁用检测面板中所有输入控件的编辑
+        if (!editable) {
+            setReadOnlyForChildren(m_detectionPanel, true);
+        } else {
+            setReadOnlyForChildren(m_detectionPanel, false);
+        }
+    }
+    if (m_plcPanel) {
+        m_plcPanel->setEnabled(editable);
+        // 禁用PLC面板中所有输入控件的编辑
+        if (!editable) {
+            setReadOnlyForChildren(m_plcPanel, true);
+        } else {
+            setReadOnlyForChildren(m_plcPanel, false);
+        }
+    }
+
+    // 2. 更新按钮状态
+    if (m_btnModify) {
+        m_btnModify->setText(editable ? "取消修改" : "修改");
+        // 设置不同的样式以区分
+        if (editable) {
+            // 编辑状态：红色
+            m_btnModify->setStyleSheet(R"(
+                QPushButton {
+                    background-color: #FF4D4F;
+                    color: #ffffff;
+                    border: none;
+                    font-weight: bold;
+                }
+                QPushButton:hover {
+                    background-color: #ff7875;
+                }
+                QPushButton:pressed {
+                    background-color: #cf1322;
+                }
+            )");
+        } else {
+            // 查看状态：蓝色（即使锁定也要显示颜色）
+            m_btnModify->setStyleSheet(R"(
+                QPushButton {
+                    background-color: #1890FF;
+                    color: #ffffff;
+                    border: none;
+                    font-weight: bold;
+                }
+                QPushButton:hover {
+                    background-color: #40a9ff;
+                }
+                QPushButton:pressed {
+                    background-color: #096dd9;
+                }
+            )");
+        }
+    }
+
+    if (m_btnSave) {
+        m_btnSave->setEnabled(editable);
+    }
+
+    // 3. 更新状态标签
+    if (m_titleStatusLabel) {
+        if (editable) {
+            if (isNewRecipe) {
+                // 新建配方状态
+                m_titleStatusLabel->setText("新建");
+                m_titleStatusLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #FF4D4F; background-color: #FFF2F0; padding: 2px 8px; border-radius: 4px;");
+            } else {
+                // 编辑现有配方状态
+                m_titleStatusLabel->setText("编辑中");
+                m_titleStatusLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #FAAD14; background-color: #FFFBE6; padding: 2px 8px; border-radius: 4px;");
+            }
+            m_titleStatusLabel->show();
+        } else {
+            m_titleStatusLabel->hide();
+        }
+    }
+}
+
+void RecipePage::onPrintRecipeClicked()
+{
+    // 发出打印配方请求信号
+    emit requestPrintRecipe();
+}
+
+void RecipePage::setReadOnlyForChildren(QWidget* parent, bool readOnly)
+{
+    if (!parent) return;
+
+    // 设置所有 QLineEdit 的只读状态
+    QList<QLineEdit*> lineEdits = parent->findChildren<QLineEdit*>();
+    for (QLineEdit* edit : lineEdits) {
+        edit->setReadOnly(readOnly);
+        if (readOnly) {
+            edit->clearFocus();
+        }
+    }
+
+    // 设置所有 QSpinBox 的只读状态
+    QList<QSpinBox*> spinBoxes = parent->findChildren<QSpinBox*>();
+    for (QSpinBox* spin : spinBoxes) {
+        spin->setReadOnly(readOnly);
+        if (readOnly) {
+            spin->clearFocus();
+        }
+    }
+
+    // 设置所有 QDoubleSpinBox 的只读状态
+    QList<QDoubleSpinBox*> doubleSpinBoxes = parent->findChildren<QDoubleSpinBox*>();
+    for (QDoubleSpinBox* spin : doubleSpinBoxes) {
+        spin->setReadOnly(readOnly);
+        if (readOnly) {
+            spin->clearFocus();
+        }
+    }
+
+    // 注意：QComboBox 不支持只读，只能通过禁用
+    QList<QComboBox*> comboBoxes = parent->findChildren<QComboBox*>();
+    for (QComboBox* combo : comboBoxes) {
+        combo->setEnabled(!readOnly);
+        if (readOnly) {
+            combo->clearFocus();
+        }
     }
 }

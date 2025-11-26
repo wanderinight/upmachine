@@ -43,14 +43,22 @@ protected:
 
 private slots:
     void onSaveClicked();
+    void onModifyClicked();
     void onCancelClicked();
     void onSampleCheckToggled(bool checked);
     void onSpareCheckToggled(bool checked);
+
+public slots:
+    void onPrintRecipeClicked();
+
+signals:
+    void requestPrintRecipe();
 
 private:
     // --- 配方标题显示 ---
     QLabel* m_titleProductLabel;      // 页面顶部产品名称显示
     QLabel* m_titleRecipeLabel;       // 页面顶部配方名称显示
+    QLabel* m_titleStatusLabel;       // 页面顶部状态显示（新增/编辑）
     
     // --- 配方标识 ---
     QLineEdit* m_recipeNameEdit;      // 配方名称输入框
@@ -92,7 +100,10 @@ private:
     // 创建指标组的辅助函数 (纯布局，不带边框)
     void addToleranceRow(QGridLayout* layout, int row, const QString& title, const QString& unit,
         QDoubleSpinBox** std, QDoubleSpinBox** upDev, QDoubleSpinBox** lowDev, QDoubleSpinBox** upLim, QDoubleSpinBox** lowLim);
-    
+
+    // 设置面板及其子控件的只读状态（用于锁定状态时防止虚拟键盘弹出）
+    void setReadOnlyForChildren(QWidget* parent, bool readOnly);
+
     // --- 数据序列化和文件操作 ---
     QJsonObject toJsonObject() const; // 将当前配方数据转换为JSON对象
     bool saveRecipeToFile(const QString& filePath, bool encrypt = false); // 保存配方到文件
@@ -103,4 +114,13 @@ private:
     // --- 加密接口（预留） ---
     static QByteArray encryptJson(const QByteArray& jsonData, const QString& key = ""); // 加密JSON数据
     static QByteArray decryptJson(const QByteArray& encryptedData, const QString& key = ""); // 解密JSON数据
+
+    // --- 编辑模式控制 ---
+    bool m_isEditing;                 // 当前是否处于编辑模式
+    QPushButton* m_btnModify;         // 修改按钮
+    QPushButton* m_btnSave;           // 保存按钮
+    QWidget* m_detectionPanel;        // 检测参数面板
+    QWidget* m_plcPanel;              // PLC参数面板
+
+    void updateEditState(bool editable, bool isNewRecipe = false); // 更新页面编辑状态
 };

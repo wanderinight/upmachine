@@ -20,7 +20,7 @@ PharmQCS::PharmQCS(QWidget* parent)
     , m_printPage(nullptr)
     , m_reportPage(nullptr)
     , m_settingsPage(nullptr)
-    , m_isManualMode(true)
+    , m_currentMode("手动")
     , m_recipeListStackIndex(-1)
 {
     // 1. Set window flags
@@ -60,12 +60,29 @@ void PharmQCS::setUserInfo(const UserInfo& info)
     updateStatusBar();
 }
 
-void PharmQCS::setOperationMode(bool manualMode)
+void PharmQCS::setOperationMode(const QString& mode)
 {
-    if (m_isManualMode == manualMode) {
+    // 检查模式是否发生变化
+    if (m_currentMode == mode) {
         return;
     }
-    m_isManualMode = manualMode;
+
+    // 验证模式值
+    if (mode != "手动模式" && mode != "自动模式" && mode != "调试模式") {
+        qWarning() << "无效的运行模式:" << mode;
+        return;
+    }
+
+    // 更新当前模式（去掉"模式"后缀）
+    if (mode == "手动模式") {
+        m_currentMode = "手动";
+    } else if (mode == "自动模式") {
+        m_currentMode = "自动";
+    } else if (mode == "调试模式") {
+        m_currentMode = "调试";
+    }
+
+    // 更新状态栏
     updateStatusBar();
 }
 
@@ -177,13 +194,18 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
             QWidget* currentRecipeShortcut = nullptr;
             QWidget* currentItem = nullptr;
 
-            // 2. 特殊处理：配方页面（index=0）先添加"新建配方"按钮
+            // 2. 特殊处理：配方页面（index=0）添加自定义按钮
             if (currentIndex == 0) {
                 currentRecipeShortcut = createNavItem("当前配方", "📋", -96, "#FFD700", false);
                 m_topLayout->addWidget(currentRecipeShortcut);
 
                 QWidget* newRecipeItem = createNavItem("新建配方", "➕", -98, "#52C41A", false);
                 m_topLayout->addWidget(newRecipeItem);
+
+                // 添加打印配方按钮
+                QWidget* printRecipeItem = createNavItem("打印配方", "🖨️", -95, "#1890FF", false);
+                m_topLayout->addWidget(printRecipeItem);
+
                 recipeListItem = createNavItem("配方列表", "📑", -97, "#FFD700", false);
             }
 
@@ -249,6 +271,15 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
     else if (pageIndex == -96) {
         btn->setObjectName("CurrentRecipeButton");
         connect(btn, &QToolButton::clicked, this, &PharmQCS::onRestoreCurrentRecipe);
+    }
+    else if (pageIndex == -95) {
+        // "打印配方"按钮
+        btn->setObjectName("PrintRecipeButton");
+        connect(btn, &QToolButton::clicked, this, [=]() {
+            if (m_recipePage) {
+                m_recipePage->onPrintRecipeClicked();
+            }
+        });
     }
     else {
         connect(btn, &QToolButton::clicked, this, [=]() {
@@ -404,32 +435,105 @@ void PharmQCS::initStatusBar()
         addSeparator(layout);
     };
 
+    // 其他信息块
     addInfoBlock("操作员:", m_userNameLabel, 140);
     addInfoBlock("权限:", m_permissionLabel, 180);
     addInfoBlock("版本:", m_versionLabel, 140);
-    addInfoBlock("模式:", m_modeLabel, 120);
+
+    // 运行模式标签和设置按钮
+    m_modeLabel = new QLabel("手动", m_statusBar);
+    m_modeLabel->setStyleSheet(valueStyle);
+    m_modeLabel->setFixedWidth(80);
+    m_modeLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+
+    // 设置按钮（齿轮图标）
+    m_settingsBtn = new QToolButton(m_statusBar);
+    m_settingsBtn->setText("⚙");
+    m_settingsBtn->setFixedSize(24, 24);
+    m_settingsBtn->setStyleSheet(R"(
+        QToolButton {
+            background-color: transparent;
+            color: #CCCCCC;
+            border: none;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        QToolButton:hover {
+            color: #1890FF;
+        }
+    )");
+    connect(m_settingsBtn, &QToolButton::clicked, this, [=]() {
+        // 跳转到设置页面的运行模式配置
+        if (m_settingsPage) {
+            // 切换到设置页面（Module 2）
+            m_stackedWidget->setCurrentIndex(4); // Settings Page index
+            updateTopHeader(true, 2); // 显示子页面导航
+            updateButtonSelection(2);
+        }
+    });
+
+    QHBoxLayout* modeLayout = new QHBoxLayout();
+    modeLayout->setContentsMargins(0, 0, 0, 0);
+    modeLayout->setSpacing(5);
+    modeLayout->addWidget(m_modeLabel);
+    modeLayout->addWidget(m_settingsBtn);
+    modeLayout->addStretch();
+
+    QLabel* modeTitleLabel = new QLabel("运行模式:", m_statusBar);
+    modeTitleLabel->setStyleSheet(titleStyle);
+    layout->addWidget(modeTitleLabel);
+    layout->addLayout(modeLayout);
+
+    addSeparator(layout);
 
     QLabel* statusTitle = new QLabel("联机状态:", m_statusBar);
     statusTitle->setStyleSheet(titleStyle);
     layout->addWidget(statusTitle);
 
-    auto addStatusLabel = [&](const QString& title, QLabel*& label) {
-        QLabel* titleLbl = new QLabel(title, m_statusBar);
-        titleLbl->setStyleSheet("color: #CCCCCC; font-size: 14px;");
-        layout->addWidget(titleLbl);
-
-        label = new QLabel("未联机", m_statusBar);
-        label->setStyleSheet("color: #FF6B6B; font-size: 14px; font-weight: bold;");
-        label->setFixedWidth(90);
-        label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        layout->addWidget(label);
-    };
-
-    addStatusLabel("局域网:", m_networkStatusLabel);
-    addStatusLabel("StarD:", m_starDStatusLabel);
-    addStatusLabel("MAS:", m_masStatusLabel);
-    addStatusLabel("压片机:", m_pressStatusLabel);
-    addStatusLabel("打印机:", m_printerStatusLabel);
+    // 创建联机状态下拉框
+    m_connectionStatusCombo = new QComboBox(m_statusBar);
+    m_connectionStatusCombo->setFixedWidth(200);
+    m_connectionStatusCombo->setStyleSheet(
+        "QComboBox {"
+        "    background-color: #3A3A3A;"
+        "    color: #FFFFFF;"
+        "    border: 1px solid #555555;"
+        "    border-radius: 4px;"
+        "    padding: 4px 8px;"
+        "    font-size: 14px;"
+        "}"
+        "QComboBox:hover {"
+        "    background-color: #4A4A4A;"
+        "}"
+        "QComboBox::drop-down {"
+        "    border: none;"
+        "    width: 20px;"
+        "}"
+        "QComboBox::down-arrow {"
+        "    image: none;"
+        "    border-left: 4px solid transparent;"
+        "    border-right: 4px solid transparent;"
+        "    border-top: 6px solid #CCCCCC;"
+        "    margin-right: 4px;"
+        "}"
+        "QComboBox QAbstractItemView {"
+        "    background-color: #3A3A3A;"
+        "    color: #FFFFFF;"
+        "    border: 1px solid #555555;"
+        "    selection-background-color: #1890FF;"
+        "    selection-color: #FFFFFF;"
+        "    padding: 4px;"
+        "}"
+        "QComboBox QAbstractItemView::item {"
+        "    padding: 6px 8px;"
+        "    border-bottom: 1px solid #555555;"
+        "}"
+        "QComboBox QAbstractItemView::item:hover {"
+        "    background-color: #4A4A4A;"
+        "}"
+    );
+    m_connectionStatusCombo->setEditable(false);
+    layout->addWidget(m_connectionStatusCombo);
 
     // 中间拉伸
     layout->addStretch();
@@ -466,6 +570,12 @@ void PharmQCS::initContentPages()
     m_recipePage = new RecipePage(this);
     m_stackedWidget->addWidget(m_recipePage);
 
+    // 连接打印配方信号
+    connect(m_recipePage, &RecipePage::requestPrintRecipe, this, [=]() {
+        m_stackedWidget->setCurrentIndex(3); // 切换到PrintPage
+        updateTopHeader(true, 0); // 保持配方页面的导航栏状态
+    });
+
     // Stacked Index 3: Print Page (Module 1)
     m_printPage = new PrintPage(this);
     m_stackedWidget->addWidget(m_printPage);
@@ -473,6 +583,9 @@ void PharmQCS::initContentPages()
     // Stacked Index 4: Settings (Module 2)
     m_settingsPage = new SettingsPage(this);
     m_stackedWidget->addWidget(m_settingsPage);
+
+    // 连接设置页面的运行模式变更信号
+    connect(m_settingsPage, &SettingsPage::operationModeChanged, this, &PharmQCS::setOperationMode);
 
     // Stacked Index 5: Service (Module 3)
     QWidget* servicePage = new QWidget();
@@ -549,7 +662,7 @@ void PharmQCS::initStyle()
 void PharmQCS::updateDateTime()
 {
     QDateTime now = QDateTime::currentDateTime();
-    m_dateTimeLabel->setText(now.toString("yyyy年MM月dd日"));
+    m_dateTimeLabel->setText(now.toString("yyyy年MM月dd日 HH:mm:ss"));
     updateStatusBar();
 }
 
@@ -575,12 +688,46 @@ void PharmQCS::updateStatusBar()
     // 更新软件版本
     m_versionLabel->setText(getSoftwareVersion());
 
-    // 更新联机状态
-    updateStatusLabel(m_networkStatusLabel, getNetworkStatus());
-    updateStatusLabel(m_starDStatusLabel, getStarDStatus());
-    updateStatusLabel(m_masStatusLabel, getMasStatus());
-    updateStatusLabel(m_pressStatusLabel, getPressStatus());
-    updateStatusLabel(m_printerStatusLabel, getPrinterStatus());
+    // 更新联机状态下拉框
+    if (m_connectionStatusCombo) {
+        // 获取所有状态
+        bool networkStatus = getNetworkStatus();
+        bool starDStatus = getStarDStatus();
+        bool masStatus = getMasStatus();
+        bool pressStatus = getPressStatus();
+        bool printerStatus = getPrinterStatus();
+        
+        // 计算联机数量
+        int connectedCount = 0;
+        if (networkStatus) connectedCount++;
+        if (starDStatus) connectedCount++;
+        if (masStatus) connectedCount++;
+        if (pressStatus) connectedCount++;
+        if (printerStatus) connectedCount++;
+        
+        // 清空并重新填充下拉框
+        m_connectionStatusCombo->clear();
+        
+        // 第一项：汇总信息（作为当前显示文本）
+        QString summaryText = QString("联机状态 (%1/5)").arg(connectedCount);
+        m_connectionStatusCombo->addItem(summaryText);
+        
+        // 其他项：详细状态
+        QString networkText = QString("局域网: %1").arg(networkStatus ? "已联机" : "未联机");
+        QString starDText = QString("StarD: %1").arg(starDStatus ? "已联机" : "未联机");
+        QString masText = QString("MAS: %1").arg(masStatus ? "已联机" : "未联机");
+        QString pressText = QString("压片机: %1").arg(pressStatus ? "已联机" : "未联机");
+        QString printerText = QString("打印机: %1").arg(printerStatus ? "已联机" : "未联机");
+        
+        m_connectionStatusCombo->addItem(networkText);
+        m_connectionStatusCombo->addItem(starDText);
+        m_connectionStatusCombo->addItem(masText);
+        m_connectionStatusCombo->addItem(pressText);
+        m_connectionStatusCombo->addItem(printerText);
+        
+        // 设置当前显示为汇总信息（第一项）
+        m_connectionStatusCombo->setCurrentIndex(0);
+    }
 }
 
 QString PharmQCS::getSoftwareVersion() const
@@ -590,7 +737,7 @@ QString PharmQCS::getSoftwareVersion() const
 
 QString PharmQCS::getCurrentMode() const
 {
-    return m_isManualMode ? "手动" : "自动";
+    return m_currentMode;
 }
 
 bool PharmQCS::getNetworkStatus() const
@@ -626,17 +773,6 @@ bool PharmQCS::getPrinterStatus() const
     return false;
 }
 
-void PharmQCS::updateStatusLabel(QLabel* label, bool connected)
-{
-    if (!label) return;
-    if (connected) {
-        label->setText("已联机");
-        label->setStyleSheet("color: #52C41A; font-size: 14px; font-weight: bold;");
-    } else {
-        label->setText("未联机");
-        label->setStyleSheet("color: #FF6B6B; font-size: 14px; font-weight: bold;");
-    }
-}
 
 void PharmQCS::showRecipeListPage()
 {

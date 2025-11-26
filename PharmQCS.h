@@ -10,6 +10,7 @@
 #include <QVBoxLayout>
 #include <QMap>
 #include <QCloseEvent>
+#include <QComboBox>
 #include "DatabaseManager.h" // For UserInfo
 
 // Forward declarations
@@ -37,8 +38,8 @@ public:
     ~PharmQCS();
 
     void setUserInfo(const UserInfo& info);
-    void setOperationMode(bool manualMode);
-    
+    void setOperationMode(const QString& mode);
+
     // 通知配方页面加载配方（从主页面调用）
     void loadRecipeInRecipePage(const QString& filePath);
 
@@ -72,15 +73,12 @@ private:
     QLabel* m_userNameLabel;      // 登录者名称
     QLabel* m_permissionLabel;    // 权限等级
     QLabel* m_versionLabel;       // 软件版本号
-    QLabel* m_modeLabel;          // 当前模式
+    QLabel* m_modeLabel;          // 运行模式
     QLabel* m_dateTimeLabel;      // 时间
     QLabel* m_logoLabel;          // 企业LOGO
 
-    QLabel* m_networkStatusLabel; // 局域网状态
-    QLabel* m_starDStatusLabel;   // StarD状态
-    QLabel* m_masStatusLabel;     // MAS状态
-    QLabel* m_pressStatusLabel;   // 压片机状态
-    QLabel* m_printerStatusLabel; // 打印机状态
+    QComboBox* m_connectionStatusCombo; // 联机状态下拉框
+    QToolButton* m_settingsBtn;   // 设置按钮（齿轮图标）
 
     QTimer* m_timer;
     
@@ -91,7 +89,7 @@ private:
     PrintPage* m_printPage;   // Print page pointer
     ReportPage* m_reportPage; // Report page pointer
     SettingsPage* m_settingsPage; // Settings page pointer
-    bool m_isManualMode;      // 当前模式(true=手动, false=自动)
+    QString m_currentMode;    // 当前运行模式（手动/自动/调试）
     UserInfo m_userInfo;      // Current logged-in user
     int m_recipeListStackIndex = -1;
 
@@ -136,9 +134,6 @@ private:
     bool getMasStatus() const;
     bool getPressStatus() const;
     bool getPrinterStatus() const;
-
-    // Helper: Update single status label
-    void updateStatusLabel(QLabel* label, bool connected);
 
     // Recipe list helpers
     void showRecipeListPage();
