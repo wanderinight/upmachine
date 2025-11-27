@@ -67,38 +67,63 @@ bool MainPage::isModbusConnected() const
 void MainPage::setupUI()
 {
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(20, 20, 20, 20);
-    mainLayout->setSpacing(20);
+    mainLayout->setContentsMargins(30, 30, 30, 30);
+    mainLayout->setSpacing(25);
 
     // --- Product & Recipe Section ---
     QGroupBox* productGroup = new QGroupBox("产品信息", this);
     QGridLayout* productLayout = new QGridLayout(productGroup);
+    productLayout->setContentsMargins(15, 20, 15, 15);
+    productLayout->setSpacing(15);
     
-    productLayout->addWidget(new QLabel("产品名称:"), 0, 0);
+    // 产品名称
+    QLabel* productNameLabel = new QLabel("产品名称:", this);
+    productNameLabel->setStyleSheet("color: #333; font-weight: 600; font-size: 13px;");
+    productLayout->addWidget(productNameLabel, 0, 0);
     m_productNameEdit = new QLineEdit(this);
-    m_productNameEdit->setReadOnly(true); // Read-only for now
+    m_productNameEdit->setReadOnly(true);
+    m_productNameEdit->setMinimumHeight(32);
     productLayout->addWidget(m_productNameEdit, 0, 1);
 
-    productLayout->addWidget(new QLabel("配方:"), 0, 2);
+    // 当前配方
+    QLabel* recipeLabel = new QLabel("当前配方:", this);
+    recipeLabel->setStyleSheet("color: #333; font-weight: 600; font-size: 13px;");
+    productLayout->addWidget(recipeLabel, 0, 2);
     m_recipeEdit = new QLineEdit(this);
     m_recipeEdit->setReadOnly(true);
+    m_recipeEdit->setMinimumHeight(32);
     productLayout->addWidget(m_recipeEdit, 0, 3);
     
-    // 添加打开配方按钮（放在配方输入框旁边）
+    // 打开配方按钮
     m_openRecipeBtn = new QPushButton("打开配方", this);
-    m_openRecipeBtn->setFixedSize(100, 30);
-    m_openRecipeBtn->setStyleSheet("background-color: #1890FF; color: white; font-size: 13px; font-weight: bold; border-radius: 5px;");
+    m_openRecipeBtn->setFixedSize(100, 32);
+    m_openRecipeBtn->setStyleSheet(
+        "QPushButton {"
+        "  background-color: #0050B3;"
+        "  color: white;"
+        "  font-size: 13px;"
+        "  font-weight: bold;"
+        "  border: none;"
+        "  border-radius: 4px;"
+        "  padding: 0px;"
+        "}"
+        "QPushButton:hover {"
+        "  background-color: #0040A0;"
+        "}"
+        "QPushButton:pressed {"
+        "  background-color: #003087;"
+        "}"
+    );
     productLayout->addWidget(m_openRecipeBtn, 0, 4);
     connect(m_openRecipeBtn, &QPushButton::clicked, this, &MainPage::onOpenRecipeClicked);
 
-    productLayout->addWidget(new QLabel("运行模式:"), 1, 0);
-    m_runModeEdit = new QLineEdit(this);
-    m_runModeEdit->setReadOnly(true);
-    productLayout->addWidget(m_runModeEdit, 1, 1);
-
-    productLayout->addWidget(new QLabel("样品保留:"), 1, 2);
+    // 是否留样
+    QLabel* sampleLabel = new QLabel("是否留样:", this);
+    sampleLabel->setStyleSheet("color: #333; font-weight: 600; font-size: 13px;");
+    productLayout->addWidget(sampleLabel, 1, 2);
     m_sampleRetentionEdit = new QLineEdit(this);
     m_sampleRetentionEdit->setReadOnly(true);
+    m_sampleRetentionEdit->setMinimumHeight(32);
     productLayout->addWidget(m_sampleRetentionEdit, 1, 3);
 
     mainLayout->addWidget(productGroup);
@@ -106,24 +131,37 @@ void MainPage::setupUI()
     // --- Real-time Data Section ---
     QGroupBox* dataGroup = new QGroupBox("实时测量数据", this);
     QGridLayout* dataLayout = new QGridLayout(dataGroup);
+    dataLayout->setContentsMargins(15, 20, 15, 15);
+    dataLayout->setSpacing(15);
 
-    // Helper to create big value labels
+    // Helper to create big value labels with modern design
     auto createValueLabel = [this](const QString& title, QLabel*& labelPtr) {
         QFrame* frame = new QFrame(this);
-        frame->setFrameStyle(QFrame::StyledPanel | QFrame::Sunken);
-        frame->setStyleSheet("background-color: #f0f0f0; border-radius: 5px;");
+        frame->setFrameStyle(QFrame::NoFrame);
+        frame->setStyleSheet(
+            "QFrame {"
+            "  background-color: #FAFAFA;"
+            "  border: 1px solid #E8E8E8;"
+            "  border-radius: 6px;"
+            "}"
+        );
+        frame->setMinimumHeight(100);
         
         QVBoxLayout* v = new QVBoxLayout(frame);
+        v->setContentsMargins(12, 12, 12, 12);
+        v->setSpacing(8);
+        
         QLabel* titleLbl = new QLabel(title, frame);
         titleLbl->setAlignment(Qt::AlignCenter);
-        titleLbl->setStyleSheet("color: #666; font-size: 14px;");
+        titleLbl->setStyleSheet("color: #666; font-size: 12px; font-weight: 500;");
         
         labelPtr = new QLabel("0.00", frame);
         labelPtr->setAlignment(Qt::AlignCenter);
-        labelPtr->setStyleSheet("color: #333; font-size: 24px; font-weight: bold;");
+        labelPtr->setStyleSheet("color: #0050B3; font-size: 28px; font-weight: bold;");
         
         v->addWidget(titleLbl);
         v->addWidget(labelPtr);
+        v->addStretch();
         return frame;
     };
 
@@ -137,17 +175,25 @@ void MainPage::setupUI()
     // --- Machine State Section ---
     QGroupBox* stateGroup = new QGroupBox("设备状态", this);
     QHBoxLayout* stateLayout = new QHBoxLayout(stateGroup);
+    stateLayout->setContentsMargins(15, 20, 15, 15);
+    stateLayout->setSpacing(40);
 
-    stateLayout->addWidget(new QLabel("备料杯:"));
+    // 备料杯
+    QLabel* materialLabel = new QLabel("备料杯:", this);
+    materialLabel->setStyleSheet("color: #333; font-weight: 600; font-size: 13px;");
+    stateLayout->addWidget(materialLabel);
     m_materialCupLabel = new QLabel("未启用", this);
-    m_materialCupLabel->setStyleSheet("font-weight: bold; font-size: 16px;");
+    m_materialCupLabel->setStyleSheet("color: #0050B3; font-weight: bold; font-size: 16px;");
     stateLayout->addWidget(m_materialCupLabel);
     
-    stateLayout->addSpacing(30);
+    stateLayout->addSpacing(20);
     
-    stateLayout->addWidget(new QLabel("留样杯:"));
+    // 留样杯
+    QLabel* sampleCupLabel = new QLabel("留样杯:", this);
+    sampleCupLabel->setStyleSheet("color: #333; font-weight: 600; font-size: 13px;");
+    stateLayout->addWidget(sampleCupLabel);
     m_sampleCupLabel = new QLabel("未启用", this);
-    m_sampleCupLabel->setStyleSheet("font-weight: bold; font-size: 16px;");
+    m_sampleCupLabel->setStyleSheet("color: #0050B3; font-weight: bold; font-size: 16px;");
     stateLayout->addWidget(m_sampleCupLabel);
     
     stateLayout->addStretch();
@@ -157,24 +203,66 @@ void MainPage::setupUI()
     // --- Modbus连接控制区域 ---
     QGroupBox* modbusGroup = new QGroupBox("PLC连接", this);
     QHBoxLayout* modbusLayout = new QHBoxLayout(modbusGroup);
+    modbusLayout->setContentsMargins(15, 20, 15, 15);
+    modbusLayout->setSpacing(15);
     
     m_connectBtn = new QPushButton("连接PLC", this);
     m_connectBtn->setFixedSize(120, 40);
-    m_connectBtn->setStyleSheet("background-color: #1890FF; color: white; font-size: 14px; font-weight: bold; border-radius: 6px;");
+    m_connectBtn->setStyleSheet(
+        "QPushButton {"
+        "  background-color: #0050B3;"
+        "  color: white;"
+        "  font-size: 13px;"
+        "  font-weight: bold;"
+        "  border: none;"
+        "  border-radius: 4px;"
+        "}"
+        "QPushButton:hover {"
+        "  background-color: #0040A0;"
+        "}"
+        "QPushButton:pressed {"
+        "  background-color: #003087;"
+        "}"
+    );
     
     m_disconnectBtn = new QPushButton("断开连接", this);
     m_disconnectBtn->setFixedSize(120, 40);
-    m_disconnectBtn->setStyleSheet("background-color: #999; color: white; font-size: 14px; font-weight: bold; border-radius: 6px;");
+    m_disconnectBtn->setStyleSheet(
+        "QPushButton {"
+        "  background-color: #8C8C8C;"
+        "  color: white;"
+        "  font-size: 13px;"
+        "  font-weight: bold;"
+        "  border: none;"
+        "  border-radius: 4px;"
+        "}"
+        "QPushButton:hover {"
+        "  background-color: #7A7A7A;"
+        "}"
+        "QPushButton:pressed {"
+        "  background-color: #686868;"
+        "}"
+        "QPushButton:disabled {"
+        "  background-color: #BFBFBF;"
+        "  color: #E0E0E0;"
+        "}"
+    );
     m_disconnectBtn->setEnabled(false);
     
+    QLabel* statusLabel = new QLabel("连接状态:", this);
+    statusLabel->setStyleSheet("color: #333; font-weight: 600; font-size: 13px;");
     m_connectionStatusLabel = new QLabel("未连接", this);
-    m_connectionStatusLabel->setStyleSheet("font-size: 14px; font-weight: bold; padding: 5px 15px;");
+    m_connectionStatusLabel->setStyleSheet(
+        "color: #999; font-size: 13px; font-weight: bold; padding: 6px 12px; "
+        "background-color: #F5F5F5; border-radius: 4px; border: 1px solid #E8E8E8;"
+    );
     m_connectionStatusLabel->setAlignment(Qt::AlignCenter);
+    m_connectionStatusLabel->setMinimumWidth(80);
     
     modbusLayout->addWidget(m_connectBtn);
     modbusLayout->addWidget(m_disconnectBtn);
-    modbusLayout->addSpacing(20);
-    modbusLayout->addWidget(new QLabel("状态:", this));
+    modbusLayout->addSpacing(10);
+    modbusLayout->addWidget(statusLabel);
     modbusLayout->addWidget(m_connectionStatusLabel);
     modbusLayout->addStretch();
     
@@ -182,18 +270,48 @@ void MainPage::setupUI()
     
     // --- Control Buttons ---
     QHBoxLayout* btnLayout = new QHBoxLayout();
+    btnLayout->setSpacing(20);
     
     m_startBtn = new QPushButton("启动", this);
-    m_startBtn->setFixedSize(150, 60);
-    m_startBtn->setStyleSheet("background-color: #52C41A; color: white; font-size: 20px; font-weight: bold; border-radius: 8px;");
+    m_startBtn->setFixedSize(160, 60);
+    m_startBtn->setStyleSheet(
+        "QPushButton {"
+        "  background-color: #52C41A;"
+        "  color: white;"
+        "  font-size: 18px;"
+        "  font-weight: bold;"
+        "  border: none;"
+        "  border-radius: 6px;"
+        "}"
+        "QPushButton:hover {"
+        "  background-color: #45A517;"
+        "}"
+        "QPushButton:pressed {"
+        "  background-color: #389E0D;"
+        "}"
+    );
     
     m_stopBtn = new QPushButton("停止", this);
-    m_stopBtn->setFixedSize(150, 60);
-    m_stopBtn->setStyleSheet("background-color: #FF4D4F; color: white; font-size: 20px; font-weight: bold; border-radius: 8px;");
+    m_stopBtn->setFixedSize(160, 60);
+    m_stopBtn->setStyleSheet(
+        "QPushButton {"
+        "  background-color: #FF4D4F;"
+        "  color: white;"
+        "  font-size: 18px;"
+        "  font-weight: bold;"
+        "  border: none;"
+        "  border-radius: 6px;"
+        "}"
+        "QPushButton:hover {"
+        "  background-color: #FF7875;"
+        "}"
+        "QPushButton:pressed {"
+        "  background-color: #D9363E;"
+        "}"
+    );
 
     btnLayout->addStretch();
     btnLayout->addWidget(m_startBtn);
-    btnLayout->addSpacing(20);
     btnLayout->addWidget(m_stopBtn);
     btnLayout->addStretch();
 
@@ -415,28 +533,52 @@ void MainPage::askToLoadLastRecipe()
 
 void MainPage::initStyle()
 {
-    // Basic styling for group boxes
+    // Modern enterprise-style design
     setStyleSheet(R"(
+        QWidget {
+            background-color: #FFFFFF;
+        }
         QGroupBox {
-            font-weight: bold;
-            border: 1px solid #ccc;
+            font-weight: 600;
+            border: 1px solid #E8E8E8;
             border-radius: 6px;
-            margin-top: 10px;
-            padding-top: 15px;
+            margin-top: 12px;
+            padding-top: 18px;
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-bottom: 12px;
+            color: #333333;
+            font-size: 14px;
         }
         QGroupBox::title {
             subcontrol-origin: margin;
             subcontrol-position: top left;
-            padding: 0 5px;
-            left: 10px; 
-        }
-        QLabel {
+            padding: 0 8px;
+            left: 10px;
+            color: #333333;
+            font-weight: 600;
             font-size: 14px;
         }
+        QLabel {
+            color: #333333;
+            font-size: 13px;
+        }
         QLineEdit {
-            padding: 5px;
-            border: 1px solid #ccc;
+            padding: 8px 10px;
+            border: 1px solid #D9D9D9;
             border-radius: 4px;
+            background-color: #FAFAFA;
+            color: #333333;
+            font-size: 13px;
+            selection-background-color: #0050B3;
+        }
+        QLineEdit:focus {
+            border: 1px solid #0050B3;
+            background-color: #FFFFFF;
+        }
+        QLineEdit:read-only {
+            background-color: #F5F5F5;
+            color: #666666;
         }
     )");
 }
