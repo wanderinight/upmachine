@@ -79,7 +79,7 @@ void MainPage::setupUI()
     m_productNameEdit->setReadOnly(true); // Read-only for now
     productLayout->addWidget(m_productNameEdit, 0, 1);
 
-    productLayout->addWidget(new QLabel("配方:"), 0, 2);
+    productLayout->addWidget(new QLabel("当前配方:"), 0, 2);
     m_recipeEdit = new QLineEdit(this);
     m_recipeEdit->setReadOnly(true);
     productLayout->addWidget(m_recipeEdit, 0, 3);
@@ -91,12 +91,7 @@ void MainPage::setupUI()
     productLayout->addWidget(m_openRecipeBtn, 0, 4);
     connect(m_openRecipeBtn, &QPushButton::clicked, this, &MainPage::onOpenRecipeClicked);
 
-    productLayout->addWidget(new QLabel("运行模式:"), 1, 0);
-    m_runModeEdit = new QLineEdit(this);
-    m_runModeEdit->setReadOnly(true);
-    productLayout->addWidget(m_runModeEdit, 1, 1);
-
-    productLayout->addWidget(new QLabel("样品保留:"), 1, 2);
+    productLayout->addWidget(new QLabel("是否留样:"), 1, 2);
     m_sampleRetentionEdit = new QLineEdit(this);
     m_sampleRetentionEdit->setReadOnly(true);
     productLayout->addWidget(m_sampleRetentionEdit, 1, 3);

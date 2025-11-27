@@ -443,20 +443,21 @@ void PharmQCS::initStatusBar()
     // 运行模式标签和设置按钮
     m_modeLabel = new QLabel("手动", m_statusBar);
     m_modeLabel->setStyleSheet(valueStyle);
-    m_modeLabel->setFixedWidth(80);
+    m_modeLabel->setFixedWidth(45);
     m_modeLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 
     // 设置按钮（齿轮图标）
     m_settingsBtn = new QToolButton(m_statusBar);
     m_settingsBtn->setText("⚙");
-    m_settingsBtn->setFixedSize(24, 24);
+    m_settingsBtn->setFixedSize(20, 20);
     m_settingsBtn->setStyleSheet(R"(
         QToolButton {
             background-color: transparent;
             color: #CCCCCC;
             border: none;
             font-size: 16px;
-            font-weight: bold;
+            padding: 0px;
+            margin: 0px;
         }
         QToolButton:hover {
             color: #1890FF;
@@ -474,7 +475,7 @@ void PharmQCS::initStatusBar()
 
     QHBoxLayout* modeLayout = new QHBoxLayout();
     modeLayout->setContentsMargins(0, 0, 0, 0);
-    modeLayout->setSpacing(5);
+    modeLayout->setSpacing(2);
     modeLayout->addWidget(m_modeLabel);
     modeLayout->addWidget(m_settingsBtn);
     modeLayout->addStretch();
