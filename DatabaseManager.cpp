@@ -41,7 +41,7 @@ bool DatabaseManager::initDatabase()
     
     qDebug() << "Database opened successfully";
     
-    // 4. If new database, execute initialization script
+    // 4. Execute initialization or migrations
     if (!dbExists) {
         qDebug() << "First run, initializing database...";
         if (!loadSchemaFromResource()) {
@@ -50,7 +50,13 @@ bool DatabaseManager::initDatabase()
         }
         qDebug() << "Database initialization successful";
     } else {
-        qDebug() << "Database already exists, skipping initialization";
+        // Existing DB: re-run schema script to auto-apply new tables/indexes (idempotent)
+        qDebug() << "Existing database detected, applying schema updates (idempotent)...";
+        if (!loadSchemaFromResource()) {
+            qWarning() << "Schema update skipped (script not found).";
+        } else {
+            qDebug() << "Schema update applied successfully.";
+        }
     }
     
     return true;
@@ -58,40 +64,35 @@ bool DatabaseManager::initDatabase()
 
 bool DatabaseManager::loadSchemaFromResource()
 {
-    // Read SQL script from Qt resource file
+    // Prefer Qt resource
     QString resourcePath = ":/database/database_schema.sql";
     qDebug() << "Attempting to load SQL from resource:" << resourcePath;
     
     QFile sqlFile(resourcePath);
+    if (!sqlFile.exists()) {
+        qWarning() << "Resource not found, falling back to file system.";
+        // Fallback 1: application dir
+        QString fsPath = QCoreApplication::applicationDirPath() + "/database_schema.sql";
+        sqlFile.setFileName(fsPath);
+        if (!QFile::exists(fsPath)) {
+            // Fallback 2: current working dir
+            fsPath = QDir::currentPath() + "/database_schema.sql";
+            sqlFile.setFileName(fsPath);
+        }
+        qDebug() << "Trying file system path:" << sqlFile.fileName();
+    }
     
     if (!sqlFile.exists()) {
-        QString errorMsg = "Resource file does not exist: " + resourcePath + "\n\nAvailable resources:\n";
-        QDirIterator it(":", QDirIterator::Subdirectories);
-        int count = 0;
-        while (it.hasNext() && count < 20) {
-            errorMsg += it.next() + "\n";
-            count++;
-        }
-        
+        QString errorMsg = "SQL schema file not found in resources or file system.";
         qCritical() << errorMsg;
-        
-        // Show error dialog
-        QMessageBox::critical(nullptr, "Resource Error", 
-            "SQL schema file not found in resources!\n\n"
-            "This means the .qrc file was not compiled properly.\n\n"
-            "Please:\n"
-            "1. Clean the solution\n"
-            "2. Rebuild the solution\n"
-            "3. Check that database_schema.sql exists in project root\n\n"
-            "Technical details:\n" + errorMsg);
-        
+        QMessageBox::critical(nullptr, "Resource Error", errorMsg);
         return false;
     }
     
     if (!sqlFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        qCritical() << "Cannot open resource file:" << sqlFile.errorString();
+        qCritical() << "Cannot open SQL file:" << sqlFile.errorString();
         QMessageBox::critical(nullptr, "Resource Error",
-            "Cannot open SQL resource file:\n" + sqlFile.errorString());
+            "Cannot open SQL schema file:\n" + sqlFile.errorString());
         return false;
     }
     
@@ -127,78 +128,46 @@ bool DatabaseManager::executeSqlScript(const QString &sqlContent)
     int successCount = 0;
     int totalCount = 0;
     
-    // Parse SQL by accumulating lines until we hit a semicolon
     QStringList lines = sqlContent.split('\n');
     QString currentStatement;
     
     for (const QString &line : lines) {
         QString trimmedLine = line.trimmed();
-        
-        // Skip pure comment lines
         if (trimmedLine.startsWith("--") || trimmedLine.isEmpty()) {
             continue;
         }
-        
-        // Remove inline comments
         int commentPos = trimmedLine.indexOf("--");
         if (commentPos >= 0) {
             trimmedLine = trimmedLine.left(commentPos).trimmed();
         }
-        
-        // Accumulate the line
-        if (!currentStatement.isEmpty()) {
-            currentStatement += " ";
-        }
+        if (!currentStatement.isEmpty()) currentStatement += " ";
         currentStatement += trimmedLine;
-        
-        // Check if statement is complete (ends with semicolon)
         if (currentStatement.endsWith(';')) {
-            // Remove the semicolon
-            currentStatement = currentStatement.left(currentStatement.length() - 1).trimmed();
-            
+            currentStatement.chop(1);
+            currentStatement = currentStatement.trimmed();
             if (!currentStatement.isEmpty()) {
                 totalCount++;
-                
-                qDebug() << "Executing statement" << totalCount << ":" << currentStatement.left(80) << "...";
-                
                 if (!query.exec(currentStatement)) {
-                    qWarning() << "SQL execution failed:";
-                    qWarning() << "  Error:" << query.lastError().text();
-                    qWarning() << "  Statement:" << currentStatement.left(300);
+                    qWarning() << "SQL execution failed:" << query.lastError().text();
+                    qWarning() << "Statement (first 300 chars):" << currentStatement.left(300);
                 } else {
                     successCount++;
-                    qDebug() << "  Success! Rows affected:" << query.numRowsAffected();
                 }
             }
-            
-            // Reset for next statement
             currentStatement.clear();
         }
     }
     
-    // Commit transaction
     if (!m_database.commit()) {
         qCritical() << "Transaction commit failed:" << m_database.lastError().text();
         m_database.rollback();
-        
         QMessageBox::critical(nullptr, "Database Error",
             "Failed to commit database transaction:\n" + m_database.lastError().text());
-        
         return false;
     }
     
-    QString resultMsg = QString("SQL execution completed: %1/%2 statements successful").arg(successCount).arg(totalCount);
-    qDebug() << "=== " << resultMsg << " ===";
-    
-    if (successCount == 0 && totalCount > 0) {
-        QMessageBox::warning(nullptr, "Database Warning",
-            "No SQL statements were executed successfully!\n\n"
-            "Total statements: " + QString::number(totalCount) + "\n"
-            "Successful: " + QString::number(successCount) + "\n\n"
-            "Check the console output for details.");
-    }
-    
-    return successCount > 0;
+    qDebug() << QString("SQL execution completed: %1/%2 statements successful").arg(successCount).arg(totalCount);
+    return successCount > 0 || totalCount == 0; // allow empty/no-op scripts
 }
 
 bool DatabaseManager::validateUser(const QString &username, const QString &password, UserInfo &userInfo)
@@ -564,4 +533,31 @@ void DatabaseManager::resetFailedAttempts(const QString &username)
     query.prepare("UPDATE users SET failed_login_attempts = 0 WHERE username = ?");
     query.addBindValue(username);
     query.exec();
+}
+
+QList<QVariantMap> DatabaseManager::getChangeLog(const QString &startDate, const QString &endDate,
+                                                 const QString &userName, const QString &changeType)
+{
+    QList<QVariantMap> logs;
+    QSqlQuery query(m_database);
+    QString sql = R"(
+        SELECT id, user_id, change_time, change_type, change_details
+        FROM change_record WHERE 1=1
+    )";
+    QStringList conditions; QList<QVariant> binds;
+    if (!startDate.isEmpty()) { conditions << "DATE(change_time) >= DATE(?)"; binds << startDate; }
+    if (!endDate.isEmpty()) { conditions << "DATE(change_time) <= DATE(?)"; binds << endDate; }
+    // change_record 不含 user_name 字段，这里忽略 userName 过滤或按 user_id 过滤（留空即忽略）
+    if (!changeType.isEmpty() && changeType != "全部") { conditions << "change_type = ?"; binds << changeType; }
+    for (auto &c : conditions) sql += " AND " + c; sql += " ORDER BY change_time DESC LIMIT 1000";
+    query.prepare(sql); for (auto &b : binds) query.addBindValue(b);
+    if (query.exec()) {
+        while (query.next()) {
+            QVariantMap m; m["id"] = query.value(0); m["user_id"] = query.value(1);
+            m["change_time"] = query.value(2); m["change_type"] = query.value(3);
+            m["change_details"] = query.value(4);
+            logs << m;
+        }
+    }
+    return logs;
 }

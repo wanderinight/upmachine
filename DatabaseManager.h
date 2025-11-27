@@ -63,6 +63,10 @@ public:
     // User queries
     QList<QVariantMap> getUserList(const QString &keyword = "");
     
+    // Change log
+    QList<QVariantMap> getChangeLog(const QString &startDate = "", const QString &endDate = "",
+                                    const QString &userName = "", const QString &changeType = "");
+    
     // Database maintenance
     bool backupDatabase(const QString &backupPath);
     QString getDatabasePath() const;
