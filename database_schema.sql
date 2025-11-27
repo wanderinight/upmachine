@@ -1,7 +1,7 @@
 -- =============================================
 -- 药品质检系统 - 核心权限管理数据库
 -- 版本：1.0
--- 表数量：5张核心表
+-- 表数量：6张核心表
 -- =============================================
 
 -- =============================================
@@ -89,6 +89,21 @@ CREATE TABLE IF NOT EXISTS role_permissions (
 );
 
 -- =============================================
+-- 6. 更改记录表 (change_record)
+-- 存储用户对系统所做更改的记录
+-- =============================================
+CREATE TABLE IF NOT EXISTS change_record (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    change_time TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    change_type TEXT NOT NULL,
+    change_details TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CHECK (change_type IN ('控制','更改额定值','更改操作员','更改运行模式','诊断','点动盒','其他')),
+    CHECK (change_details != '')
+);
+
+-- =============================================
 -- 索引创建（提升查询性能）
 -- =============================================
 CREATE INDEX IF NOT EXISTS idx_roles_code ON roles(role_code);
@@ -102,6 +117,9 @@ CREATE INDEX IF NOT EXISTS idx_user_roles_user ON user_roles(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_roles_role ON user_roles(role_id);
 CREATE INDEX IF NOT EXISTS idx_role_permissions_role ON role_permissions(role_id);
 CREATE INDEX IF NOT EXISTS idx_role_permissions_perm ON role_permissions(permission_id);
+CREATE INDEX IF NOT EXISTS idx_change_record_user ON change_record(user_id);
+CREATE INDEX IF NOT EXISTS idx_change_record_time ON change_record(change_time);
+CREATE INDEX IF NOT EXISTS idx_change_record_type ON change_record(change_type);
 
 -- =============================================
 -- 初始化数据：角色定义
@@ -207,7 +225,7 @@ FROM permissions;
 INSERT OR IGNORE INTO users (username, password_hash, real_name, employee_id, department, created_by) 
 VALUES (
     'admin', 
-    '01d7bd84626b4e00cbdf92bb71d77c1c24d0b3037015703f289c2def144cd5727c16a64b1548fcbdab5b1dbc0797df055b30b5b0f5c962ba93ee97c3c1c1c132',
+    '01d7bd84626b4e00cbdf92bb71d77c1c24d0b3037015703f289c2def144cd5727c16a64b1548fcbdab5b1dbc0797df055b30b5b0f5c962ba93ee97c3c1c132',
     '系统管理员',
     'ADMIN001',
     '信息技术部',
