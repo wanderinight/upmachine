@@ -21,6 +21,9 @@ class SettingsPage : public QWidget
 
 public:
     explicit SettingsPage(QWidget* parent = nullptr);
+    
+    // 设置MainPage指针
+    void setMainPage(MainPage* mainPage) { m_mainPage = mainPage; }
 
 signals:
     void operationModeChanged(const QString& mode);

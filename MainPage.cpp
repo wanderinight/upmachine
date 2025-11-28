@@ -680,13 +680,13 @@ void MainPage::onReadPlcData()
         return;
     }
     
-    // 初始化读取队列
+    // 初始化读取队列 - 读取最终数据（按地址顺序）
     if (m_readQueue.isEmpty()) {
         m_readQueue.clear();
-        m_readQueue.append({ModbusAddress::DZone::CurrentWeight, "重量"});
-        m_readQueue.append({ModbusAddress::DZone::CurrentHardnessReal, "硬度"});
-        m_readQueue.append({ModbusAddress::DZone::Station0Thickness, "厚度"});
-        m_readQueue.append({ModbusAddress::DZone::Station0Diameter, "直径"});
+        m_readQueue.append({ModbusAddress::DZone::FinalDataWeight, "重量"});      // D1102
+        m_readQueue.append({ModbusAddress::DZone::FinalDataThickness, "厚度"});    // D1104
+        m_readQueue.append({ModbusAddress::DZone::FinalDataDiameter, "直径"});     // D1106
+        m_readQueue.append({ModbusAddress::DZone::FinalDataHardness, "硬度"});     // D1108
         m_currentReadIndex = 0;
     }
     
@@ -725,26 +725,26 @@ void MainPage::onHoldingRegisterRealReadCompleted(quint16 address, float value)
     
     qDebug() << "收到数据读取完成信号 - 地址:" << address << "值:" << value;
     
-    // 根据地址更新对应的UI显示
-    if (address == CurrentWeight) {
+    // 根据地址更新对应的UI显示 - 使用最终数据
+    if (address == FinalDataWeight) {
         // 重量 (mg)
         QString weightText = QString::number(value, 'f', 2);
         m_weightLabel->setText(weightText);
         qDebug() << "更新重量显示:" << weightText;
     }
-    else if (address == Station0Thickness) {
+    else if (address == FinalDataThickness) {
         // 厚度 (mm)
         QString thicknessText = QString::number(value, 'f', 2);
         m_thicknessLabel->setText(thicknessText);
         qDebug() << "更新厚度显示:" << thicknessText;
     }
-    else if (address == Station0Diameter) {
+    else if (address == FinalDataDiameter) {
         // 直径 (mm)
         QString diameterText = QString::number(value, 'f', 2);
         m_diameterLabel->setText(diameterText);
         qDebug() << "更新直径显示:" << diameterText;
     }
-    else if (address == CurrentHardnessReal) {
+    else if (address == FinalDataHardness) {
         // 硬度 (N)
         QString hardnessText = QString::number(value, 'f', 2);
         m_hardnessLabel->setText(hardnessText);

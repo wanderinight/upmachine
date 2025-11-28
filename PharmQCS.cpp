@@ -593,9 +593,11 @@ void PharmQCS::initContentPages()
     // 连接设置页面的运行模式变更信号
     connect(m_settingsPage, &SettingsPage::operationModeChanged, this, &PharmQCS::setOperationMode);
     
-    // 设置MainPage的SettingsPage指针
+    // 设置MainPage和SettingsPage的相互指针
     if (m_mainPage) {
         m_mainPage->setSettingsPage(m_settingsPage);
+        // 设置SettingsPage的MainPage指针
+        m_settingsPage->setMainPage(m_mainPage);
     }
 
     // Stacked Index 5: Service (Module 3)
