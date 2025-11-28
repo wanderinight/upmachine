@@ -785,14 +785,13 @@ void MainPage::connectToPlc(const QString& ip, quint16 port, int unitId)
     
     if (!success) {
         // 连接请求失败
+        bool wasAutoConnecting = m_isAutoConnecting;  // 保存标志值
         m_isAutoConnecting = false;  // 重置标志
         
-        // 只在手动连接时显示错误提示
-        if (!m_isAutoConnecting) {
-            QMessageBox::critical(this, "连接失败", 
-                QString("无法连接到PLC\n\nIP地址: %1\n端口: %2\n设备地址: %3\n\n请检查：\n1. PLC是否已启动\n2. IP地址是否正确\n3. 网络连接是否正常")
-                    .arg(ip).arg(port).arg(unitId));
-        }
+        // 显示错误提示（无论是自动连接还是手动连接）
+        QMessageBox::critical(this, "连接失败", 
+            QString("无法连接到PLC\n\nIP地址: %1\n端口: %2\n设备地址: %3\n\n请检查：\n1. PLC是否已启动\n2. IP地址是否正确\n3. 网络连接是否正常")
+                .arg(ip).arg(port).arg(unitId));
         
         // 通知SettingsPage连接失败
         if (m_settingsPage) {

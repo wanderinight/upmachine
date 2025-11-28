@@ -613,24 +613,20 @@ void SettingsPage::onPlcConnectClicked()
 void SettingsPage::onPlcDisconnectClicked()
 {
     if (!m_mainPage) {
+        QMessageBox::warning(this, "断开失败", "主页面未初始化");
         return;
     }
 
-    m_mainPage->disconnectFromPlc();
-
-    // 恢复输入框和按钮状态
-    m_plcIpEdit->setEnabled(true);
-    m_plcPortSpinBox->setEnabled(true);
-    m_plcUnitIdSpinBox->setEnabled(true);
-    m_plcConnectBtn->setEnabled(true);
+    // 显示断开中状态
+    m_plcConnectionStatusLabel->setText("断开中...");
+    m_plcConnectionStatusLabel->setStyleSheet("font-size: 13px; font-weight: bold; padding: 6px 12px; color: #FF7A45;");
+    
+    // 禁用断开按钮
     m_plcDisconnectBtn->setEnabled(false);
+    m_plcConnectBtn->setEnabled(false);
 
-    // 更新状态标签
-    m_plcConnectionStatusLabel->setText("未连接");
-    m_plcConnectionStatusLabel->setStyleSheet(
-        "color: #999; font-size: 13px; font-weight: bold; padding: 6px 12px; "
-        "background-color: #F5F5F5; border-radius: 4px; border: 1px solid #E8E8E8;"
-    );
+    // 调用主页面的断开方法
+    m_mainPage->disconnectFromPlc();
 }
 
 void SettingsPage::onPlcConnectionStateChanged(bool connected)
