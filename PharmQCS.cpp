@@ -55,6 +55,11 @@ void PharmQCS::setUserInfo(const UserInfo& info)
     
     if (m_mainPage) {
         m_mainPage->setUserInfo(info);
+        
+        // 登录后自动连接PLC
+        QTimer::singleShot(1000, this, [this]() {
+            m_mainPage->connectToPlc("192.168.1.88", 502, 1);
+        });
     }
     
     updateStatusBar();
@@ -587,6 +592,11 @@ void PharmQCS::initContentPages()
 
     // 连接设置页面的运行模式变更信号
     connect(m_settingsPage, &SettingsPage::operationModeChanged, this, &PharmQCS::setOperationMode);
+    
+    // 设置MainPage的SettingsPage指针
+    if (m_mainPage) {
+        m_mainPage->setSettingsPage(m_settingsPage);
+    }
 
     // Stacked Index 5: Service (Module 3)
     QWidget* servicePage = new QWidget();

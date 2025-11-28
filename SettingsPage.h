@@ -10,6 +10,10 @@
 #include <QPushButton>
 #include <QGroupBox>
 #include <QScrollArea>
+#include <QSpinBox>
+
+// Forward declaration
+class MainPage;
 
 class SettingsPage : public QWidget
 {
@@ -21,6 +25,9 @@ public:
 signals:
     void operationModeChanged(const QString& mode);
 
+public slots:
+    void onPlcConnectionStateChanged(bool connected);
+
 private slots:
     void onRunModeChanged();
     void onAccountPermissionChanged();
@@ -31,6 +38,8 @@ private slots:
     void onEditAccount();
     void onDeleteAccount();
     void onAccountSelected(QListWidgetItem* item);
+    void onPlcConnectClicked();
+    void onPlcDisconnectClicked();
 
 private:
     void setupUI();
@@ -68,7 +77,13 @@ private:
     // 界面显示设置
     QComboBox* m_interfaceDisplayCombo;
 
-    // 其他设置
+    // 其他设置 - PLC连接
+    QLineEdit* m_plcIpEdit;
+    QSpinBox* m_plcPortSpinBox;
+    QSpinBox* m_plcUnitIdSpinBox;
+    QPushButton* m_plcConnectBtn;
+    QPushButton* m_plcDisconnectBtn;
+    QLabel* m_plcConnectionStatusLabel;
     QComboBox* m_otherSettingsCombo;
 
     // 折叠面板
@@ -76,4 +91,7 @@ private:
     CollapsibleBox* m_accountPermissionBox;
     CollapsibleBox* m_interfaceDisplayBox;
     CollapsibleBox* m_otherSettingsBox;
+
+    // 指向MainPage的指针
+    MainPage* m_mainPage;
 };
