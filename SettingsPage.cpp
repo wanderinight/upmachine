@@ -1,4 +1,5 @@
 #include "SettingsPage.h"
+#include "MainPage.h"
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -23,11 +24,18 @@ SettingsPage::SettingsPage(QWidget* parent)
     , m_editAccountBtn(nullptr)
     , m_deleteAccountBtn(nullptr)
     , m_interfaceDisplayCombo(nullptr)
+    , m_plcIpEdit(nullptr)
+    , m_plcPortSpinBox(nullptr)
+    , m_plcUnitIdSpinBox(nullptr)
+    , m_plcConnectBtn(nullptr)
+    , m_plcDisconnectBtn(nullptr)
+    , m_plcConnectionStatusLabel(nullptr)
     , m_otherSettingsCombo(nullptr)
     , m_runModeBox(nullptr)
     , m_accountPermissionBox(nullptr)
     , m_interfaceDisplayBox(nullptr)
     , m_otherSettingsBox(nullptr)
+    , m_mainPage(nullptr)
 {
     setupUI();
     initStyle();
@@ -195,29 +203,114 @@ void SettingsPage::createOtherSettingsPanel()
     QVBoxLayout* layout = new QVBoxLayout(panel);
     layout->setSpacing(15);
 
-    QGroupBox* group = new QGroupBox("其他设置", panel);
+    QGroupBox* group = new QGroupBox("PLC连接设置", panel);
     QVBoxLayout* groupLayout = new QVBoxLayout(group);
-    groupLayout->setSpacing(10);
+    groupLayout->setSpacing(12);
 
-    QHBoxLayout* comboLayout = new QHBoxLayout();
-    comboLayout->addWidget(new QLabel("其他选项:"));
-    m_otherSettingsCombo = new QComboBox();
-    comboLayout->addWidget(m_otherSettingsCombo);
-    comboLayout->addStretch();
-    groupLayout->addLayout(comboLayout);
+    // PLC IP地址
+    QHBoxLayout* ipLayout = new QHBoxLayout();
+    ipLayout->addWidget(new QLabel("PLC IP地址:"));
+    m_plcIpEdit = new QLineEdit();
+    m_plcIpEdit->setText("192.168.1.88");
+    m_plcIpEdit->setMaximumWidth(200);
+    ipLayout->addWidget(m_plcIpEdit);
+    ipLayout->addStretch();
+    groupLayout->addLayout(ipLayout);
 
-    // 添加提示标签
-    QLabel* hintLabel = new QLabel("此功能暂时空置，敬请期待后续版本更新。");
-    hintLabel->setStyleSheet("color: #999; font-style: italic; padding: 10px;");
-    groupLayout->addWidget(hintLabel);
+    // PLC端口
+    QHBoxLayout* portLayout = new QHBoxLayout();
+    portLayout->addWidget(new QLabel("PLC端口:"));
+    m_plcPortSpinBox = new QSpinBox();
+    m_plcPortSpinBox->setMinimum(1);
+    m_plcPortSpinBox->setMaximum(65535);
+    m_plcPortSpinBox->setValue(502);
+    m_plcPortSpinBox->setMaximumWidth(100);
+    portLayout->addWidget(m_plcPortSpinBox);
+    portLayout->addStretch();
+    groupLayout->addLayout(portLayout);
+
+    // PLC Unit ID
+    QHBoxLayout* unitIdLayout = new QHBoxLayout();
+    unitIdLayout->addWidget(new QLabel("PLC Unit ID:"));
+    m_plcUnitIdSpinBox = new QSpinBox();
+    m_plcUnitIdSpinBox->setMinimum(0);
+    m_plcUnitIdSpinBox->setMaximum(255);
+    m_plcUnitIdSpinBox->setValue(1);
+    m_plcUnitIdSpinBox->setMaximumWidth(100);
+    unitIdLayout->addWidget(m_plcUnitIdSpinBox);
+    unitIdLayout->addStretch();
+    groupLayout->addLayout(unitIdLayout);
+
+    // 连接按钮
+    QHBoxLayout* btnLayout = new QHBoxLayout();
+    m_plcConnectBtn = new QPushButton("连接PLC");
+    m_plcConnectBtn->setFixedSize(100, 35);
+    m_plcConnectBtn->setStyleSheet(
+        "QPushButton {"
+        "  background-color: #0050B3;"
+        "  color: white;"
+        "  font-weight: bold;"
+        "  border: none;"
+        "  border-radius: 4px;"
+        "}"
+        "QPushButton:hover {"
+        "  background-color: #0040A0;"
+        "}"
+        "QPushButton:pressed {"
+        "  background-color: #003087;"
+        "}"
+    );
+
+    m_plcDisconnectBtn = new QPushButton("断开连接");
+    m_plcDisconnectBtn->setFixedSize(100, 35);
+    m_plcDisconnectBtn->setStyleSheet(
+        "QPushButton {"
+        "  background-color: #8C8C8C;"
+        "  color: white;"
+        "  font-weight: bold;"
+        "  border: none;"
+        "  border-radius: 4px;"
+        "}"
+        "QPushButton:hover {"
+        "  background-color: #7A7A7A;"
+        "}"
+        "QPushButton:pressed {"
+        "  background-color: #686868;"
+        "}"
+        "QPushButton:disabled {"
+        "  background-color: #BFBFBF;"
+        "  color: #E0E0E0;"
+        "}"
+    );
+    m_plcDisconnectBtn->setEnabled(false);
+
+    btnLayout->addWidget(m_plcConnectBtn);
+    btnLayout->addWidget(m_plcDisconnectBtn);
+    btnLayout->addStretch();
+    groupLayout->addLayout(btnLayout);
+
+    // 连接状态标签
+    QHBoxLayout* statusLayout = new QHBoxLayout();
+    statusLayout->addWidget(new QLabel("连接状态:"));
+    m_plcConnectionStatusLabel = new QLabel("未连接");
+    m_plcConnectionStatusLabel->setStyleSheet(
+        "color: #999; font-size: 13px; font-weight: bold; padding: 6px 12px; "
+        "background-color: #F5F5F5; border-radius: 4px; border: 1px solid #E8E8E8;"
+    );
+    m_plcConnectionStatusLabel->setAlignment(Qt::AlignCenter);
+    m_plcConnectionStatusLabel->setMinimumWidth(100);
+    statusLayout->addWidget(m_plcConnectionStatusLabel);
+    statusLayout->addStretch();
+    groupLayout->addLayout(statusLayout);
 
     layout->addWidget(group);
 
     m_otherSettingsBox = new CollapsibleBox("其他设置", this);
     m_otherSettingsBox->setContentWidget(panel);
 
-    connect(m_otherSettingsCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
-            this, &SettingsPage::onOtherSettingsChanged);
+    // 连接信号槽
+    connect(m_plcConnectBtn, &QPushButton::clicked, this, &SettingsPage::onPlcConnectClicked);
+    connect(m_plcDisconnectBtn, &QPushButton::clicked, this, &SettingsPage::onPlcDisconnectClicked);
 }
 
 void SettingsPage::initStyle()
@@ -478,4 +571,94 @@ void SettingsPage::saveAccounts()
 {
     // 这里可以将账号保存到配置文件或数据库
     // 暂时只是占位实现
+}
+
+void SettingsPage::onPlcConnectClicked()
+{
+    if (!m_mainPage) {
+        QMessageBox::warning(this, "连接失败", "主页面未初始化，请稍后重试");
+        return;
+    }
+
+    QString ip = m_plcIpEdit->text();
+    quint16 port = static_cast<quint16>(m_plcPortSpinBox->value());
+    int unitId = m_plcUnitIdSpinBox->value();
+
+    if (ip.isEmpty()) {
+        QMessageBox::warning(this, "输入错误", "请输入PLC IP地址");
+        return;
+    }
+
+    // 验证IP地址格式
+    QStringList ipParts = ip.split(".");
+    if (ipParts.size() != 4) {
+        QMessageBox::warning(this, "输入错误", "IP地址格式不正确，请输入有效的IP地址（如：192.168.1.88）");
+        return;
+    }
+
+    // 禁用输入框和连接按钮
+    m_plcIpEdit->setEnabled(false);
+    m_plcPortSpinBox->setEnabled(false);
+    m_plcUnitIdSpinBox->setEnabled(false);
+    m_plcConnectBtn->setEnabled(false);
+
+    // 显示连接中状态
+    m_plcConnectionStatusLabel->setText("连接中...");
+    m_plcConnectionStatusLabel->setStyleSheet("font-size: 13px; font-weight: bold; padding: 6px 12px; color: #1890FF;");
+
+    // 调用主页面的连接方法
+    m_mainPage->connectToPlc(ip, port, unitId);
+}
+
+void SettingsPage::onPlcDisconnectClicked()
+{
+    if (!m_mainPage) {
+        QMessageBox::warning(this, "断开失败", "主页面未初始化");
+        return;
+    }
+
+    // 显示断开中状态
+    m_plcConnectionStatusLabel->setText("断开中...");
+    m_plcConnectionStatusLabel->setStyleSheet("font-size: 13px; font-weight: bold; padding: 6px 12px; color: #FF7A45;");
+    
+    // 禁用断开按钮
+    m_plcDisconnectBtn->setEnabled(false);
+    m_plcConnectBtn->setEnabled(false);
+
+    // 调用主页面的断开方法
+    m_mainPage->disconnectFromPlc();
+}
+
+void SettingsPage::onPlcConnectionStateChanged(bool connected)
+{
+    if (connected) {
+        // 连接成功
+        m_plcConnectionStatusLabel->setText("已连接");
+        m_plcConnectionStatusLabel->setStyleSheet("font-size: 13px; font-weight: bold; padding: 6px 12px; color: #52C41A;");
+        
+        // 更新按钮状态
+        m_plcConnectBtn->setEnabled(false);
+        m_plcDisconnectBtn->setEnabled(true);
+        
+        // 禁用输入框
+        m_plcIpEdit->setEnabled(false);
+        m_plcPortSpinBox->setEnabled(false);
+        m_plcUnitIdSpinBox->setEnabled(false);
+    } else {
+        // 连接断开
+        m_plcConnectionStatusLabel->setText("未连接");
+        m_plcConnectionStatusLabel->setStyleSheet(
+            "color: #999; font-size: 13px; font-weight: bold; padding: 6px 12px; "
+            "background-color: #F5F5F5; border-radius: 4px; border: 1px solid #E8E8E8;"
+        );
+        
+        // 更新按钮状态
+        m_plcConnectBtn->setEnabled(true);
+        m_plcDisconnectBtn->setEnabled(false);
+        
+        // 启用输入框
+        m_plcIpEdit->setEnabled(true);
+        m_plcPortSpinBox->setEnabled(true);
+        m_plcUnitIdSpinBox->setEnabled(true);
+    }
 }

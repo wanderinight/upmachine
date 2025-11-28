@@ -25,6 +25,7 @@
 
 // Forward declaration
 class PharmQCS;
+class SettingsPage;
 
 class MainPage : public QWidget
 {
@@ -39,6 +40,17 @@ public:
     
     // Get Modbus connection status
     bool isModbusConnected() const;
+    
+    // PLC连接方法（供SettingsPage调用）
+    void connectToPlc(const QString& ip, quint16 port, int unitId);
+    void disconnectFromPlc();
+    
+    // 设置SettingsPage指针
+    void setSettingsPage(SettingsPage* settingsPage);
+
+signals:
+    // PLC连接状态变化信号（发送给SettingsPage）
+    void plcConnectionStateChanged(bool connected);
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -74,6 +86,7 @@ private:
     
     // 连接状态跟踪
     bool m_lastConnectionState;  // 上一次的连接状态，用于避免重复提示
+    bool m_isAutoConnecting;  // 是否正在自动连接（登录后自动连接时为true）
     
     // 配方加载询问标志
     bool m_hasAskedToLoadRecipe;  // 是否已经询问过用户是否加载上次的配方
@@ -110,4 +123,7 @@ private:
     static constexpr const char* PLC_IP = "192.168.1.88";
     static constexpr quint16 PLC_PORT = 502;
     static constexpr int PLC_UNIT_ID = 1;
+    
+    // 指向SettingsPage的指针
+    SettingsPage* m_settingsPage;
 };

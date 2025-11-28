@@ -689,65 +689,63 @@ float ModbusTcpClient::registersToReal(const QVector<quint16>& registers)
         return 0.0f;
     }
     
-    // Modbus中REAL类型通常使用大端序（ABCD格式）：
-    // 寄存器[0] = 高16位，寄存器[1] = 低16位
-    // 但每个寄存器内部可能是小端序或大端序
+    // 根据日志分析，PLC使用的是CDAB格式（小端序）
+    // 寄存器[0]的低字节是浮点数的第一个字节
     
-    // 方法1：尝试标准Modbus大端序（ABCD）- 寄存器[0]是高16位，寄存器[1]是低16位
     union {
         float f;
         quint32 i;
         quint8 bytes[4];
-    } converter1;
+    } converter;
     
-    // 大端序：高字节在前
-    converter1.bytes[0] = (registers[0] >> 8) & 0xFF;  // 寄存器[0]的高字节
-    converter1.bytes[1] = registers[0] & 0xFF;           // 寄存器[0]的低字节
-    converter1.bytes[2] = (registers[1] >> 8) & 0xFF;  // 寄存器[1]的高字节
-    converter1.bytes[3] = registers[1] & 0xFF;           // 寄存器[1]的低字节
+    // 方法1：尝试CDAB格式（小端序）- 这是PLC实际使用的格式
+    converter.bytes[0] = registers[0] & 0xFF;           // 寄存器[0]的低字节
+    converter.bytes[1] = (registers[0] >> 8) & 0xFF;  // 寄存器[0]的高字节
+    converter.bytes[2] = registers[1] & 0xFF;           // 寄存器[1]的低字节
+    converter.bytes[3] = (registers[1] >> 8) & 0xFF;  // 寄存器[1]的高字节
     
-    float result1 = converter1.f;
-    qDebug() << "REAL转换尝试1(ABCD) - 寄存器[" << registers[0] << "," << registers[1] 
-             << "] 字节[" << QString::number(converter1.bytes[0], 16) 
-             << QString::number(converter1.bytes[1], 16)
-             << QString::number(converter1.bytes[2], 16)
-             << QString::number(converter1.bytes[3], 16)
+    float result1 = converter.f;
+    qDebug() << "REAL转换尝试1(CDAB) - 寄存器[" << registers[0] << "," << registers[1] 
+             << "] 字节[" << QString::number(converter.bytes[0], 16) 
+             << QString::number(converter.bytes[1], 16)
+             << QString::number(converter.bytes[2], 16)
+             << QString::number(converter.bytes[3], 16)
              << "] -> " << result1;
     
-    // 如果结果合理（不是0、NaN或极小值），返回它
-    if (result1 != 0.0f && result1 == result1 && (result1 > 1e-6 || result1 < -1e-6)) {
+    // 如果结果合理（不是NaN且在合理范围内），返回它
+    if (result1 == result1 && (result1 < 1e10 && result1 > -1e10)) {  // 检查不是NaN且不是极大值
         return result1;
     }
     
-    // 方法2：尝试小端序（CDAB）- 寄存器[0]是低16位，寄存器[1]是高16位
-    converter1.bytes[0] = registers[0] & 0xFF;           // 寄存器[0]的低字节
-    converter1.bytes[1] = (registers[0] >> 8) & 0xFF;  // 寄存器[0]的高字节
-    converter1.bytes[2] = registers[1] & 0xFF;           // 寄存器[1]的低字节
-    converter1.bytes[3] = (registers[1] >> 8) & 0xFF;  // 寄存器[1]的高字节
+    // 方法2：尝试ABCD格式（大端序）
+    converter.bytes[0] = (registers[0] >> 8) & 0xFF;  // 寄存器[0]的高字节
+    converter.bytes[1] = registers[0] & 0xFF;           // 寄存器[0]的低字节
+    converter.bytes[2] = (registers[1] >> 8) & 0xFF;  // 寄存器[1]的高字节
+    converter.bytes[3] = registers[1] & 0xFF;           // 寄存器[1]的低字节
     
-    float result2 = converter1.f;
-    qDebug() << "REAL转换尝试2(CDAB) - 寄存器[" << registers[0] << "," << registers[1] 
+    float result2 = converter.f;
+    qDebug() << "REAL转换尝试2(ABCD) - 寄存器[" << registers[0] << "," << registers[1] 
              << "] -> " << result2;
     
-    if (result2 != 0.0f && result2 == result2 && (result2 > 1e-6 || result2 < -1e-6)) {
+    if (result2 == result2 && (result2 < 1e10 && result2 > -1e10)) {
         return result2;
     }
     
-    // 方法3：尝试BADC格式（寄存器内部字节交换）
-    converter1.bytes[0] = registers[0] & 0xFF;
-    converter1.bytes[1] = (registers[0] >> 8) & 0xFF;
-    converter1.bytes[2] = registers[1] & 0xFF;
-    converter1.bytes[3] = (registers[1] >> 8) & 0xFF;
+    // 方法3：尝试BADC格式（寄存器交换）
+    converter.bytes[0] = registers[1] & 0xFF;           // 寄存器[1]的低字节
+    converter.bytes[1] = (registers[1] >> 8) & 0xFF;  // 寄存器[1]的高字节
+    converter.bytes[2] = registers[0] & 0xFF;           // 寄存器[0]的低字节
+    converter.bytes[3] = (registers[0] >> 8) & 0xFF;  // 寄存器[0]的高字节
     
-    float result3 = converter1.f;
+    float result3 = converter.f;
     qDebug() << "REAL转换尝试3(BADC) - 寄存器[" << registers[0] << "," << registers[1] 
              << "] -> " << result3;
     
-    if (result3 != 0.0f && result3 == result3 && (result3 > 1e-6 || result3 < -1e-6)) {
+    if (result3 == result3 && (result3 < 1e10 && result3 > -1e10)) {
         return result3;
     }
     
-    // 如果都不合理，返回第一个结果（即使可能是0）
+    // 如果都不合理，返回第一个结果
     qDebug() << "REAL转换 - 所有尝试都不合理，返回第一个结果:" << result1;
     return result1;
 }

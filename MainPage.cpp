@@ -1,4 +1,5 @@
 #include "MainPage.h"
+#include "SettingsPage.h"
 #include "PharmQCS.h"
 #include <QDebug>
 #include <QMessageBox>
@@ -18,7 +19,9 @@ MainPage::MainPage(QWidget *parent)
     , m_modbusClient(nullptr)
     , m_currentReadIndex(0)
     , m_lastConnectionState(false)
+    , m_isAutoConnecting(false)
     , m_hasAskedToLoadRecipe(false)
+    , m_settingsPage(nullptr)
 {
     // 创建Modbus客户端
     m_modbusClient = new ModbusTcpClient(this);
@@ -201,72 +204,18 @@ void MainPage::setupUI()
     mainLayout->addWidget(stateGroup);
 
     // --- Modbus连接控制区域 ---
-    QGroupBox* modbusGroup = new QGroupBox("PLC连接", this);
-    QHBoxLayout* modbusLayout = new QHBoxLayout(modbusGroup);
-    modbusLayout->setContentsMargins(15, 20, 15, 15);
-    modbusLayout->setSpacing(15);
-    
+    // PLC连接已移至设置页面，这里只创建UI组件用于内部状态管理
     m_connectBtn = new QPushButton("连接PLC", this);
     m_connectBtn->setFixedSize(120, 40);
-    m_connectBtn->setStyleSheet(
-        "QPushButton {"
-        "  background-color: #0050B3;"
-        "  color: white;"
-        "  font-size: 13px;"
-        "  font-weight: bold;"
-        "  border: none;"
-        "  border-radius: 4px;"
-        "}"
-        "QPushButton:hover {"
-        "  background-color: #0040A0;"
-        "}"
-        "QPushButton:pressed {"
-        "  background-color: #003087;"
-        "}"
-    );
+    m_connectBtn->setVisible(false);  // 隐藏按钮
     
     m_disconnectBtn = new QPushButton("断开连接", this);
     m_disconnectBtn->setFixedSize(120, 40);
-    m_disconnectBtn->setStyleSheet(
-        "QPushButton {"
-        "  background-color: #8C8C8C;"
-        "  color: white;"
-        "  font-size: 13px;"
-        "  font-weight: bold;"
-        "  border: none;"
-        "  border-radius: 4px;"
-        "}"
-        "QPushButton:hover {"
-        "  background-color: #7A7A7A;"
-        "}"
-        "QPushButton:pressed {"
-        "  background-color: #686868;"
-        "}"
-        "QPushButton:disabled {"
-        "  background-color: #BFBFBF;"
-        "  color: #E0E0E0;"
-        "}"
-    );
+    m_disconnectBtn->setVisible(false);  // 隐藏按钮
     m_disconnectBtn->setEnabled(false);
     
-    QLabel* statusLabel = new QLabel("连接状态:", this);
-    statusLabel->setStyleSheet("color: #333; font-weight: 600; font-size: 13px;");
     m_connectionStatusLabel = new QLabel("未连接", this);
-    m_connectionStatusLabel->setStyleSheet(
-        "color: #999; font-size: 13px; font-weight: bold; padding: 6px 12px; "
-        "background-color: #F5F5F5; border-radius: 4px; border: 1px solid #E8E8E8;"
-    );
-    m_connectionStatusLabel->setAlignment(Qt::AlignCenter);
-    m_connectionStatusLabel->setMinimumWidth(80);
-    
-    modbusLayout->addWidget(m_connectBtn);
-    modbusLayout->addWidget(m_disconnectBtn);
-    modbusLayout->addSpacing(10);
-    modbusLayout->addWidget(statusLabel);
-    modbusLayout->addWidget(m_connectionStatusLabel);
-    modbusLayout->addStretch();
-    
-    mainLayout->addWidget(modbusGroup);
+    m_connectionStatusLabel->setVisible(false);  // 隐藏标签
     
     // --- Control Buttons ---
     QHBoxLayout* btnLayout = new QHBoxLayout();
@@ -641,9 +590,19 @@ void MainPage::onModbusConnectionStateChanged(bool connected)
         // 从未连接变为已连接
         m_lastConnectionState = true;
         updateConnectionStatus(true);
-        QMessageBox::information(this, "连接成功", 
-            QString("已成功连接到PLC\nIP地址: %1\n端口: %2\n设备地址: %3")
-                .arg(PLC_IP).arg(PLC_PORT).arg(PLC_UNIT_ID));
+        
+        // 发送信号给SettingsPage
+        emit plcConnectionStateChanged(true);
+        
+        // 只在手动连接时显示成功提示，自动连接时不显示
+        if (!m_isAutoConnecting) {
+            QMessageBox::information(this, "连接成功", 
+                QString("已成功连接到PLC\nIP地址: %1\n端口: %2\n设备地址: %3")
+                    .arg(PLC_IP).arg(PLC_PORT).arg(PLC_UNIT_ID));
+        }
+        
+        // 重置自动连接标志
+        m_isAutoConnecting = false;
         
         // 连接成功后立即读取一次数据，然后启动定时器
         m_readQueue.clear();  // 清空队列
@@ -655,6 +614,13 @@ void MainPage::onModbusConnectionStateChanged(bool connected)
         m_lastConnectionState = false;
         m_dataReadTimer->stop();
         updateConnectionStatus(false);
+        
+        // 发送信号给SettingsPage
+        emit plcConnectionStateChanged(false);
+        
+        // 重置自动连接标志
+        m_isAutoConnecting = false;
+        
         // 不显示断开提示，因为可能是用户主动断开
     } else {
         // 状态没有真正改变，或处于中间状态，只更新UI
@@ -662,8 +628,10 @@ void MainPage::onModbusConnectionStateChanged(bool connected)
         // 更新状态标志（但不显示提示）
         if (stateStr == "已连接") {
             m_lastConnectionState = true;
+            emit plcConnectionStateChanged(true);
         } else if (stateStr == "未连接") {
             m_lastConnectionState = false;
+            emit plcConnectionStateChanged(false);
         }
     }
 }
@@ -712,13 +680,13 @@ void MainPage::onReadPlcData()
         return;
     }
     
-    // 初始化读取队列
+    // 初始化读取队列 - 读取最终数据（按地址顺序）
     if (m_readQueue.isEmpty()) {
         m_readQueue.clear();
-        m_readQueue.append({ModbusAddress::DZone::CurrentWeight, "重量"});
-        m_readQueue.append({ModbusAddress::DZone::CurrentHardnessReal, "硬度"});
-        m_readQueue.append({ModbusAddress::DZone::Station0Thickness, "厚度"});
-        m_readQueue.append({ModbusAddress::DZone::Station0Diameter, "直径"});
+        m_readQueue.append({ModbusAddress::DZone::FinalDataWeight, "重量"});      // D1102
+        m_readQueue.append({ModbusAddress::DZone::FinalDataThickness, "厚度"});    // D1104
+        m_readQueue.append({ModbusAddress::DZone::FinalDataDiameter, "直径"});     // D1106
+        m_readQueue.append({ModbusAddress::DZone::FinalDataHardness, "硬度"});     // D1108
         m_currentReadIndex = 0;
     }
     
@@ -757,26 +725,26 @@ void MainPage::onHoldingRegisterRealReadCompleted(quint16 address, float value)
     
     qDebug() << "收到数据读取完成信号 - 地址:" << address << "值:" << value;
     
-    // 根据地址更新对应的UI显示
-    if (address == CurrentWeight) {
+    // 根据地址更新对应的UI显示 - 使用最终数据
+    if (address == FinalDataWeight) {
         // 重量 (mg)
         QString weightText = QString::number(value, 'f', 2);
         m_weightLabel->setText(weightText);
         qDebug() << "更新重量显示:" << weightText;
     }
-    else if (address == Station0Thickness) {
+    else if (address == FinalDataThickness) {
         // 厚度 (mm)
         QString thicknessText = QString::number(value, 'f', 2);
         m_thicknessLabel->setText(thicknessText);
         qDebug() << "更新厚度显示:" << thicknessText;
     }
-    else if (address == Station0Diameter) {
+    else if (address == FinalDataDiameter) {
         // 直径 (mm)
         QString diameterText = QString::number(value, 'f', 2);
         m_diameterLabel->setText(diameterText);
         qDebug() << "更新直径显示:" << diameterText;
     }
-    else if (address == CurrentHardnessReal) {
+    else if (address == FinalDataHardness) {
         // 硬度 (N)
         QString hardnessText = QString::number(value, 'f', 2);
         m_hardnessLabel->setText(hardnessText);
@@ -794,5 +762,58 @@ void MainPage::onHoldingRegisterRealReadCompleted(quint16 address, float value)
         // 所有数据读取完成，清空队列，等待下次定时器触发
         m_readQueue.clear();
         m_currentReadIndex = 0;
+    }
+}
+
+void MainPage::connectToPlc(const QString& ip, quint16 port, int unitId)
+{
+    if (!m_modbusClient) {
+        QMessageBox::warning(this, "连接失败", "Modbus客户端未初始化");
+        // 通知SettingsPage连接失败
+        if (m_settingsPage) {
+            emit plcConnectionStateChanged(false);
+        }
+        return;
+    }
+    
+    // 检查是否是自动连接（来自登录后的自动连接）
+    // 如果IP是默认值且当前未连接，则认为是自动连接
+    m_isAutoConnecting = (ip == "192.168.1.88" && port == 502 && unitId == 1 && !m_modbusClient->isConnected());
+    
+    // 发起连接
+    bool success = m_modbusClient->connectToPlc(ip, port, unitId);
+    
+    if (!success) {
+        // 连接请求失败
+        bool wasAutoConnecting = m_isAutoConnecting;  // 保存标志值
+        m_isAutoConnecting = false;  // 重置标志
+        
+        // 显示错误提示（无论是自动连接还是手动连接）
+        QMessageBox::critical(this, "连接失败", 
+            QString("无法连接到PLC\n\nIP地址: %1\n端口: %2\n设备地址: %3\n\n请检查：\n1. PLC是否已启动\n2. IP地址是否正确\n3. 网络连接是否正常")
+                .arg(ip).arg(port).arg(unitId));
+        
+        // 通知SettingsPage连接失败
+        if (m_settingsPage) {
+            emit plcConnectionStateChanged(false);
+        }
+    }
+}
+
+void MainPage::disconnectFromPlc()
+{
+    if (m_modbusClient) {
+        m_modbusClient->disconnectFromPlc();
+    }
+}
+
+void MainPage::setSettingsPage(SettingsPage* settingsPage)
+{
+    m_settingsPage = settingsPage;
+    
+    // 连接PLC连接状态变化信号
+    if (m_settingsPage) {
+        connect(this, &MainPage::plcConnectionStateChanged,
+                m_settingsPage, &SettingsPage::onPlcConnectionStateChanged);
     }
 }
