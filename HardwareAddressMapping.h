@@ -45,6 +45,10 @@ namespace ModbusAddress
         constexpr uint16_t AutoRunStart = 111;            // 启动
         constexpr uint16_t AutoRunStop = 112;             // 停止
 
+
+        constexpr uint16_t UpperComputerPulseSignal = 201; // 上位机脉冲信号
+        constexpr uint16_t LowerComputerPulseSignal = 202; // 下位机脉冲信号
+
         // ================== 状态检测（BOOL 读） ==================
         constexpr uint16_t ThicknessRecipZeroed = 50;     // 测厚往复归零 auto
         constexpr uint16_t DiameterHardnessZeroed = 51;   // 直径硬度归零 auto

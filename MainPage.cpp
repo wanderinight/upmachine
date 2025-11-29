@@ -31,6 +31,9 @@ MainPage::MainPage(QWidget *parent)
             this, &MainPage::onModbusConnectionStateChanged);
     connect(m_modbusClient, &ModbusTcpClient::errorOccurred,
             this, &MainPage::onModbusError);
+    // 线圈读取完成信号（用于轮询M202）
+    connect(m_modbusClient, &ModbusTcpClient::coilReadCompleted,
+            this, &MainPage::onCoilReadCompleted);
     
     // 连接数据读取完成信号
     connect(m_modbusClient, &ModbusTcpClient::holdingRegisterRealReadCompleted,
@@ -42,28 +45,63 @@ MainPage::MainPage(QWidget *parent)
     // Timer for PLC data reading (每500ms读取一次)
     m_dataReadTimer = new QTimer(this);
     connect(m_dataReadTimer, &QTimer::timeout, this, &MainPage::onReadPlcData);
+
+    // 脉冲信号轮询定时器（100ms）
+    m_pulsePollTimer = new QTimer(this);
+    m_pulsePollTimer->setInterval(100);
+    connect(m_pulsePollTimer, &QTimer::timeout, this, &MainPage::onPulsePollTimeout);
+    
+    // 启动确认(M111)轮询定时器（100ms）
+    m_startConfirmPollTimer = new QTimer(this);
+    m_startConfirmPollTimer->setInterval(100);
+    connect(m_startConfirmPollTimer, &QTimer::timeout, this, [this]() {
+        if (!m_modbusClient || !m_modbusClient->isConnected()) {
+            m_startConfirmPollTimer->stop();
+            if (m_loadingDialog) m_loadingDialog->reject();
+            return;
+        }
+        // 轮询读取 M111
+        if (!m_modbusClient->readCoil(ModbusAddress::MZone::AutoRunStart)) {
+            qDebug() << "[START-POLL] Read M" << ModbusAddress::MZone::AutoRunStart << "request failed";
+        }
+    });
+    
+    // 停止确认(M112)轮询定时器（100ms）
+    m_stopConfirmPollTimer = new QTimer(this);
+    m_stopConfirmPollTimer->setInterval(100);
+    connect(m_stopConfirmPollTimer, &QTimer::timeout, this, [this]() {
+        if (!m_modbusClient || !m_modbusClient->isConnected()) {
+            m_stopConfirmPollTimer->stop();
+            if (m_stopLoadingDialog) m_stopLoadingDialog->reject();
+            return;
+        }
+        if (!m_modbusClient->readCoil(ModbusAddress::MZone::AutoRunStop)) {
+            qDebug() << "[STOP-POLL] Read M" << ModbusAddress::MZone::AutoRunStop << "request failed";
+        }
+    });
     
     // 初始化连接状态
     updateConnectionStatus(false);
+
+    // 初始化数据库
+    m_dbManager = new DatabaseManager(this);
+    m_dbManager->initDatabase();
+    m_currentBatch = QDateTime::currentDateTime().toString("yyyyMMddHHmmss"); // 默认批次号，可替换
+    m_waitingForRisingEdge = false;
+    m_lastPulseValue = false;
 }
 
-MainPage::~MainPage()
-{
-}
+MainPage::~MainPage() {}
 
 void MainPage::setUserInfo(const UserInfo& userInfo)
 {
     Q_UNUSED(userInfo);
-    // 用户登录后，延迟询问是否加载上次打开的配方（断电重启后也能恢复）
-    // 延迟确保UI完全初始化后再显示对话框
     QTimer::singleShot(500, this, &MainPage::askToLoadLastRecipe);
 }
 
 bool MainPage::isModbusConnected() const
 {
-    if (m_modbusClient) {
-        return m_modbusClient->isConnected();
-    }
+    if (m_modbusClient) return m_modbusClient->isConnected();
     return false;
 }
 
@@ -411,7 +449,6 @@ bool MainPage::loadRecipeFromFile(const QString& filePath)
 void MainPage::showEvent(QShowEvent* event)
 {
     QWidget::showEvent(event);
-    // 注意：配方加载询问现在在setUserInfo中处理，确保在用户登录后触发
 }
 
 void MainPage::saveLastRecipePath(const QString& filePath)
@@ -534,14 +571,84 @@ void MainPage::initStyle()
 
 void MainPage::onStartClicked()
 {
-    qDebug() << "Start button clicked";
-    // TODO: Implement start logic
+    qDebug() << "====================[START BUTTON CLICKED]====================";
+    qDebug() << "[START] Timestamp:" << QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss.zzz");
+    if (!m_modbusClient || !m_modbusClient->isConnected()) {
+        qDebug() << "[START][ERROR] PLC not connected. Abort start.";
+        QMessageBox::warning(this, "未连接", "PLC未连接，无法启动");
+        return;
+    }
+    qDebug() << "[START] PLC connection state string:" << m_modbusClient->getConnectionStateString();
+    qDebug() << "[START] Current batch:" << m_currentBatch;
+    qDebug() << "[START] Current final data (Weight/Thickness/Diameter/Hardness):" 
+             << m_weightLabel->text() << m_thicknessLabel->text() 
+             << m_diameterLabel->text() << m_hardnessLabel->text();
+    qDebug() << "[START] Writing AutoRunStart (M" << ModbusAddress::MZone::AutoRunStart << ") value=ON";
+    if (!m_modbusClient->writeCoil(ModbusAddress::MZone::AutoRunStart, ModbusAddress::CoilOn)) {
+        qDebug() << "[START][ERROR] Write coil M" << ModbusAddress::MZone::AutoRunStart << " failed";
+        QMessageBox::warning(this, "写入失败", "启动信号写入失败");
+        return;
+    }
+    qDebug() << "[START] Write success.";
+    // 重新开始等待脉冲上升沿
+    m_waitingForRisingEdge = true;
+    m_lastPulseValue = false; // 强制认为之前为0
+    qDebug() << "[START] WaitingForRisingEdge set true, lastPulseValue reset to false.";
+    if (!m_pulsePollTimer->isActive()) {
+        m_pulsePollTimer->start();
+        qDebug() << "[START] Pulse polling timer started. Interval(ms):" << m_pulsePollTimer->interval();
+    } else {
+        qDebug() << "[START] Pulse polling timer already active. Interval(ms):" << m_pulsePollTimer->interval();
+    }
+    // 显示不可手动关闭的加载中提示
+    if (!m_loadingDialog) {
+        m_loadingDialog = new QDialog(this, Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowTitleHint);
+        m_loadingDialog->setWindowTitle("加载中...");
+        m_loadingDialog->setModal(true);
+        m_loadingDialog->setWindowFlag(Qt::WindowCloseButtonHint, false);
+        QVBoxLayout* v = new QVBoxLayout(m_loadingDialog);
+        QLabel* lbl = new QLabel("系统正在启动，请稍候...", m_loadingDialog);
+        lbl->setAlignment(Qt::AlignCenter);
+        v->addWidget(lbl);
+        m_loadingDialog->resize(300, 120);
+    }
+    m_loadingDialog->show();
+    // 开始轮询M111
+    m_startConfirmPollTimer->start();
+    qDebug() << "==============================================================";
 }
 
 void MainPage::onStopClicked()
 {
     qDebug() << "Stop button clicked";
-    // TODO: Implement stop logic
+    // 停止对 M202 轮询
+    if (m_pulsePollTimer && m_pulsePollTimer->isActive()) {
+        m_pulsePollTimer->stop();
+        qDebug() << "[STOP] Pulse polling timer stopped.";
+    }
+    if (!m_modbusClient || !m_modbusClient->isConnected()) {
+        qWarning() << "[STOP] PLC not connected";
+        return;
+    }
+    // 写 M112 = 1
+    bool ok = m_modbusClient->writeCoil(ModbusAddress::MZone::AutoRunStop, ModbusAddress::CoilOn);
+    qDebug() << "[STOP] Write M" << ModbusAddress::MZone::AutoRunStop << "= ON result:" << ok;
+    if (!ok) return;
+    // 显示不可关闭的停止加载对话框
+    if (!m_stopLoadingDialog) {
+        m_stopLoadingDialog = new QDialog(this, Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowTitleHint);
+        m_stopLoadingDialog->setWindowTitle("停止中...");
+        m_stopLoadingDialog->setModal(true);
+        m_stopLoadingDialog->setWindowFlag(Qt::WindowCloseButtonHint, false);
+        QVBoxLayout* v = new QVBoxLayout(m_stopLoadingDialog);
+        QLabel* lbl = new QLabel("系统正在停止，请稍候...", m_stopLoadingDialog);
+        lbl->setAlignment(Qt::AlignCenter);
+        v->addWidget(lbl);
+        m_stopLoadingDialog->resize(300, 120);
+    }
+    m_stopLoadingDialog->show();
+    // 开始轮询 M112
+    m_stopConfirmPollTimer->start();
 }
 
 void MainPage::onConnectClicked()
@@ -815,5 +922,97 @@ void MainPage::setSettingsPage(SettingsPage* settingsPage)
     if (m_settingsPage) {
         connect(this, &MainPage::plcConnectionStateChanged,
                 m_settingsPage, &SettingsPage::onPlcConnectionStateChanged);
+    }
+}
+
+void MainPage::onCoilReadCompleted(quint16 address, bool value)
+{
+    if (address == ModbusAddress::MZone::LowerComputerPulseSignal) {
+        qDebug() << "[PULSE] Read M" << address << "value=" << value
+                 << " lastPulse=" << m_lastPulseValue
+                 << " waitingForRising=" << m_waitingForRisingEdge;
+        // 上升沿检测
+        if (m_waitingForRisingEdge && !m_lastPulseValue && value) {
+            qDebug() << "[PULSE] Rising edge detected (0->1). Capturing data to DB.";
+            double weight = m_weightLabel->text().toDouble();
+            double thickness = m_thicknessLabel->text().toDouble();
+            double diameter = m_diameterLabel->text().toDouble();
+            double hardness = m_hardnessLabel->text().toDouble();
+            qDebug() << "[PULSE] Data snapshot (batch, w, t, d, h):" << m_currentBatch << weight << thickness << diameter << hardness;
+            bool inserted = (m_dbManager && m_dbManager->insertTabletInspectionRecord(m_currentBatch, weight, thickness, diameter, hardness));
+            if (inserted) {
+                qDebug() << "[PULSE] Insert tablet_inspection_records SUCCESS.";
+                // 存储完毕后，将M201置1，150ms后置0
+                if (m_modbusClient && m_modbusClient->isConnected()) {
+                    bool ok1 = m_modbusClient->writeCoil(ModbusAddress::MZone::UpperComputerPulseSignal, ModbusAddress::CoilOn);
+                    qDebug() << "[PULSE] Set M" << ModbusAddress::MZone::UpperComputerPulseSignal << "= ON result:" << ok1;
+                    QTimer::singleShot(150, this, [this]() {
+                        if (m_modbusClient && m_modbusClient->isConnected()) {
+                            bool ok0 = m_modbusClient->writeCoil(ModbusAddress::MZone::UpperComputerPulseSignal, ModbusAddress::CoilOff);
+                            qDebug() << "[PULSE] Set M" << ModbusAddress::MZone::UpperComputerPulseSignal << "= OFF result:" << ok0;
+                        }
+                    });
+                }
+            } else {
+                qWarning() << "[PULSE] Insert tablet_inspection_records FAILED.";
+            }
+            m_waitingForRisingEdge = false; // 等待下降沿
+            qDebug() << "[PULSE] waitingForRisingEdge -> false (await falling edge).";
+        }
+        // 下降沿检测
+        if (m_lastPulseValue && !value) {
+            m_waitingForRisingEdge = true;
+            qDebug() << "[PULSE] Falling edge detected (1->0). Ready for next capture.";
+        }
+        m_lastPulseValue = value;
+    } else if (address == ModbusAddress::MZone::AutoRunStart) {
+        // 监控M111变化：当M111从1变为0，停止轮询并关闭加载提示，然后开始M202轮询
+        static bool lastM111 = false;
+        bool current = value;
+        qDebug() << "[START-POLL] M111 value=" << current << " last=" << lastM111;
+        if (lastM111 && !current) {
+            // 停止M111轮询，关闭加载提示
+            if (m_startConfirmPollTimer && m_startConfirmPollTimer->isActive()) {
+                m_startConfirmPollTimer->stop();
+                qDebug() << "[START-POLL] M111 returned to 0, stop polling and close loading.";
+            }
+            if (m_loadingDialog) {
+                m_loadingDialog->accept();
+                m_loadingDialog->deleteLater();
+                m_loadingDialog = nullptr;
+            }
+            // 然后才开始轮询M202
+            if (!m_pulsePollTimer->isActive()) {
+                m_pulsePollTimer->start();
+                qDebug() << "[PULSE] Start polling M" << ModbusAddress::MZone::LowerComputerPulseSignal;
+            }
+        }
+        lastM111 = current;
+    } else if (address == ModbusAddress::MZone::AutoRunStop) {
+        static bool lastM112 = false; bool current = value;
+        qDebug() << "[STOP-POLL] M112 value=" << current << " last=" << lastM112;
+        if (lastM112 && !current) { // 从1变0
+            if (m_stopConfirmPollTimer && m_stopConfirmPollTimer->isActive()) {
+                m_stopConfirmPollTimer->stop();
+                qDebug() << "[STOP-POLL] M112 returned to 0, stop polling and close loading.";
+            }
+            if (m_stopLoadingDialog) {
+                m_stopLoadingDialog->accept();
+                m_stopLoadingDialog->deleteLater();
+                m_stopLoadingDialog = nullptr;
+            }
+        }
+        lastM112 = current;
+    }
+}
+
+void MainPage::onPulsePollTimeout()
+{
+    if (!m_modbusClient || !m_modbusClient->isConnected()) {
+        if (m_pulsePollTimer->isActive()) m_pulsePollTimer->stop();
+        return;
+    }
+    if (!m_modbusClient->readCoil(ModbusAddress::MZone::LowerComputerPulseSignal)) {
+        qDebug() << "读取 M" << ModbusAddress::MZone::LowerComputerPulseSignal << "请求发送失败";
     }
 }

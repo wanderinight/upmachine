@@ -67,6 +67,9 @@ public:
     QList<QVariantMap> getChangeLog(const QString &startDate = "", const QString &endDate = "",
                                     const QString &userName = "", const QString &changeType = "");
     
+    // Tablet inspection record insertion
+    bool insertTabletInspectionRecord(const QString &batch, double weight, double thickness, double diameter, double hardness);
+
     // Database maintenance
     bool backupDatabase(const QString &backupPath);
     QString getDatabasePath() const;
@@ -74,7 +77,9 @@ public:
 private:
     QSqlDatabase m_database;
     QString m_dbPath;
+    QString m_connectionName = "PharmQCS_Main"; // 统一连接名避免多实例覆盖
     
+    bool ensureDatabase(); // 确保数据库连接有效并已打开
     // Load SQL from resource file
     bool loadSchemaFromResource();
     
