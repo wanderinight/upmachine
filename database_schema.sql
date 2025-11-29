@@ -104,6 +104,20 @@ CREATE TABLE IF NOT EXISTS change_record (
 );
 
 -- =============================================
+-- 药片检测记录表（新增）
+-- 存储药片的各项检测指标
+-- =============================================
+CREATE TABLE IF NOT EXISTS tablet_inspection_records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    batch TEXT NOT NULL,          -- 批次
+    weight REAL,                  -- 重量
+    thickness REAL,               -- 厚度
+    diameter REAL,                -- 直径
+    hardness REAL,                -- 硬度
+    record_time TEXT DEFAULT (datetime('now','localtime')) -- 记录时间
+);
+
+-- =============================================
 -- 索引创建（提升查询性能）
 -- =============================================
 CREATE INDEX IF NOT EXISTS idx_roles_code ON roles(role_code);
@@ -120,6 +134,8 @@ CREATE INDEX IF NOT EXISTS idx_role_permissions_perm ON role_permissions(permiss
 CREATE INDEX IF NOT EXISTS idx_change_record_user ON change_record(user_id);
 CREATE INDEX IF NOT EXISTS idx_change_record_time ON change_record(change_time);
 CREATE INDEX IF NOT EXISTS idx_change_record_type ON change_record(change_type);
+CREATE INDEX IF NOT EXISTS idx_tablet_inspection_batch ON tablet_inspection_records(batch);
+CREATE INDEX IF NOT EXISTS idx_tablet_inspection_time ON tablet_inspection_records(record_time);
 
 -- =============================================
 -- 初始化数据：角色定义

@@ -65,6 +65,10 @@ private slots:
     void onReadPlcData();  // 定时读取PLC数据
     void onHoldingRegisterRealReadCompleted(quint16 address, float value);  // 处理REAL类型数据读取完成
     void onOpenRecipeClicked();  // 打开配方按钮点击
+    // 新增：线圈读取完成回调（用于轮询M202）
+    void onCoilReadCompleted(quint16 address, bool value);
+    // 新增：轮询定时器触发
+    void onPulsePollTimeout();
 
 private:
     void setupUI();
@@ -92,6 +96,12 @@ private:
     bool m_hasAskedToLoadRecipe;  // 是否已经询问过用户是否加载上次的配方
 
     QTimer* m_dataReadTimer;  // 用于定时读取PLC数据
+    // 新增：用于轮询M区202的定时器
+    QTimer* m_pulsePollTimer; // 轮询脉冲
+    bool m_lastPulseValue = false; // 上一次读取的M202值
+    bool m_waitingForRisingEdge = false; // 是否等待0->1上升沿
+    DatabaseManager* m_dbManager = nullptr; // 数据库管理器指针
+    QString m_currentBatch; // 当前批次号（可由配方或用户输入设置）
 
     // Machine Parameters (Placeholders for now)
     QLineEdit* m_productNameEdit;
@@ -126,4 +136,10 @@ private:
     
     // 指向SettingsPage的指针
     SettingsPage* m_settingsPage;
+
+    // 新增成员：用于轮询M111的定时器和加载中提示对话框
+    QTimer* m_startConfirmPollTimer = nullptr; // 轮询M111的定时器
+    QDialog* m_loadingDialog = nullptr;        // 启动加载中提示对话框
+    QTimer* m_stopConfirmPollTimer = nullptr;  // 轮询M112的定时器
+    QDialog* m_stopLoadingDialog = nullptr;    // 停止加载中提示对话框
 };
