@@ -401,85 +401,68 @@ void PharmQCS::initStatusBar()
     m_statusBar->setObjectName("StatusBar");
 
     QHBoxLayout* layout = new QHBoxLayout(m_statusBar);
-    layout->setContentsMargins(15, 5, 15, 5);
-    layout->setSpacing(15);
+    layout->setContentsMargins(12, 5, 12, 5);
+    layout->setSpacing(6); // 进一步缩小间距
 
-    // 左侧：企业LOGO
     m_logoLabel = new QLabel(m_statusBar);
-    m_logoLabel->setFixedSize(150, 30);
+    m_logoLabel->setFixedSize(130, 30); // 缩小LOGO宽度
     m_logoLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     QPixmap logoPixmap(":/images/DT-STAR_LOGO.png");
     if (!logoPixmap.isNull()) {
         m_logoLabel->setPixmap(logoPixmap.scaled(m_logoLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
     } else {
         m_logoLabel->setText("DT-STAR");
-        m_logoLabel->setStyleSheet("color: white; font-size: 18px; font-weight: bold; font-family: Arial;");
+        m_logoLabel->setStyleSheet("color: white; font-size: 16px; font-weight: bold; font-family: Arial;");
     }
     layout->addWidget(m_logoLabel);
 
     auto addSeparator = [&](QHBoxLayout* targetLayout) {
         QLabel* separator = new QLabel("|", m_statusBar);
-        separator->setStyleSheet("color: #888888; font-size: 18px;");
+        separator->setStyleSheet("color: #888888; font-size: 14px;");
         targetLayout->addWidget(separator);
     };
 
-    const QString titleStyle = "color: #CCCCCC; font-size: 16px;";
-    const QString valueStyle = "color: #FFFFFF; font-size: 16px; font-weight: bold;";
+    const QString titleStyle = "color: #CCCCCC; font-size: 14px;";
+    const QString valueStyle = "color: #FFFFFF; font-size: 14px; font-weight: bold;";
 
-    auto addInfoBlock = [&](const QString& title, QLabel*& valueLabel, int width = 100) {
+    auto addInfoBlock = [&](const QString& title, QLabel*& valueLabel, int width) {
         QLabel* titleLabel = new QLabel(title, m_statusBar);
         titleLabel->setStyleSheet(titleStyle);
         layout->addWidget(titleLabel);
-
         valueLabel = new QLabel("-", m_statusBar);
         valueLabel->setStyleSheet(valueStyle);
         valueLabel->setFixedWidth(width);
         valueLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         layout->addWidget(valueLabel);
-
         addSeparator(layout);
     };
 
-    // 其他信息块
-    addInfoBlock("操作员:", m_userNameLabel, 140);
-    addInfoBlock("权限:", m_permissionLabel, 180);
-    addInfoBlock("版本:", m_versionLabel, 140);
+    addInfoBlock("操作员:", m_userNameLabel, 110);
+    addInfoBlock("权限:", m_permissionLabel, 150);
+    addInfoBlock("版本:", m_versionLabel, 90);
 
-    // 运行模式标签和设置按钮
     m_modeLabel = new QLabel("手动", m_statusBar);
     m_modeLabel->setStyleSheet(valueStyle);
-    m_modeLabel->setFixedWidth(45);
+    m_modeLabel->setFixedWidth(40);
     m_modeLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 
-    // 设置按钮（齿轮图标）
     m_settingsBtn = new QToolButton(m_statusBar);
     m_settingsBtn->setText("⚙");
-    m_settingsBtn->setFixedSize(20, 20);
+    m_settingsBtn->setFixedSize(18, 18);
     m_settingsBtn->setStyleSheet(R"(
-        QToolButton {
-            background-color: transparent;
-            color: #CCCCCC;
-            border: none;
-            font-size: 16px;
-            padding: 0px;
-            margin: 0px;
-        }
-        QToolButton:hover {
-            color: #1890FF;
-        }
+        QToolButton { background-color: transparent; color: #CCCCCC; border: none; font-size: 14px; }
+        QToolButton:hover { color: #1890FF; }
     )");
     connect(m_settingsBtn, &QToolButton::clicked, this, [=]() {
-        // 跳转到设置页面的运行模式配置
         if (m_settingsPage) {
-            // 切换到设置页面（Module 2）
-            m_stackedWidget->setCurrentIndex(4); // Settings Page index
-            updateTopHeader(true, 2); // 显示子页面导航
+            m_stackedWidget->setCurrentIndex(4);
+            updateTopHeader(true, 2);
             updateButtonSelection(2);
         }
     });
 
     QHBoxLayout* modeLayout = new QHBoxLayout();
-    modeLayout->setContentsMargins(0, 0, 0, 0);
+    modeLayout->setContentsMargins(0,0,0,0);
     modeLayout->setSpacing(2);
     modeLayout->addWidget(m_modeLabel);
     modeLayout->addWidget(m_settingsBtn);
@@ -496,64 +479,36 @@ void PharmQCS::initStatusBar()
     statusTitle->setStyleSheet(titleStyle);
     layout->addWidget(statusTitle);
 
-    // 创建联机状态下拉框
     m_connectionStatusCombo = new QComboBox(m_statusBar);
-    m_connectionStatusCombo->setFixedWidth(200);
+    m_connectionStatusCombo->setFixedWidth(165);
     m_connectionStatusCombo->setStyleSheet(
-        "QComboBox {"
-        "    background-color: #3A3A3A;"
-        "    color: #FFFFFF;"
-        "    border: 1px solid #555555;"
-        "    border-radius: 4px;"
-        "    padding: 4px 8px;"
-        "    font-size: 14px;"
-        "}"
-        "QComboBox:hover {"
-        "    background-color: #4A4A4A;"
-        "}"
-        "QComboBox::drop-down {"
-        "    border: none;"
-        "    width: 20px;"
-        "}"
-        "QComboBox::down-arrow {"
-        "    image: none;"
-        "    border-left: 4px solid transparent;"
-        "    border-right: 4px solid transparent;"
-        "    border-top: 6px solid #CCCCCC;"
-        "    margin-right: 4px;"
-        "}"
-        "QComboBox QAbstractItemView {"
-        "    background-color: #3A3A3A;"
-        "    color: #FFFFFF;"
-        "    border: 1px solid #555555;"
-        "    selection-background-color: #1890FF;"
-        "    selection-color: #FFFFFF;"
-        "    padding: 4px;"
-        "}"
-        "QComboBox QAbstractItemView::item {"
-        "    padding: 6px 8px;"
-        "    border-bottom: 1px solid #555555;"
-        "}"
-        "QComboBox QAbstractItemView::item:hover {"
-        "    background-color: #4A4A4A;"
-        "}"
+        "QComboBox { background-color: #3A3A3A; color: #FFFFFF; border: 1px solid #555; border-radius: 4px; padding: 3px 6px; font-size: 13px; }"
+        "QComboBox:hover { background-color: #4A4A4A; }"
+        "QComboBox::drop-down { border: none; width: 16px; }"
+        "QComboBox::down-arrow { image: none; border-left:4px solid transparent; border-right:4px solid transparent; border-top:6px solid #CCC; margin-right:2px; }"
+        "QComboBox QAbstractItemView { background-color:#3A3A3A; color:#FFFFFF; border:1px solid #555; selection-background-color:#1890FF; selection-color:#FFFFFF; padding:2px; }"
+        "QComboBox QAbstractItemView::item { padding:4px 6px; border-bottom:1px solid #555; }"
+        "QComboBox QAbstractItemView::item:hover { background-color:#4A4A4A; }"
     );
     m_connectionStatusCombo->setEditable(false);
     layout->addWidget(m_connectionStatusCombo);
 
-    // 中间拉伸
-    layout->addStretch();
+    // 面包屑隐藏
+    m_breadCrumb = new QLabel(this); m_breadCrumb->hide();
 
-    // 面包屑（保留逻辑但不在界面显示）
-    m_breadCrumb = new QLabel(this);
-    m_breadCrumb->hide();
-
-    // 时间
     addSeparator(layout);
+
     m_dateTimeLabel = new QLabel(m_statusBar);
     m_dateTimeLabel->setStyleSheet("color: #E0E0E0; font-size: 16px;");
-    m_dateTimeLabel->setFixedWidth(220);
+    QFontMetrics fm(m_dateTimeLabel->font());
+    QString sample = QDateTime::currentDateTime().toString("yyyy年MM月dd日 HH:mm:ss");
+    int minWidth = fm.horizontalAdvance(sample) + 20;
+    m_dateTimeLabel->setMinimumWidth(minWidth);
+    m_dateTimeLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred); // 允许扩展
     layout->addWidget(m_dateTimeLabel);
+
+    // 将拉伸放在时间后，确保时间占据剩余空间
+    // 不再在时间前添加 layout->addStretch();
 }
 
 void PharmQCS::initContentPages()
