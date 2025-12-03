@@ -1,7 +1,7 @@
 #ifndef DATABASEMANAGER_H
 #define DATABASEMANAGER_H
 
-#include <QObject>
+#include "MVC/BaseModel.h"
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QSqlError>
@@ -31,7 +31,7 @@ struct UserInfo {
     QString lastLogin;
 };
 
-class DatabaseManager : public QObject
+class DatabaseManager : public BaseModel
 {
     Q_OBJECT
 
@@ -77,9 +77,9 @@ public:
 private:
     QSqlDatabase m_database;
     QString m_dbPath;
-    QString m_connectionName = "PharmQCS_Main"; // Í³Ò»Á¬½ÓÃû±ÜÃâ¶àÊµÀý¸²¸Ç
+    QString m_connectionName = "PharmQCS_Main"; // Í³Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Êµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     
-    bool ensureDatabase(); // È·±£Êý¾Ý¿âÁ¬½ÓÓÐÐ§²¢ÒÑ´ò¿ª
+    bool ensureDatabase(); // È·ï¿½ï¿½ï¿½ï¿½ï¿½Ý¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð§ï¿½ï¿½ï¿½Ñ´ï¿½
     // Load SQL from resource file
     bool loadSchemaFromResource();
     

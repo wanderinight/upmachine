@@ -6,7 +6,7 @@
 #include <QTextStream>
 #include <QTableWidget>
 #include <QTableWidgetItem>
-#include "DatabaseManager.h"
+#include "Models/Auth/DatabaseManager.h"
 
 ReportPage::ReportPage(QWidget* parent)
     : QWidget(parent)

@@ -10,7 +10,7 @@
 #include <QFrame>
 #include <QKeyEvent>
 #include <QCloseEvent>
-#include "DatabaseManager.h"
+#include "Models/Auth/DatabaseManager.h"
 
 class LoginDialog : public QDialog
 {

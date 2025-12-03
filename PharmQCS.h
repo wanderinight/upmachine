@@ -11,7 +11,7 @@
 #include <QMap>
 #include <QCloseEvent>
 #include <QComboBox>
-#include "DatabaseManager.h" // For UserInfo
+#include "Models/DatabaseManager.h" // For UserInfo
 
 // Forward declarations
 class RecipePage;

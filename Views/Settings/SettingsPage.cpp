@@ -1,5 +1,5 @@
 #include "SettingsPage.h"
-#include "MainPage.h"
+#include "Views/Main/MainPage.h"
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>

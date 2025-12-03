@@ -29,94 +29,136 @@
     <QtUic Include="PharmQCS.ui">
       <Filter>Form Files</Filter>
     </QtUic>
-    <QtMoc Include="PharmQCS.h">
+    <QtMoc Include="Views\Shell\PharmQCS.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="MainPage.h">
+    <QtMoc Include="Views\Main\MainPage.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="VirtualKeyboard.h">
+    <QtMoc Include="Views\Common\VirtualKeyboard.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <ClCompile Include="PharmQCS.cpp">
+    <ClCompile Include="Views\Shell\PharmQCS.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="MainPage.cpp">
+    <ClCompile Include="Controllers\ApplicationController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="VirtualKeyboard.cpp">
+    <ClCompile Include="Controllers\KeyboardEventFilter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="RecipePage.cpp">
+    <ClCompile Include="Views\Main\MainPage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="DeviceLock.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="LicenseDialog.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DatabaseManager.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="LoginDialog.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="PrintPage.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="UserPage.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="RecipeListDialog.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="ReportPage.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="RecipeListPage.cpp">
+    <ClCompile Include="Views\Common\VirtualKeyboard.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="DeviceLock.h">
+    <ClCompile Include="Views\Recipes\RecipePage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Models\Auth\DeviceLock.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Views\Auth\LicenseDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Models\Auth\DatabaseManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Models\Comm\ModbusTcpClient.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Views\Auth\LoginDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Views\Printing\PrintPage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Views\Users\UserPage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Views\Recipes\RecipeListDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Views\Printing\ReportPage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Views\Recipes\RecipeListPage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Views\Settings\SettingsPage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Views\Common\CollapsibleBox.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Views\Printing\PdfMultiPagView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Models\Auth\DeviceLock.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\DT-Star-upper-computer\DebugVersion\HardwareAddressMapping.h">
+    <ClInclude Include="Models\Hardware\HardwareAddressMapping.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <QtMoc Include="RecipePage.h">
+    <QtMoc Include="Views\Recipes\RecipePage.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="LicenseDialog.h">
+    <QtMoc Include="Views\Auth\LicenseDialog.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="DatabaseManager.h">
+    <QtMoc Include="Models\Auth\DatabaseManager.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="LoginDialog.h">
+    <QtMoc Include="Models\Comm\ModbusTcpClient.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="PrintPage.h">
+    <QtMoc Include="Views\Auth\LoginDialog.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="UserPage.h">
+    <QtMoc Include="Views\Printing\PrintPage.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="RecipeListDialog.h">
+    <QtMoc Include="Views\Users\UserPage.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="ReportPage.h">
+    <QtMoc Include="Views\Recipes\RecipeListDialog.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="RecipeListPage.h">
+    <QtMoc Include="Views\Printing\ReportPage.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="Views\Recipes\RecipeListPage.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="Views\Settings\SettingsPage.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="Views\Common\CollapsibleBox.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="Views\Printing\PdfMultiPagView.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="Controllers\KeyboardEventFilter.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="MVC\BaseController.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="MVC\BaseModel.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="MVC\BaseView.h">
       <Filter>Header Files</Filter>
     </QtMoc>
   </ItemGroup>

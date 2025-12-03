@@ -18,10 +18,10 @@
 #include <QStandardPaths>
 #include <QSettings>
 #include <QShowEvent>
-#include "DatabaseManager.h" // For UserInfo struct
-#include "ModbusTcpClient.h"
-#include "HardwareAddressMapping.h"
-#include "RecipeListDialog.h"
+#include "Models/Auth/DatabaseManager.h" // For UserInfo struct
+#include "Models/Comm/ModbusTcpClient.h"
+#include "Models/Hardware/HardwareAddressMapping.h"
+#include "Views/Recipes/RecipeListDialog.h"
 
 // Forward declaration
 class PharmQCS;
