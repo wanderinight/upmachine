@@ -1,6 +1,6 @@
 #include "MainPage.h"
-#include "SettingsPage.h"
-#include "PharmQCS.h"
+#include "Views/Settings/SettingsPage.h"
+#include "Views/Shell/PharmQCS.h"
 #include <QDebug>
 #include <QMessageBox>
 #include <QFileDialog>

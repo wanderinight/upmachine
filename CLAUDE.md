@@ -26,32 +26,32 @@ msbuild PharmQCS.sln /p:Configuration=Release /p:Platform=x64
 
 ### Main Application Flow
 1. **Entry Point**: `main.cpp` - Handles license verification, database initialization, and user authentication
-2. **Main Window**: `PharmQCS.h/cpp` - Central hub managing all pages and navigation
+2. **Main Window**: `Views/PharmQCS.h/cpp` - Central hub managing all pages and navigation
 3. **Authentication**: License verification → User login → Main application
 4. **UI Pattern**: Full-screen application with stacked widget navigation
 
 ### Core Components
 
-#### 1. Main Window System (`PharmQCS.*`)
+#### 1. Main Window System (`Views/PharmQCS.*`)
 - Central `QMainWindow` managing all application pages
 - Dynamic header navigation with context-sensitive buttons
 - Status bar with user info, version, mode, and connection status
 - Stacked widget for page management
 - Time update system with QTimer
 
-#### 2. Database Management (`DatabaseManager.*`)
+#### 2. Database Management (`Models/DatabaseManager.*`)
 - SQLite-based user and permission management
 - Password hashing with QCryptographicHash
 - User authentication and role-based access control
 - Login attempt tracking and account lockout mechanisms
 
 #### 3. Authentication Flow
-- License verification system (`LicenseDialog.*`)
-- User login with role-based access (`LoginDialog.*`)
-- Device lock mechanism (`DeviceLock.*`)
+- License verification system (`Views/LicenseDialog.*`)
+- User login with role-based access (`Views/LoginDialog.*`)
+- Device lock mechanism (`Models/DeviceLock.*`)
 
 #### 4. Page System
-Each major feature is implemented as a separate page widget:
+Each major feature is implemented as a separate page widget under `Views/`:
 - **MainPage** - Dashboard/home screen
 - **RecipePage** - Recipe creation and editing
 - **RecipeListPage** - Recipe management and selection
@@ -62,13 +62,13 @@ Each major feature is implemented as a separate page widget:
 - **ServicePage** - Maintenance functions
 
 #### 5. Hardware Integration
-- Modbus TCP client for industrial communication (`ModbusTcpClient.*`)
+- Modbus TCP client for industrial communication (`Models/ModbusTcpClient.*`)
 - Hardware address mapping system (`HardwareAddressMapping.*`)
-- Virtual keyboard for touch input (`VirtualKeyboard.*`)
+- Virtual keyboard for touch input (`Views/VirtualKeyboard.*`)
 
 #### 6. Special Features
-- PDF viewing and printing (`PdfMultiPagView.*`)
-- Collapsible UI components (`CollapsibleBox.*`)
+- PDF viewing and printing (`Views/PdfMultiPagView.*`)
+- Collapsible UI components (`Views/CollapsibleBox.*`)
 - Recipe serialization to JSON with encryption support
 
 ## Key Development Patterns
@@ -93,8 +93,8 @@ Each major feature is implemented as a separate page widget:
 ## Common Development Tasks
 
 ### Adding a New Page
-1. Create new header/implementation files inheriting from QWidget
-2. Add forward declaration in `PharmQCS.h`
+1. Create new header/implementation files under `Views/` inheriting from QWidget
+2. Add forward declaration in `Views/PharmQCS.h`
 3. Add page creation in `PharmQCS::initContentPages()`
 4. Add module data in `PharmQCS::initData()`
 5. Update navigation logic as needed

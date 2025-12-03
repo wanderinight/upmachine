@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CollapsibleBox.h"
+#include "Views/Common/CollapsibleBox.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QComboBox>

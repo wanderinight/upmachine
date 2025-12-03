@@ -3,7 +3,7 @@
 #include <QDirIterator>
 
 DatabaseManager::DatabaseManager(QObject *parent)
-    : QObject(parent)
+    : BaseModel(parent)
 {
 }
 
@@ -16,7 +16,7 @@ DatabaseManager::~DatabaseManager()
 
 bool DatabaseManager::initDatabase()
 {
-    // ·ÀÖ¹ÖØ¸´³õÊ¼»¯µ¼ÖÂ¶à¸öÁ¬½ÓÍ¬ÃûÎÊÌâ
+    // ï¿½ï¿½Ö¹ï¿½Ø¸ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½Â¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     if (m_database.isValid() && m_database.isOpen()) {
         qDebug() << "Database already initialized/open.";
         return true;
@@ -564,8 +564,8 @@ QList<QVariantMap> DatabaseManager::getChangeLog(const QString &startDate, const
     QStringList conditions; QList<QVariant> binds;
     if (!startDate.isEmpty()) { conditions << "DATE(change_time) >= DATE(?)"; binds << startDate; }
     if (!endDate.isEmpty()) { conditions << "DATE(change_time) <= DATE(?)"; binds << endDate; }
-    // change_record ²»º¬ user_name ×Ö¶Î£¬ÕâÀïºöÂÔ userName ¹ıÂË»ò°´ user_id ¹ıÂË£¨Áô¿Õ¼´ºöÂÔ£©
-    if (!changeType.isEmpty() && changeType != "È«²¿") { conditions << "change_type = ?"; binds << changeType; }
+    // change_record ï¿½ï¿½ï¿½ï¿½ user_name ï¿½Ö¶Î£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ userName ï¿½ï¿½ï¿½Ë»ï¿½ user_id ï¿½ï¿½ï¿½Ë£ï¿½ï¿½ï¿½ï¿½Õ¼ï¿½ï¿½ï¿½ï¿½Ô£ï¿½
+    if (!changeType.isEmpty() && changeType != "È«ï¿½ï¿½") { conditions << "change_type = ?"; binds << changeType; }
     for (auto &c : conditions) sql += " AND " + c; sql += " ORDER BY change_time DESC LIMIT 1000";
     query.prepare(sql); for (auto &b : binds) query.addBindValue(b);
     if (query.exec()) {

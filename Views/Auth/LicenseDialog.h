@@ -8,7 +8,7 @@
 #include <QHBoxLayout>
 #include <QFrame>
 #include <QCloseEvent>
-#include "DeviceLock.h"
+#include "Models/Auth/DeviceLock.h"
 
 /**
  * @brief 软件授权验证对话框

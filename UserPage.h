@@ -9,7 +9,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QGroupBox>
-#include "DatabaseManager.h"
+#include "Models/DatabaseManager.h"
 
 class UserPage : public QWidget
 {
