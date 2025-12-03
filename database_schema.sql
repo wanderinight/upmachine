@@ -241,7 +241,7 @@ FROM permissions;
 INSERT OR IGNORE INTO users (username, password_hash, real_name, employee_id, department, created_by) 
 VALUES (
     'admin', 
-    '01d7bd84626b4e00cbdf92bb71d77c1c24d0b3037015703f289c2def144cd5727c16a64b1548fcbdab5b1dbc0797df055b30b5b0f5c962ba93ee97c3c1c132',
+    '01d7bd84626b4e00cbdf92bb71d77c1c24d0b3037015703f289c2def144cd5727c16a64b1548fcbdab5b1dbc0797df055b30b5b0f5c962ba93ee97c3c1c1c132',
     '系统管理员',
     'ADMIN001',
     '信息技术部',
