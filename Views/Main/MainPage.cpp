@@ -375,6 +375,15 @@ bool MainPage::loadRecipeFromFile(const QString& filePath)
     
     QJsonObject root = doc.object();
     
+    // 读取产品名称
+    QString productName = "";
+    if (root.contains("productName") && root["productName"].isString()) {
+        productName = root["productName"].toString();
+        m_productNameEdit->setText(productName);
+    } else {
+        m_productNameEdit->setText("");
+    }
+    
     // 读取配方名称
     QString recipeName = "";
     if (root.contains("recipeName") && root["recipeName"].isString()) {
@@ -422,7 +431,8 @@ bool MainPage::loadRecipeFromFile(const QString& filePath)
         m_sampleCupLabel->setText("未启用");
     }
     
-    qDebug() << "配方加载成功 - 配方名称:" << recipeName 
+    qDebug() << "配方加载成功 - 产品名称:" << productName
+             << "配方名称:" << recipeName 
              << "是否留样:" << (enableSample ? "是" : "否")
              << "留样杯号:" << (enableSample ? QString::number(sampleCupNo) : "未启用")
              << "是否备料:" << (enableSpare ? "是" : "否")

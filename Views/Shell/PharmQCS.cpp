@@ -448,10 +448,21 @@ void PharmQCS::initStatusBar()
 
     m_settingsBtn = new QToolButton(m_statusBar);
     m_settingsBtn->setText("⚙");
-    m_settingsBtn->setFixedSize(18, 18);
+    m_settingsBtn->setFixedSize(32, 32);
     m_settingsBtn->setStyleSheet(R"(
-        QToolButton { background-color: transparent; color: #CCCCCC; border: none; font-size: 14px; }
-        QToolButton:hover { color: #1890FF; }
+        QToolButton { 
+            background-color: transparent; 
+            color: #CCCCCC; 
+            border: none; 
+            font-size: 26px;
+            padding: 0px;
+            margin: 0px;
+        }
+        QToolButton:hover { 
+            color: #1890FF;
+            background-color: rgba(24, 144, 255, 0.1);
+            border-radius: 4px;
+        }
     )");
     connect(m_settingsBtn, &QToolButton::clicked, this, [=]() {
         if (m_settingsPage) {
@@ -463,7 +474,7 @@ void PharmQCS::initStatusBar()
 
     QHBoxLayout* modeLayout = new QHBoxLayout();
     modeLayout->setContentsMargins(0,0,0,0);
-    modeLayout->setSpacing(2);
+    modeLayout->setSpacing(6);
     modeLayout->addWidget(m_modeLabel);
     modeLayout->addWidget(m_settingsBtn);
     modeLayout->addStretch();
