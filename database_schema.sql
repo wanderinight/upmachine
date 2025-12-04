@@ -1,4 +1,4 @@
--- =============================================
+﻿-- =============================================
 -- 药品质检系统 - 核心权限管理数据库
 -- 版本：1.0
 -- 表数量：6张核心表
@@ -114,6 +114,7 @@ CREATE TABLE IF NOT EXISTS tablet_inspection_records (
     thickness REAL,               -- 厚度
     diameter REAL,                -- 直径
     hardness REAL,                -- 硬度
+    record_type TEXT DEFAULT 'auto' CHECK(record_type IN ('auto', 'manual', 'debug')), -- 记录类型：auto=自动, manual=手动, debug=调试
     record_time TEXT DEFAULT (datetime('now','localtime')) -- 记录时间
 );
 
@@ -252,3 +253,4 @@ INSERT OR IGNORE INTO user_roles (user_id, role_id)
 SELECT 
     (SELECT id FROM users WHERE username = 'admin'),
     (SELECT id FROM roles WHERE role_code = 'enterprise_admin');
+

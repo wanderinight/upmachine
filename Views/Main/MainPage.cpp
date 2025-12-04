@@ -21,7 +21,21 @@ MainPage::MainPage(QWidget *parent)
     , m_lastConnectionState(false)
     , m_isAutoConnecting(false)
     , m_hasAskedToLoadRecipe(false)
+    , m_operationMode(OperationMode::Auto)  // 默认自动模式
     , m_settingsPage(nullptr)
+    , m_weightMeasureBtn(nullptr)
+    , m_weightZeroTareBtn(nullptr)
+    , m_thicknessMeasureBtn(nullptr)
+    , m_thicknessZeroTareBtn(nullptr)
+    , m_diameterMeasureBtn(nullptr)
+    , m_diameterZeroTareBtn(nullptr)
+    , m_hardnessMeasureBtn(nullptr)
+    , m_hardnessZeroTareBtn(nullptr)
+    , m_weightButtonsWidget(nullptr)
+    , m_thicknessButtonsWidget(nullptr)
+    , m_diameterButtonsWidget(nullptr)
+    , m_hardnessButtonsWidget(nullptr)
+    , m_controlButtonsWidget(nullptr)
 {
     // 创建Modbus客户端
     m_modbusClient = new ModbusTcpClient(this);
@@ -89,6 +103,9 @@ MainPage::MainPage(QWidget *parent)
     m_currentBatch = QDateTime::currentDateTime().toString("yyyyMMddHHmmss"); // 默认批次号，可替换
     m_waitingForRisingEdge = false;
     m_lastPulseValue = false;
+    
+    // 初始化UI显示为自动模式
+    updateUIForOperationMode();
 }
 
 MainPage::~MainPage() {}
@@ -175,41 +192,15 @@ void MainPage::setupUI()
     dataLayout->setContentsMargins(15, 20, 15, 15);
     dataLayout->setSpacing(15);
 
-    // Helper to create big value labels with modern design
-    auto createValueLabel = [this](const QString& title, QLabel*& labelPtr) {
-        QFrame* frame = new QFrame(this);
-        frame->setFrameStyle(QFrame::NoFrame);
-        frame->setStyleSheet(
-            "QFrame {"
-            "  background-color: #FAFAFA;"
-            "  border: 1px solid #E8E8E8;"
-            "  border-radius: 6px;"
-            "}"
-        );
-        frame->setMinimumHeight(100);
-        
-        QVBoxLayout* v = new QVBoxLayout(frame);
-        v->setContentsMargins(12, 12, 12, 12);
-        v->setSpacing(8);
-        
-        QLabel* titleLbl = new QLabel(title, frame);
-        titleLbl->setAlignment(Qt::AlignCenter);
-        titleLbl->setStyleSheet("color: #666; font-size: 12px; font-weight: 500;");
-        
-        labelPtr = new QLabel("0.00", frame);
-        labelPtr->setAlignment(Qt::AlignCenter);
-        labelPtr->setStyleSheet("color: #0050B3; font-size: 28px; font-weight: bold;");
-        
-        v->addWidget(titleLbl);
-        v->addWidget(labelPtr);
-        v->addStretch();
-        return frame;
-    };
-
-    dataLayout->addWidget(createValueLabel("重量 (mg)", m_weightLabel), 0, 0);
-    dataLayout->addWidget(createValueLabel("厚度 (mm)", m_thicknessLabel), 0, 1);
-    dataLayout->addWidget(createValueLabel("直径 (mm)", m_diameterLabel), 0, 2);
-    dataLayout->addWidget(createValueLabel("硬度 (N)", m_hardnessLabel), 0, 3);
+    // 使用新的createMeasurementCard方法创建测量卡片
+    dataLayout->addWidget(createMeasurementCard("重量", "mg", m_weightLabel, 
+                          m_weightMeasureBtn, m_weightZeroTareBtn), 0, 0);
+    dataLayout->addWidget(createMeasurementCard("厚度", "mm", m_thicknessLabel, 
+                          m_thicknessMeasureBtn, m_thicknessZeroTareBtn), 0, 1);
+    dataLayout->addWidget(createMeasurementCard("直径", "mm", m_diameterLabel, 
+                          m_diameterMeasureBtn, m_diameterZeroTareBtn), 0, 2);
+    dataLayout->addWidget(createMeasurementCard("硬度", "N", m_hardnessLabel, 
+                          m_hardnessMeasureBtn, m_hardnessZeroTareBtn), 0, 3);
 
     mainLayout->addWidget(dataGroup);
 
@@ -255,8 +246,10 @@ void MainPage::setupUI()
     m_connectionStatusLabel = new QLabel("未连接", this);
     m_connectionStatusLabel->setVisible(false);  // 隐藏标签
     
-    // --- Control Buttons ---
-    QHBoxLayout* btnLayout = new QHBoxLayout();
+    // --- Control Buttons (启动/停止按钮容器) ---
+    m_controlButtonsWidget = new QWidget(this);
+    QHBoxLayout* btnLayout = new QHBoxLayout(m_controlButtonsWidget);
+    btnLayout->setContentsMargins(0, 0, 0, 0);
     btnLayout->setSpacing(20);
     
     m_startBtn = new QPushButton("启动", this);
@@ -302,13 +295,145 @@ void MainPage::setupUI()
     btnLayout->addWidget(m_stopBtn);
     btnLayout->addStretch();
 
-    mainLayout->addLayout(btnLayout);
+    mainLayout->addWidget(m_controlButtonsWidget);
     
     // Connect buttons
     connect(m_startBtn, &QPushButton::clicked, this, &MainPage::onStartClicked);
     connect(m_stopBtn, &QPushButton::clicked, this, &MainPage::onStopClicked);
     connect(m_connectBtn, &QPushButton::clicked, this, &MainPage::onConnectClicked);
     connect(m_disconnectBtn, &QPushButton::clicked, this, &MainPage::onDisconnectClicked);
+}
+
+// 创建测量数据卡片（包含数值显示和操作按钮）
+QWidget* MainPage::createMeasurementCard(const QString& title, const QString& unit, QLabel*& valueLabel,
+                                          QPushButton*& measureBtn, QPushButton*& zeroTareBtn)
+{
+    QFrame* frame = new QFrame(this);
+    frame->setFrameStyle(QFrame::NoFrame);
+    frame->setStyleSheet(
+        "QFrame {"
+        "  background-color: #FAFAFA;"
+        "  border: 1px solid #E8E8E8;"
+        "  border-radius: 6px;"
+        "}"
+    );
+    frame->setMinimumHeight(120);
+    
+    QVBoxLayout* v = new QVBoxLayout(frame);
+    v->setContentsMargins(12, 12, 12, 12);
+    v->setSpacing(8);
+    
+    // 标题标签
+    QLabel* titleLbl = new QLabel(QString("%1 (%2)").arg(title, unit), frame);
+    titleLbl->setAlignment(Qt::AlignCenter);
+    titleLbl->setStyleSheet("color: #666; font-size: 12px; font-weight: 500; border: none; background: transparent;");
+    
+    // 数值标签
+    valueLabel = new QLabel("0.00", frame);
+    valueLabel->setAlignment(Qt::AlignCenter);
+    valueLabel->setStyleSheet("color: #0050B3; font-size: 28px; font-weight: bold; border: none; background: transparent;");
+    
+    v->addWidget(titleLbl);
+    v->addWidget(valueLabel);
+    
+    // 按钮容器（手动/调试模式下显示）
+    QWidget* buttonsWidget = new QWidget(frame);
+    buttonsWidget->setStyleSheet("background: transparent; border: none;");
+    QHBoxLayout* btnLayout = new QHBoxLayout(buttonsWidget);
+    btnLayout->setContentsMargins(0, 5, 0, 0);
+    btnLayout->setSpacing(5);
+    
+    // 创建操作按钮
+    QString btnStyle = 
+        "QPushButton {"
+        "  background-color: #1890FF;"
+        "  color: white;"
+        "  font-size: 11px;"
+        "  font-weight: bold;"
+        "  border: none;"
+        "  border-radius: 3px;"
+        "  padding: 4px 8px;"
+        "  min-width: 40px;"
+        "}"
+        "QPushButton:hover {"
+        "  background-color: #40A9FF;"
+        "}"
+        "QPushButton:pressed {"
+        "  background-color: #096DD9;"
+        "}";
+    
+    measureBtn = new QPushButton("测量", buttonsWidget);
+    measureBtn->setStyleSheet(btnStyle);
+    
+    zeroTareBtn = new QPushButton("清零/去皮", buttonsWidget);
+    zeroTareBtn->setStyleSheet(btnStyle);
+    
+    btnLayout->addWidget(measureBtn);
+    btnLayout->addWidget(zeroTareBtn);
+    
+    v->addWidget(buttonsWidget);
+    v->addStretch();
+    
+    // 保存按钮容器的引用，用于显示/隐藏
+    if (title == "重量") {
+        m_weightButtonsWidget = buttonsWidget;
+    } else if (title == "厚度") {
+        m_thicknessButtonsWidget = buttonsWidget;
+    } else if (title == "直径") {
+        m_diameterButtonsWidget = buttonsWidget;
+    } else if (title == "硬度") {
+        m_hardnessButtonsWidget = buttonsWidget;
+    }
+    
+    return frame;
+}
+
+// 运行模式切换槽函数
+void MainPage::onOperationModeChanged(const QString& mode)
+{
+    qDebug() << "[MODE] Operation mode changed to:" << mode;
+    
+    if (mode == "自动模式") {
+        m_operationMode = OperationMode::Auto;
+    } else if (mode == "手动模式") {
+        m_operationMode = OperationMode::Manual;
+    } else if (mode == "调试模式") {
+        m_operationMode = OperationMode::Debug;
+    }
+    
+    updateUIForOperationMode();
+}
+
+// 根据当前运行模式更新UI
+void MainPage::updateUIForOperationMode()
+{
+    bool isAutoMode = (m_operationMode == OperationMode::Auto);
+    bool isManualOrDebug = (m_operationMode == OperationMode::Manual || m_operationMode == OperationMode::Debug);
+    
+    qDebug() << "[MODE] Updating UI for mode:" << static_cast<int>(m_operationMode) 
+             << "isAutoMode:" << isAutoMode << "isManualOrDebug:" << isManualOrDebug;
+    
+    // 自动模式：显示启动/停止按钮，隐藏测量操作按钮
+    // 手动/调试模式：隐藏启动/停止按钮，显示测量操作按钮
+    
+    // 控制启动/停止按钮的显示
+    if (m_controlButtonsWidget) {
+        m_controlButtonsWidget->setVisible(isAutoMode);
+    }
+    
+    // 控制测量操作按钮的显示
+    if (m_weightButtonsWidget) {
+        m_weightButtonsWidget->setVisible(isManualOrDebug);
+    }
+    if (m_thicknessButtonsWidget) {
+        m_thicknessButtonsWidget->setVisible(isManualOrDebug);
+    }
+    if (m_diameterButtonsWidget) {
+        m_diameterButtonsWidget->setVisible(isManualOrDebug);
+    }
+    if (m_hardnessButtonsWidget) {
+        m_hardnessButtonsWidget->setVisible(isManualOrDebug);
+    }
 }
 
 void MainPage::onOpenRecipeClicked()
@@ -721,11 +846,7 @@ void MainPage::onModbusConnectionStateChanged(bool connected)
         // 重置自动连接标志
         m_isAutoConnecting = false;
         
-        // 连接成功后立即读取一次数据，然后启动定时器
-        m_readQueue.clear();  // 清空队列
-        m_currentReadIndex = 0;  // 重置索引
-        onReadPlcData();
-        m_dataReadTimer->start(2000);  // 每2秒读取一次（因为串行读取需要时间）
+        // 不再自动读取实时数据，数据读取将在点击启动按钮后开始
     } else if (!connected && m_lastConnectionState && stateStr == "未连接") {
         // 从已连接变为未连接
         m_lastConnectionState = false;
@@ -840,32 +961,36 @@ void MainPage::onHoldingRegisterRealReadCompleted(quint16 address, float value)
 {
     using namespace ModbusAddress::DZone;
     
-    qDebug() << "收到数据读取完成信号 - 地址:" << address << "值:" << value;
+    qDebug() << "收到数据读取完成信号 - 地址:" << address << "值:" << value << "isPulseTriggered:" << m_isPulseTriggeredRead;
     
-    // 根据地址更新对应的UI显示 - 使用最终数据
+    // 根据地址更新对应的数据
     if (address == FinalDataWeight) {
-        // 重量 (mg)
-        QString weightText = QString::number(value, 'f', 2);
-        m_weightLabel->setText(weightText);
-        qDebug() << "更新重量显示:" << weightText;
+        if (m_isPulseTriggeredRead) {
+            m_pendingMeasurement.weight = static_cast<double>(value);
+            m_pendingMeasurement.readCount++;
+        }
+        qDebug() << "读取重量:" << value;
     }
     else if (address == FinalDataThickness) {
-        // 厚度 (mm)
-        QString thicknessText = QString::number(value, 'f', 2);
-        m_thicknessLabel->setText(thicknessText);
-        qDebug() << "更新厚度显示:" << thicknessText;
+        if (m_isPulseTriggeredRead) {
+            m_pendingMeasurement.thickness = static_cast<double>(value);
+            m_pendingMeasurement.readCount++;
+        }
+        qDebug() << "读取厚度:" << value;
     }
     else if (address == FinalDataDiameter) {
-        // 直径 (mm)
-        QString diameterText = QString::number(value, 'f', 2);
-        m_diameterLabel->setText(diameterText);
-        qDebug() << "更新直径显示:" << diameterText;
+        if (m_isPulseTriggeredRead) {
+            m_pendingMeasurement.diameter = static_cast<double>(value);
+            m_pendingMeasurement.readCount++;
+        }
+        qDebug() << "读取直径:" << value;
     }
     else if (address == FinalDataHardness) {
-        // 硬度 (N)
-        QString hardnessText = QString::number(value, 'f', 2);
-        m_hardnessLabel->setText(hardnessText);
-        qDebug() << "更新硬度显示:" << hardnessText;
+        if (m_isPulseTriggeredRead) {
+            m_pendingMeasurement.hardness = static_cast<double>(value);
+            m_pendingMeasurement.readCount++;
+        }
+        qDebug() << "读取硬度:" << value;
     }
     else {
         qDebug() << "未处理的地址:" << address;
@@ -876,10 +1001,123 @@ void MainPage::onHoldingRegisterRealReadCompleted(quint16 address, float value)
     if (m_currentReadIndex < m_readQueue.size()) {
         QTimer::singleShot(100, this, &MainPage::readNextData);
     } else {
-        // 所有数据读取完成，清空队列，等待下次定时器触发
+        // 所有数据读取完成
         m_readQueue.clear();
         m_currentReadIndex = 0;
+        
+        // 如果是脉冲触发的读取，执行后续处理（存数据库、更新UI、发确认信号）
+        if (m_isPulseTriggeredRead && m_pendingMeasurement.readCount == 4) {
+            onPulseDataReadComplete();
+        }
     }
+}
+
+// 开始脉冲触发的数据读取
+void MainPage::startPulseTriggeredDataRead()
+{
+    if (!m_modbusClient || !m_modbusClient->isConnected()) {
+        qWarning() << "[PULSE-READ] Cannot read data: PLC not connected";
+        return;
+    }
+    
+    qDebug() << "[PULSE-READ] Starting pulse-triggered data read";
+    
+    // 标记为脉冲触发的读取
+    m_isPulseTriggeredRead = true;
+    m_pendingMeasurement.reset();
+    
+    // 初始化读取队列
+    m_readQueue.clear();
+    m_readQueue.append({ModbusAddress::DZone::FinalDataWeight, "重量"});
+    m_readQueue.append({ModbusAddress::DZone::FinalDataThickness, "厚度"});
+    m_readQueue.append({ModbusAddress::DZone::FinalDataDiameter, "直径"});
+    m_readQueue.append({ModbusAddress::DZone::FinalDataHardness, "硬度"});
+    m_currentReadIndex = 0;
+    
+    // 开始串行读取
+    readNextData();
+}
+
+// 获取当前运行模式对应的记录类型字符串
+QString MainPage::getRecordTypeString() const
+{
+    switch (m_operationMode) {
+        case OperationMode::Auto:
+            return "auto";
+        case OperationMode::Manual:
+            return "manual";
+        case OperationMode::Debug:
+            return "debug";
+        default:
+            return "auto";
+    }
+}
+
+// 脉冲触发的数据读取完成后处理
+void MainPage::onPulseDataReadComplete()
+{
+    qDebug() << "[PULSE-READ] All data read complete. Processing...";
+    qDebug() << "[PULSE-READ] Data: weight=" << m_pendingMeasurement.weight
+             << " thickness=" << m_pendingMeasurement.thickness
+             << " diameter=" << m_pendingMeasurement.diameter
+             << " hardness=" << m_pendingMeasurement.hardness;
+    
+    // 1. 更新UI显示
+    updateMeasurementDisplay(
+        m_pendingMeasurement.weight,
+        m_pendingMeasurement.thickness,
+        m_pendingMeasurement.diameter,
+        m_pendingMeasurement.hardness
+    );
+    
+    // 2. 获取当前运行模式对应的记录类型
+    QString recordType = getRecordTypeString();
+    qDebug() << "[PULSE-READ] Record type:" << recordType;
+    
+    // 3. 存入数据库（包含记录类型）
+    bool inserted = (m_dbManager && m_dbManager->insertTabletInspectionRecord(
+        m_currentBatch,
+        m_pendingMeasurement.weight,
+        m_pendingMeasurement.thickness,
+        m_pendingMeasurement.diameter,
+        m_pendingMeasurement.hardness,
+        recordType
+    ));
+    
+    if (inserted) {
+        qDebug() << "[PULSE-READ] Insert tablet_inspection_records SUCCESS.";
+        // 4. 存储完毕后，向PLC发送确认信号：M201置1，150ms后置0
+        if (m_modbusClient && m_modbusClient->isConnected()) {
+            bool ok1 = m_modbusClient->writeCoil(ModbusAddress::MZone::UpperComputerPulseSignal, ModbusAddress::CoilOn);
+            qDebug() << "[PULSE-READ] Set M" << ModbusAddress::MZone::UpperComputerPulseSignal << "= ON result:" << ok1;
+            QTimer::singleShot(150, this, [this]() {
+                if (m_modbusClient && m_modbusClient->isConnected()) {
+                    bool ok0 = m_modbusClient->writeCoil(ModbusAddress::MZone::UpperComputerPulseSignal, ModbusAddress::CoilOff);
+                    qDebug() << "[PULSE-READ] Set M" << ModbusAddress::MZone::UpperComputerPulseSignal << "= OFF result:" << ok0;
+                }
+            });
+        }
+    } else {
+        qWarning() << "[PULSE-READ] Insert tablet_inspection_records FAILED.";
+    }
+    
+    // 重置标志
+    m_isPulseTriggeredRead = false;
+    m_pendingMeasurement.reset();
+}
+
+// 更新实时测量数据显示
+void MainPage::updateMeasurementDisplay(double weight, double thickness, double diameter, double hardness)
+{
+    m_weightLabel->setText(QString::number(weight, 'f', 2));
+    m_thicknessLabel->setText(QString::number(thickness, 'f', 2));
+    m_diameterLabel->setText(QString::number(diameter, 'f', 2));
+    m_hardnessLabel->setText(QString::number(hardness, 'f', 2));
+    
+    qDebug() << "[UI] Updated measurement display - Weight:" << weight
+             << " Thickness:" << thickness
+             << " Diameter:" << diameter
+             << " Hardness:" << hardness;
 }
 
 void MainPage::connectToPlc(const QString& ip, quint16 port, int unitId)
@@ -943,29 +1181,9 @@ void MainPage::onCoilReadCompleted(quint16 address, bool value)
                  << " waitingForRising=" << m_waitingForRisingEdge;
         // 上升沿检测
         if (m_waitingForRisingEdge && !m_lastPulseValue && value) {
-            qDebug() << "[PULSE] Rising edge detected (0->1). Capturing data to DB.";
-            double weight = m_weightLabel->text().toDouble();
-            double thickness = m_thicknessLabel->text().toDouble();
-            double diameter = m_diameterLabel->text().toDouble();
-            double hardness = m_hardnessLabel->text().toDouble();
-            qDebug() << "[PULSE] Data snapshot (batch, w, t, d, h):" << m_currentBatch << weight << thickness << diameter << hardness;
-            bool inserted = (m_dbManager && m_dbManager->insertTabletInspectionRecord(m_currentBatch, weight, thickness, diameter, hardness));
-            if (inserted) {
-                qDebug() << "[PULSE] Insert tablet_inspection_records SUCCESS.";
-                // 存储完毕后，将M201置1，150ms后置0
-                if (m_modbusClient && m_modbusClient->isConnected()) {
-                    bool ok1 = m_modbusClient->writeCoil(ModbusAddress::MZone::UpperComputerPulseSignal, ModbusAddress::CoilOn);
-                    qDebug() << "[PULSE] Set M" << ModbusAddress::MZone::UpperComputerPulseSignal << "= ON result:" << ok1;
-                    QTimer::singleShot(150, this, [this]() {
-                        if (m_modbusClient && m_modbusClient->isConnected()) {
-                            bool ok0 = m_modbusClient->writeCoil(ModbusAddress::MZone::UpperComputerPulseSignal, ModbusAddress::CoilOff);
-                            qDebug() << "[PULSE] Set M" << ModbusAddress::MZone::UpperComputerPulseSignal << "= OFF result:" << ok0;
-                        }
-                    });
-                }
-            } else {
-                qWarning() << "[PULSE] Insert tablet_inspection_records FAILED.";
-            }
+            qDebug() << "[PULSE] Rising edge detected (0->1). Starting data read from PLC.";
+            // 检测到上升沿，开始从PLC读取实时数据
+            startPulseTriggeredDataRead();
             m_waitingForRisingEdge = false; // 等待下降沿
             qDebug() << "[PULSE] waitingForRisingEdge -> false (await falling edge).";
         }

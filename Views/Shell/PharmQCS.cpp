@@ -20,7 +20,7 @@ PharmQCS::PharmQCS(QWidget* parent)
     , m_printPage(nullptr)
     , m_reportPage(nullptr)
     , m_settingsPage(nullptr)
-    , m_currentMode("手动")
+    , m_currentMode("自动")  // 默认自动模式
     , m_recipeListStackIndex(-1)
 {
     // 1. Set window flags
@@ -441,7 +441,7 @@ void PharmQCS::initStatusBar()
     addInfoBlock("权限:", m_permissionLabel, 150);
     addInfoBlock("版本:", m_versionLabel, 90);
 
-    m_modeLabel = new QLabel("手动", m_statusBar);
+    m_modeLabel = new QLabel("自动", m_statusBar);  // 默认显示自动
     m_modeLabel->setStyleSheet(valueStyle);
     m_modeLabel->setFixedWidth(40);
     m_modeLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
@@ -556,8 +556,11 @@ void PharmQCS::initContentPages()
     m_settingsPage = new SettingsPage(this);
     m_stackedWidget->addWidget(m_settingsPage);
 
-    // 连接设置页面的运行模式变更信号
+    // 连接设置页面的运行模式变更信号到PharmQCS
     connect(m_settingsPage, &SettingsPage::operationModeChanged, this, &PharmQCS::setOperationMode);
+    
+    // 连接设置页面的运行模式变更信号到MainPage（用于UI更新）
+    connect(m_settingsPage, &SettingsPage::operationModeChanged, m_mainPage, &MainPage::onOperationModeChanged);
     
     // 设置MainPage和SettingsPage的相互指针
     if (m_mainPage) {

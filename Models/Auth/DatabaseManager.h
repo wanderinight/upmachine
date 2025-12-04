@@ -68,7 +68,9 @@ public:
                                     const QString &userName = "", const QString &changeType = "");
     
     // Tablet inspection record insertion
-    bool insertTabletInspectionRecord(const QString &batch, double weight, double thickness, double diameter, double hardness);
+    bool insertTabletInspectionRecord(const QString &batch, double weight, double thickness, 
+                                       double diameter, double hardness, 
+                                       const QString &recordType = "auto");
 
     // Database maintenance
     bool backupDatabase(const QString &backupPath);
