@@ -434,8 +434,9 @@ void SettingsPage::initStyle()
 void SettingsPage::initRunModeCombo()
 {
     if (m_runModeCombo) {
-        m_runModeCombo->addItems({ "手动模式", "自动模式", "调试模式" });
-        // 默认选择手动模式
+        m_runModeCombo->addItems({ "自动模式", "手动模式", "调试模式" });
+        // 默认选择自动模式（索引0）
+        m_runModeCombo->setCurrentIndex(0);
         onRunModeChanged();
     }
 }
@@ -447,10 +448,10 @@ void SettingsPage::onRunModeChanged()
     QString mode = m_runModeCombo->currentText();
     QString description;
 
-    if (mode == "手动模式") {
-        description = "手动模式：所有操作需要手动触发，适合精确控制和质量检验。";
-    } else if (mode == "自动模式") {
+    if (mode == "自动模式") {
         description = "自动模式：系统自动执行检测流程，适合大批量生产环境。";
+    } else if (mode == "手动模式") {
+        description = "手动模式：所有操作需要手动触发，适合精确控制和质量检验。";
     } else if (mode == "调试模式") {
         description = "调试模式：提供详细的调试信息和测试功能，适合系统开发和故障排查。";
     }

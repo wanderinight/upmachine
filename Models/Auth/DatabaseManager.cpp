@@ -579,22 +579,37 @@ QList<QVariantMap> DatabaseManager::getChangeLog(const QString &startDate, const
     return logs;
 }
 
-bool DatabaseManager::insertTabletInspectionRecord(const QString &batch, double weight, double thickness, double diameter, double hardness)
+bool DatabaseManager::insertTabletInspectionRecord(const QString &batch, double weight, double thickness, 
+                                                    double diameter, double hardness, 
+                                                    const QString &recordType)
 {
     if (!ensureDatabase()) {
         qWarning() << "[DB] ensureDatabase failed, cannot insert tablet inspection record";
         return false;
     }
+    
+    // 验证 recordType 值
+    QString validRecordType = recordType;
+    if (recordType != "auto" && recordType != "manual" && recordType != "debug") {
+        qWarning() << "[DB] Invalid record type:" << recordType << ", using 'auto' as default";
+        validRecordType = "auto";
+    }
+    
     QSqlQuery query(m_database);
-    query.prepare(R"(INSERT INTO tablet_inspection_records (batch, weight, thickness, diameter, hardness) VALUES (?, ?, ?, ?, ?))");
+    query.prepare(R"(INSERT INTO tablet_inspection_records (batch, weight, thickness, diameter, hardness, record_type) VALUES (?, ?, ?, ?, ?, ?))");
     query.addBindValue(batch);
     query.addBindValue(weight);
     query.addBindValue(thickness);
     query.addBindValue(diameter);
     query.addBindValue(hardness);
+    query.addBindValue(validRecordType);
+    
     if (!query.exec()) {
         qWarning() << "Insert tablet inspection record failed:" << query.lastError().text();
         return false;
     }
+    
+    qDebug() << "[DB] Tablet inspection record inserted - batch:" << batch 
+             << "type:" << validRecordType;
     return true;
 }

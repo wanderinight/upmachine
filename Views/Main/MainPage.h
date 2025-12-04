@@ -8,6 +8,7 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QGroupBox>
+#include <QFrame>
 #include <QTimer>
 #include <QMessageBox>
 #include <QList>
@@ -26,6 +27,13 @@
 // Forward declaration
 class PharmQCS;
 class SettingsPage;
+
+// 运行模式枚举
+enum class OperationMode {
+    Auto,       // 自动模式
+    Manual,     // 手动模式
+    Debug       // 调试模式
+};
 
 class MainPage : public QWidget
 {
@@ -47,6 +55,10 @@ public:
     
     // 设置SettingsPage指针
     void setSettingsPage(SettingsPage* settingsPage);
+
+public slots:
+    // 运行模式切换槽函数（由SettingsPage信号触发）
+    void onOperationModeChanged(const QString& mode);
 
 signals:
     // PLC连接状态变化信号（发送给SettingsPage）
@@ -79,6 +91,17 @@ private:
     void saveLastRecipePath(const QString& filePath);  // 保存上次选择的配方路径
     QString getLastRecipePath();  // 获取上次选择的配方路径
     void askToLoadLastRecipe();  // 询问用户是否加载上次打开的配方
+    
+    // 脉冲触发数据读取相关方法
+    void startPulseTriggeredDataRead();  // 开始脉冲触发的数据读取
+    void onPulseDataReadComplete();      // 脉冲触发的数据读取完成后处理
+    void updateMeasurementDisplay(double weight, double thickness, double diameter, double hardness);  // 更新实时测量数据显示
+    
+    // 运行模式相关方法
+    void updateUIForOperationMode();  // 根据当前运行模式更新UI
+    QWidget* createMeasurementCard(const QString& title, const QString& unit, QLabel*& valueLabel, 
+                                   QPushButton*& measureBtn, QPushButton*& zeroTareBtn);  // 创建测量数据卡片
+    QString getRecordTypeString() const;  // 获取当前运行模式对应的记录类型字符串
 
     // 数据读取队列
     struct ReadRequest {
@@ -94,6 +117,24 @@ private:
     
     // 配方加载询问标志
     bool m_hasAskedToLoadRecipe;  // 是否已经询问过用户是否加载上次的配方
+    
+    // 脉冲触发数据读取相关
+    bool m_isPulseTriggeredRead = false;  // 是否是脉冲触发的数据读取
+    struct MeasurementData {
+        double weight = 0.0;
+        double thickness = 0.0;
+        double diameter = 0.0;
+        double hardness = 0.0;
+        int readCount = 0;  // 已读取的数据项数量
+        void reset() {
+            weight = thickness = diameter = hardness = 0.0;
+            readCount = 0;
+        }
+    };
+    MeasurementData m_pendingMeasurement;  // 待处理的测量数据
+
+    // 运行模式
+    OperationMode m_operationMode = OperationMode::Auto;  // 默认自动模式
 
     QTimer* m_dataReadTimer;  // 用于定时读取PLC数据
     // 新增：用于轮询M区202的定时器
@@ -110,18 +151,35 @@ private:
     QLineEdit* m_sampleRetentionEdit; // Yes/No
     QPushButton* m_openRecipeBtn;  // 打开配方按钮
 
-    // Real-time Data
+    // Real-time Data - 数据标签
     QLabel* m_weightLabel;
     QLabel* m_thicknessLabel;
     QLabel* m_diameterLabel;
     QLabel* m_hardnessLabel;
     
+    // Real-time Data - 手动/调试模式下的操作按钮
+    QPushButton* m_weightMeasureBtn;
+    QPushButton* m_weightZeroTareBtn;   // 清零/去皮合并按钮
+    QPushButton* m_thicknessMeasureBtn;
+    QPushButton* m_thicknessZeroTareBtn;
+    QPushButton* m_diameterMeasureBtn;
+    QPushButton* m_diameterZeroTareBtn;
+    QPushButton* m_hardnessMeasureBtn;
+    QPushButton* m_hardnessZeroTareBtn;
+    
+    // Real-time Data - 按钮容器（用于显示/隐藏）
+    QWidget* m_weightButtonsWidget;
+    QWidget* m_thicknessButtonsWidget;
+    QWidget* m_diameterButtonsWidget;
+    QWidget* m_hardnessButtonsWidget;
+    
     QLabel* m_materialCupLabel;
     QLabel* m_sampleCupLabel;
 
-    // Controls
+    // Controls - 启动/停止按钮及其容器
     QPushButton* m_startBtn;
     QPushButton* m_stopBtn;
+    QWidget* m_controlButtonsWidget;  // 启动/停止按钮容器
     
     // Modbus连接相关
     QPushButton* m_connectBtn;
