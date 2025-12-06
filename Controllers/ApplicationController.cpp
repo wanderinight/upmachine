@@ -112,6 +112,22 @@ void ApplicationController::handleLogout(QApplication& app)
         return;
     }
 
+    // 关闭所有与主窗口相关的模态对话框（如 QMessageBox）
+    const auto topLevelWidgets = QApplication::topLevelWidgets();
+    for (QWidget* widget : topLevelWidgets) {
+        // 跳过主窗口本身
+        if (widget == m_mainWindow.get()) {
+            continue;
+        }
+        // 关闭所有其他顶层窗口（包括 QMessageBox）
+        if (widget->isVisible()) {
+            widget->close();
+        }
+    }
+
+    // 处理事件队列，确保对话框已关闭
+    QApplication::processEvents();
+
     // 隐藏主窗口
     m_mainWindow->hide();
 
