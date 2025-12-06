@@ -29,6 +29,7 @@ private:
     bool ensureLicenseIsValid();
     bool initializeDatabase();
     bool authenticateUser(UserInfo& outUserInfo);
+    void handleLogout(QApplication& app);
     void setupVirtualKeyboard(QApplication& app);
     void teardownVirtualKeyboard(QApplication& app);
 

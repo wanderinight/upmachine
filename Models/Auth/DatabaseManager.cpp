@@ -189,6 +189,12 @@ bool DatabaseManager::executeSqlScript(const QString &sqlContent)
 
 bool DatabaseManager::validateUser(const QString &username, const QString &password, UserInfo &userInfo)
 {
+    // 确保数据库连接有效
+    if (!ensureDatabase()) {
+        qCritical() << "Database connection failed, cannot validate user";
+        return false;
+    }
+
     QSqlQuery query(m_database);
 
     // Query user basic information

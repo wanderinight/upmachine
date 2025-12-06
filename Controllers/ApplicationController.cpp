@@ -5,6 +5,7 @@
 #include <QDialog>
 #include <QMessageBox>
 #include <QObject>
+#include <QTimer>
 
 #include "Controllers/KeyboardEventFilter.h"
 #include "Models/Auth/DatabaseManager.h"
@@ -47,6 +48,11 @@ int ApplicationController::run(QApplication& app)
 
     m_mainWindow = std::make_unique<PharmQCS>();
     m_mainWindow->setUserInfo(userInfo);
+
+    // 连接退出登录信号
+    QObject::connect(m_mainWindow.get(), &PharmQCS::logoutRequested, [this, &app]() {
+        handleLogout(app);
+    });
 
     return app.exec();
 }
@@ -98,6 +104,46 @@ bool ApplicationController::authenticateUser(UserInfo& outUserInfo)
              << "Real name:" << outUserInfo.realName
              << "Roles:" << outUserInfo.roleNames.join(", ");
     return true;
+}
+
+void ApplicationController::handleLogout(QApplication& app)
+{
+    if (!m_mainWindow) {
+        return;
+    }
+
+    // 关闭所有与主窗口相关的模态对话框（如 QMessageBox）
+    const auto topLevelWidgets = QApplication::topLevelWidgets();
+    for (QWidget* widget : topLevelWidgets) {
+        // 跳过主窗口本身
+        if (widget == m_mainWindow.get()) {
+            continue;
+        }
+        // 关闭所有其他顶层窗口（包括 QMessageBox）
+        if (widget->isVisible()) {
+            widget->close();
+        }
+    }
+
+    // 处理事件队列，确保对话框已关闭
+    QApplication::processEvents();
+
+    // 隐藏主窗口
+    m_mainWindow->hide();
+
+    // 使用延迟来确保主窗口完全隐藏后再显示登录对话框
+    QTimer::singleShot(100, [this, &app]() {
+        // 显示登录对话框
+        UserInfo userInfo;
+        if (authenticateUser(userInfo)) {
+            // 登录成功，更新用户信息并重新显示主窗口
+            m_mainWindow->setUserInfo(userInfo);
+            m_mainWindow->showFullScreen();
+        } else {
+            // 登录取消或失败，退出应用
+            app.quit();
+        }
+    });
 }
 
 void ApplicationController::setupVirtualKeyboard(QApplication& app)
