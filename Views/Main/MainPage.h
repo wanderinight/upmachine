@@ -93,7 +93,7 @@ private:
     void askToLoadLastRecipe();  // 询问用户是否加载上次打开的配方
     
     // 脉冲触发数据读取相关方法
-    void startPulseTriggeredDataRead();  // 开始脉冲触发的数据读取
+    void startPulseTriggeredDataRead();  // 开始脉冲触发的数据读取（并行模式）
     void onPulseDataReadComplete();      // 脉冲触发的数据读取完成后处理
     void updateMeasurementDisplay(double weight, double thickness, double diameter, double hardness);  // 更新实时测量数据显示
     
@@ -125,13 +125,13 @@ private:
         double thickness = 0.0;
         double diameter = 0.0;
         double hardness = 0.0;
-        int readCount = 0;  // 已读取的数据项数量
+        int readCount = 0;  // 已读取的数据项数量（并行读取时用于判断是否收集齐所有数据）
         void reset() {
             weight = thickness = diameter = hardness = 0.0;
             readCount = 0;
         }
     };
-    MeasurementData m_pendingMeasurement;  // 待处理的测量数据
+    MeasurementData m_pendingMeasurement;  // 待处理的测量数据（并行读取模式下收集数据）
 
     // 运行模式
     OperationMode m_operationMode = OperationMode::Auto;  // 默认自动模式
