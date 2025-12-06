@@ -150,6 +150,57 @@ void PharmQCS::initTopHeader()
     m_topLayout = new QHBoxLayout(m_topContainer);
     m_topLayout->setContentsMargins(20, 10, 20, 10);
     m_topLayout->setSpacing(15);
+
+    // 创建退出登录按钮容器（将在 updateTopHeader 中添加到布局）
+    m_logoutContainer = new QWidget(m_topContainer);
+    QVBoxLayout* logoutLayout = new QVBoxLayout(m_logoutContainer);
+    logoutLayout->setContentsMargins(0, 0, 0, 0);
+    logoutLayout->setSpacing(5);
+    logoutLayout->setAlignment(Qt::AlignBottom | Qt::AlignHCenter);
+
+    // 标签
+    QLabel* logoutLabel = new QLabel("退出登录", m_logoutContainer);
+    logoutLabel->setAlignment(Qt::AlignCenter);
+    logoutLabel->setStyleSheet("color: #CCCCCC; font-size: 14px; font-family: Arial; font-weight: bold;");
+    logoutLayout->addWidget(logoutLabel);
+
+    // 按钮
+    m_logoutBtn = new QToolButton(m_logoutContainer);
+    m_logoutBtn->setText("🚪");
+    m_logoutBtn->setToolTip("退出登录");
+    m_logoutBtn->setFixedSize(90, 80);
+    m_logoutBtn->setCursor(Qt::PointingHandCursor);
+    m_logoutBtn->setObjectName("LogoutButton");
+    m_logoutBtn->setStyleSheet(R"(
+        QToolButton#LogoutButton { 
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
+                                      stop:0 #e6e6e6, 
+                                      stop:0.4 #dcdcdc,
+                                      stop:0.5 #c0c0c0,
+                                      stop:1.0 #a0a0a0);
+            border: 2px solid #FF4D4F;
+            border-radius: 10px;
+            color: #FF4D4F; 
+            font-size: 32px;
+            padding: 5px;
+        }
+        QToolButton#LogoutButton:hover { 
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
+                                      stop:0 #ffffff, 
+                                      stop:0.5 #dcdcdc,
+                                      stop:1.0 #b0b0b0);
+            border: 2px solid #FF7875;
+            color: #FF7875;
+        }
+        QToolButton#LogoutButton:pressed {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
+                                      stop:0 #d0d0d0, 
+                                      stop:0.5 #b0b0b0,
+                                      stop:1.0 #909090);
+        }
+    )");
+    connect(m_logoutBtn, &QToolButton::clicked, this, &PharmQCS::onLogoutClicked);
+    logoutLayout->addWidget(m_logoutBtn);
 }
 
 // --- Core Logic: Dynamic Header ---
@@ -182,6 +233,9 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
         }
 
         m_topLayout->addStretch();
+        
+        // 添加退出登录按钮到最右边
+        m_topLayout->addWidget(m_logoutContainer);
     }
     else {
         // === Mode B: Sub Page ===
@@ -233,6 +287,9 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
 
             // 4. Stretch
             m_topLayout->addStretch();
+            
+            // 添加退出登录按钮到最右边
+            m_topLayout->addWidget(m_logoutContainer);
         }
     }
 }
@@ -302,6 +359,10 @@ void PharmQCS::clearLayout(QLayout* layout)
     QLayoutItem* item;
     while ((item = layout->takeAt(0)) != nullptr) {
         if (item->widget()) {
+            // 不删除退出登录按钮容器，因为它是成员变量
+            if (item->widget() == m_logoutContainer) {
+                continue;
+            }
             delete item->widget();
         }
         delete item;
@@ -392,6 +453,22 @@ void PharmQCS::onRestoreCurrentRecipe()
     m_stackedWidget->setCurrentIndex(2);
     updateTopHeader(true, 0);
     updateButtonSelection(0);
+}
+
+void PharmQCS::onLogoutClicked()
+{
+    // 弹出确认对话框
+    QMessageBox::StandardButton reply = QMessageBox::question(
+        this,
+        "确认退出登录",
+        "确定要退出登录吗？\n\n退出后将返回登录界面。",
+        QMessageBox::Yes | QMessageBox::No,
+        QMessageBox::No
+    );
+
+    if (reply == QMessageBox::Yes) {
+        emit logoutRequested();
+    }
 }
 
 void PharmQCS::initStatusBar()

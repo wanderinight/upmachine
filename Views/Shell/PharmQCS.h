@@ -58,6 +58,10 @@ private slots:
     void onRestoreCurrentRecipe();
 
     void onRecipeListEditRequested(const QString& filePath);
+    void onLogoutClicked();
+
+signals:
+    void logoutRequested();
 
 private:
     // UI Components
@@ -79,6 +83,8 @@ private:
 
     QComboBox* m_connectionStatusCombo; // 联机状态下拉框
     QToolButton* m_settingsBtn;   // 设置按钮（齿轮图标）
+    QToolButton* m_logoutBtn;     // 退出登录按钮
+    QWidget* m_logoutContainer;   // 退出登录按钮容器
 
     QTimer* m_timer;
     
