@@ -102,6 +102,14 @@ private:
     QWidget* createMeasurementCard(const QString& title, const QString& unit, QLabel*& valueLabel, 
                                    QPushButton*& measureBtn, QPushButton*& zeroTareBtn);  // 创建测量数据卡片
     QString getRecordTypeString() const;  // 获取当前运行模式对应的记录类型字符串
+    
+    // 手动/调试模式下的单项测量方法
+    void onManualMeasureWeight();      // 手动测量重量
+    void onManualMeasureThickness();   // 手动测量厚度
+    void onManualMeasureDiameter();    // 手动测量直径
+    void onManualMeasureHardness();    // 手动测量硬度
+    void startManualSingleRead(quint16 address, const QString& name);  // 开始手动单项数据读取
+    void onManualSingleReadComplete(); // 手动单项数据读取完成后处理
 
     // 数据读取队列
     struct ReadRequest {
@@ -132,6 +140,12 @@ private:
         }
     };
     MeasurementData m_pendingMeasurement;  // 待处理的测量数据（并行读取模式下收集数据）
+    
+    // 手动/调试模式单项测量相关
+    bool m_isManualSingleRead = false;  // 是否是手动单项数据读取
+    quint16 m_manualReadAddress = 0;    // 手动读取的地址
+    QString m_manualReadName;           // 手动读取的数据名称
+    double m_manualReadValue = 0.0;     // 手动读取的数据值
 
     // 运行模式
     OperationMode m_operationMode = OperationMode::Auto;  // 默认自动模式
