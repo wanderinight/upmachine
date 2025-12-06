@@ -918,41 +918,35 @@ void MainPage::onReadPlcData()
         return;
     }
     
-    // 初始化读取队列 - 读取最终数据（按地址顺序）
-    if (m_readQueue.isEmpty()) {
-        m_readQueue.clear();
-        m_readQueue.append({ModbusAddress::DZone::FinalDataWeight, "重量"});      // D1102
-        m_readQueue.append({ModbusAddress::DZone::FinalDataThickness, "厚度"});    // D1104
-        m_readQueue.append({ModbusAddress::DZone::FinalDataDiameter, "直径"});     // D1106
-        m_readQueue.append({ModbusAddress::DZone::FinalDataHardness, "硬度"});     // D1108
-        m_currentReadIndex = 0;
-    }
-    
-    // 如果队列为空，重新初始化
-    if (m_currentReadIndex >= m_readQueue.size()) {
-        m_currentReadIndex = 0;
-    }
-    
-    // 串行读取：一次只读取一个
-    readNextData();
+    // 注意：此函数已不再用于脉冲触发的数据读取
+    // 脉冲触发的数据读取在 startPulseTriggeredDataRead() 中使用并行方式
+    // 此函数保留用于其他可能的周期性数据读取需求
 }
 
 void MainPage::readNextData()
 {
+    // 串行读取下一个数据
     if (m_currentReadIndex >= m_readQueue.size()) {
+        qDebug() << "[SERIAL-READ] All read requests completed, queue empty";
         return;
     }
     
     ReadRequest req = m_readQueue[m_currentReadIndex];
-    qDebug() << "读取" << req.name << "地址:" << req.address;
+    qDebug() << "[SERIAL-READ] Reading" << req.name << "address:" << req.address 
+             << "index:" << m_currentReadIndex << "/" << m_readQueue.size();
     
     bool ret = m_modbusClient->readHoldingRegisterReal(req.address);
     if (!ret) {
-        qDebug() << "读取" << req.name << "请求发送失败";
-        // 继续读取下一个
-        m_currentReadIndex++;
-        if (m_currentReadIndex < m_readQueue.size()) {
-            QTimer::singleShot(100, this, &MainPage::readNextData);
+        qWarning() << "[SERIAL-READ] Failed to send read request for" << req.name;
+        // 请求发送失败，恢复轮询
+        m_isPulseTriggeredRead = false;
+        m_pendingMeasurement.reset();
+        m_readQueue.clear();
+        m_currentReadIndex = 0;
+        m_waitingForRisingEdge = true;
+        m_lastPulseValue = false;
+        if (!m_pulsePollTimer->isActive()) {
+            m_pulsePollTimer->start();
         }
     }
 }
@@ -968,73 +962,94 @@ void MainPage::onHoldingRegisterRealReadCompleted(quint16 address, float value)
         if (m_isPulseTriggeredRead) {
             m_pendingMeasurement.weight = static_cast<double>(value);
             m_pendingMeasurement.readCount++;
+            qDebug() << "[SERIAL-READ] Weight received:" << value << " readCount:" << m_pendingMeasurement.readCount;
         }
-        qDebug() << "读取重量:" << value;
     }
     else if (address == FinalDataThickness) {
         if (m_isPulseTriggeredRead) {
             m_pendingMeasurement.thickness = static_cast<double>(value);
             m_pendingMeasurement.readCount++;
+            qDebug() << "[SERIAL-READ] Thickness received:" << value << " readCount:" << m_pendingMeasurement.readCount;
         }
-        qDebug() << "读取厚度:" << value;
     }
     else if (address == FinalDataDiameter) {
         if (m_isPulseTriggeredRead) {
             m_pendingMeasurement.diameter = static_cast<double>(value);
             m_pendingMeasurement.readCount++;
+            qDebug() << "[SERIAL-READ] Diameter received:" << value << " readCount:" << m_pendingMeasurement.readCount;
         }
-        qDebug() << "读取直径:" << value;
     }
     else if (address == FinalDataHardness) {
         if (m_isPulseTriggeredRead) {
             m_pendingMeasurement.hardness = static_cast<double>(value);
             m_pendingMeasurement.readCount++;
+            qDebug() << "[SERIAL-READ] Hardness received:" << value << " readCount:" << m_pendingMeasurement.readCount;
         }
-        qDebug() << "读取硬度:" << value;
     }
     else {
         qDebug() << "未处理的地址:" << address;
+        return;
     }
     
-    // 读取下一个数据（延迟100ms，避免请求过快）
-    m_currentReadIndex++;
-    if (m_currentReadIndex < m_readQueue.size()) {
-        QTimer::singleShot(100, this, &MainPage::readNextData);
-    } else {
-        // 所有数据读取完成
-        m_readQueue.clear();
-        m_currentReadIndex = 0;
+    // 串行读取：继续读取下一个
+    if (m_isPulseTriggeredRead) {
+        m_currentReadIndex++;
         
-        // 如果是脉冲触发的读取，执行后续处理（存数据库、更新UI、发确认信号）
-        if (m_isPulseTriggeredRead && m_pendingMeasurement.readCount == 4) {
-            onPulseDataReadComplete();
+        if (m_currentReadIndex < m_readQueue.size()) {
+            // 延迟50ms再读取下一个，避免Modbus通信拥堵
+            QTimer::singleShot(50, this, &MainPage::readNextData);
+        } else {
+            // 所有数据读取完成
+            qDebug() << "[SERIAL-READ] All 4 data items received, processing complete data set";
+            m_readQueue.clear();
+            m_currentReadIndex = 0;
+            
+            if (m_pendingMeasurement.readCount == 4) {
+                onPulseDataReadComplete();
+            } else {
+                qWarning() << "[SERIAL-READ] Data count mismatch, expected 4 but got" << m_pendingMeasurement.readCount;
+                // 数据不完整，恢复轮询
+                m_isPulseTriggeredRead = false;
+                m_pendingMeasurement.reset();
+                m_waitingForRisingEdge = true;
+                m_lastPulseValue = false;
+                if (!m_pulsePollTimer->isActive()) {
+                    m_pulsePollTimer->start();
+                }
+            }
         }
     }
 }
 
-// 开始脉冲触发的数据读取
+// 开始脉冲触发的数据读取（串行模式）
 void MainPage::startPulseTriggeredDataRead()
 {
     if (!m_modbusClient || !m_modbusClient->isConnected()) {
         qWarning() << "[PULSE-READ] Cannot read data: PLC not connected";
+        // 如果连接断开，恢复轮询
+        m_waitingForRisingEdge = true;
+        m_lastPulseValue = false;
+        if (!m_pulsePollTimer->isActive()) {
+            m_pulsePollTimer->start();
+        }
         return;
     }
     
-    qDebug() << "[PULSE-READ] Starting pulse-triggered data read";
+    qDebug() << "[PULSE-READ] Starting pulse-triggered data read (SERIAL MODE)";
     
     // 标记为脉冲触发的读取
     m_isPulseTriggeredRead = true;
     m_pendingMeasurement.reset();
     
-    // 初始化读取队列
+    // 初始化串行读取队列
     m_readQueue.clear();
-    m_readQueue.append({ModbusAddress::DZone::FinalDataWeight, "重量"});
-    m_readQueue.append({ModbusAddress::DZone::FinalDataThickness, "厚度"});
-    m_readQueue.append({ModbusAddress::DZone::FinalDataDiameter, "直径"});
-    m_readQueue.append({ModbusAddress::DZone::FinalDataHardness, "硬度"});
+    m_readQueue.append({ModbusAddress::DZone::FinalDataWeight, "重量"});      // D1102
+    m_readQueue.append({ModbusAddress::DZone::FinalDataThickness, "厚度"});    // D1104
+    m_readQueue.append({ModbusAddress::DZone::FinalDataDiameter, "直径"});     // D1106
+    m_readQueue.append({ModbusAddress::DZone::FinalDataHardness, "硬度"});     // D1108
     m_currentReadIndex = 0;
     
-    // 开始串行读取
+    // 开始串行读取第一个数据
     readNextData();
 }
 
@@ -1090,18 +1105,39 @@ void MainPage::onPulseDataReadComplete()
         if (m_modbusClient && m_modbusClient->isConnected()) {
             bool ok1 = m_modbusClient->writeCoil(ModbusAddress::MZone::UpperComputerPulseSignal, ModbusAddress::CoilOn);
             qDebug() << "[PULSE-READ] Set M" << ModbusAddress::MZone::UpperComputerPulseSignal << "= ON result:" << ok1;
+            
+            // 5. 150ms后将M201置0，并在M201 OFF后恢复M202轮询（不重置m_lastPulseValue，等待下降沿）
             QTimer::singleShot(150, this, [this]() {
                 if (m_modbusClient && m_modbusClient->isConnected()) {
                     bool ok0 = m_modbusClient->writeCoil(ModbusAddress::MZone::UpperComputerPulseSignal, ModbusAddress::CoilOff);
                     qDebug() << "[PULSE-READ] Set M" << ModbusAddress::MZone::UpperComputerPulseSignal << "= OFF result:" << ok0;
                 }
+                
+                // 6. M201设置为OFF后，恢复M202轮询
+                // 关键修复：不重置m_lastPulseValue，保持上一次读取的值
+                // 这样即使M202仍然是高电平，也不会检测到上升沿
+                // 只有等待M202变为低电平(下降沿)后，再变为高电平时才会触发
+                m_waitingForRisingEdge = true;  // 准备检测下一次上升沿
+                // 不修改 m_lastPulseValue，保持为true，等待下降沿
+                
+                if (!m_pulsePollTimer->isActive()) {
+                    m_pulsePollTimer->start();
+                    qDebug() << "[PULSE-READ] M201 OFF complete. M202 polling resumed. Waiting for falling edge then rising edge.";
+                }
             });
         }
     } else {
         qWarning() << "[PULSE-READ] Insert tablet_inspection_records FAILED.";
+        // 如果数据库插入失败，也需要恢复轮询
+        m_waitingForRisingEdge = true;
+        // 不修改 m_lastPulseValue，保持上一次的值
+        if (!m_pulsePollTimer->isActive()) {
+            m_pulsePollTimer->start();
+            qDebug() << "[PULSE-READ] Database insert failed. M202 polling resumed.";
+        }
     }
     
-    // 重置标志
+    // 7. 重置标志
     m_isPulseTriggeredRead = false;
     m_pendingMeasurement.reset();
 }
@@ -1124,10 +1160,6 @@ void MainPage::connectToPlc(const QString& ip, quint16 port, int unitId)
 {
     if (!m_modbusClient) {
         QMessageBox::warning(this, "连接失败", "Modbus客户端未初始化");
-        // 通知SettingsPage连接失败
-        if (m_settingsPage) {
-            emit plcConnectionStateChanged(false);
-        }
         return;
     }
     
@@ -1179,19 +1211,26 @@ void MainPage::onCoilReadCompleted(quint16 address, bool value)
         qDebug() << "[PULSE] Read M" << address << "value=" << value
                  << " lastPulse=" << m_lastPulseValue
                  << " waitingForRising=" << m_waitingForRisingEdge;
+        
         // 上升沿检测
         if (m_waitingForRisingEdge && !m_lastPulseValue && value) {
-            qDebug() << "[PULSE] Rising edge detected (0->1). Starting data read from PLC.";
-            // 检测到上升沿，开始从PLC读取实时数据
-            startPulseTriggeredDataRead();
-            m_waitingForRisingEdge = false; // 等待下降沿
-            qDebug() << "[PULSE] waitingForRisingEdge -> false (await falling edge).";
+            qDebug() << "[PULSE] Rising edge detected (0->1). Stopping M202 polling and starting data read.";
+            
+            // 1. 立即更新状态标志，防止重复触发
+            m_waitingForRisingEdge = false;
+            
+            // 2. 停止M202轮询
+            if (m_pulsePollTimer && m_pulsePollTimer->isActive()) {
+                m_pulsePollTimer->stop();
+                qDebug() << "[PULSE] M202 polling timer stopped.";
+            }
+            
+            // 3. 延迟一小段时间再发送数据读取请求，避免Modbus通信拥堵
+            QTimer::singleShot(50, this, [this]() {
+                startPulseTriggeredDataRead();
+            });
         }
-        // 下降沿检测
-        if (m_lastPulseValue && !value) {
-            m_waitingForRisingEdge = true;
-            qDebug() << "[PULSE] Falling edge detected (1->0). Ready for next capture.";
-        }
+        
         m_lastPulseValue = value;
     } else if (address == ModbusAddress::MZone::AutoRunStart) {
         // 监控M111变化：当M111从1变为0，停止轮询并关闭加载提示，然后开始M202轮询
@@ -1209,11 +1248,13 @@ void MainPage::onCoilReadCompleted(quint16 address, bool value)
                 m_loadingDialog->deleteLater();
                 m_loadingDialog = nullptr;
             }
-            // 然后才开始轮询M202
-            if (!m_pulsePollTimer->isActive()) {
-                m_pulsePollTimer->start();
-                qDebug() << "[PULSE] Start polling M" << ModbusAddress::MZone::LowerComputerPulseSignal;
-            }
+            // 延迟一小段时间再开始M202轮询，避免与其他请求冲突
+            QTimer::singleShot(100, this, [this]() {
+                if (!m_pulsePollTimer->isActive()) {
+                    m_pulsePollTimer->start();
+                    qDebug() << "[PULSE] Start polling M" << ModbusAddress::MZone::LowerComputerPulseSignal;
+                }
+            });
         }
         lastM111 = current;
     } else if (address == ModbusAddress::MZone::AutoRunStop) {
