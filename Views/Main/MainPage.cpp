@@ -302,6 +302,12 @@ void MainPage::setupUI()
     connect(m_stopBtn, &QPushButton::clicked, this, &MainPage::onStopClicked);
     connect(m_connectBtn, &QPushButton::clicked, this, &MainPage::onConnectClicked);
     connect(m_disconnectBtn, &QPushButton::clicked, this, &MainPage::onDisconnectClicked);
+    
+    // 连接手动/调试模式下的测量按钮信号
+    connect(m_weightMeasureBtn, &QPushButton::clicked, this, &MainPage::onManualMeasureWeight);
+    connect(m_thicknessMeasureBtn, &QPushButton::clicked, this, &MainPage::onManualMeasureThickness);
+    connect(m_diameterMeasureBtn, &QPushButton::clicked, this, &MainPage::onManualMeasureDiameter);
+    connect(m_hardnessMeasureBtn, &QPushButton::clicked, this, &MainPage::onManualMeasureHardness);
 }
 
 // 创建测量数据卡片（包含数值显示和操作按钮）
@@ -955,9 +961,19 @@ void MainPage::onHoldingRegisterRealReadCompleted(quint16 address, float value)
 {
     using namespace ModbusAddress::DZone;
     
-    qDebug() << "收到数据读取完成信号 - 地址:" << address << "值:" << value << "isPulseTriggered:" << m_isPulseTriggeredRead;
+    qDebug() << "收到数据读取完成信号 - 地址:" << address << "值:" << value 
+             << "isPulseTriggered:" << m_isPulseTriggeredRead
+             << "isManualSingleRead:" << m_isManualSingleRead;
     
-    // 根据地址更新对应的数据
+    // 处理手动单项读取
+    if (m_isManualSingleRead && address == m_manualReadAddress) {
+        m_manualReadValue = static_cast<double>(value);
+        qDebug() << "[MANUAL-READ]" << m_manualReadName << "received:" << value;
+        onManualSingleReadComplete();
+        return;
+    }
+    
+    // 根据地址更新对应的数据（自动模式脉冲触发读取）
     if (address == FinalDataWeight) {
         if (m_isPulseTriggeredRead) {
             m_pendingMeasurement.weight = static_cast<double>(value);
@@ -1225,7 +1241,7 @@ void MainPage::onCoilReadCompleted(quint16 address, bool value)
                 qDebug() << "[PULSE] M202 polling timer stopped.";
             }
             
-            // 3. 延迟一小段时间再发送数据读取请求，避免Modbus通信拥堵
+            // 3. 延迟一小段时间再发送数据读取请求，避免Modbus通信拥塞
             QTimer::singleShot(50, this, [this]() {
                 startPulseTriggeredDataRead();
             });
@@ -1284,4 +1300,128 @@ void MainPage::onPulsePollTimeout()
     if (!m_modbusClient->readCoil(ModbusAddress::MZone::LowerComputerPulseSignal)) {
         qDebug() << "读取 M" << ModbusAddress::MZone::LowerComputerPulseSignal << "请求发送失败";
     }
+}
+
+// ==================== 手动/调试模式下的单项测量方法 ====================
+
+// 手动测量重量
+void MainPage::onManualMeasureWeight()
+{
+    qDebug() << "[MANUAL] Weight measure button clicked";
+    startManualSingleRead(ModbusAddress::DZone::FinalDataWeight, "重量");
+}
+
+// 手动测量厚度
+void MainPage::onManualMeasureThickness()
+{
+    qDebug() << "[MANUAL] Thickness measure button clicked";
+    startManualSingleRead(ModbusAddress::DZone::FinalDataThickness, "厚度");
+}
+
+// 手动测量直径
+void MainPage::onManualMeasureDiameter()
+{
+    qDebug() << "[MANUAL] Diameter measure button clicked";
+    startManualSingleRead(ModbusAddress::DZone::FinalDataDiameter, "直径");
+}
+
+// 手动测量硬度
+void MainPage::onManualMeasureHardness()
+{
+    qDebug() << "[MANUAL] Hardness measure button clicked";
+    startManualSingleRead(ModbusAddress::DZone::FinalDataHardness, "硬度");
+}
+
+// 开始手动单项数据读取
+void MainPage::startManualSingleRead(quint16 address, const QString& name)
+{
+    // 检查是否是手动或调试模式
+    if (m_operationMode == OperationMode::Auto) {
+        qWarning() << "[MANUAL-READ] Cannot manual read in Auto mode";
+        QMessageBox::warning(this, "模式错误", "自动模式下不能手动测量，请切换到手动或调试模式。");
+        return;
+    }
+    
+    // 检查PLC连接
+    if (!m_modbusClient || !m_modbusClient->isConnected()) {
+        qWarning() << "[MANUAL-READ] PLC not connected";
+        QMessageBox::warning(this, "未连接", "PLC未连接，无法读取数据。");
+        return;
+    }
+    
+    // 检查是否已有读取正在进行
+    if (m_isManualSingleRead || m_isPulseTriggeredRead) {
+        qWarning() << "[MANUAL-READ] Another read operation is in progress";
+        QMessageBox::warning(this, "操作中", "正在读取数据，请稍后再试。");
+        return;
+    }
+    
+    qDebug() << "[MANUAL-READ] Starting manual single read for" << name << "address:" << address;
+    
+    // 设置手动读取状态
+    m_isManualSingleRead = true;
+    m_manualReadAddress = address;
+    m_manualReadName = name;
+    m_manualReadValue = 0.0;
+    
+    // 发送读取请求
+    bool ret = m_modbusClient->readHoldingRegisterReal(address);
+    if (!ret) {
+        qWarning() << "[MANUAL-READ] Failed to send read request for" << name;
+        m_isManualSingleRead = false;
+        QMessageBox::warning(this, "读取失败", QString("发送%1读取请求失败。").arg(name));
+    }
+}
+
+// 手动单项数据读取完成后处理
+void MainPage::onManualSingleReadComplete()
+{
+    qDebug() << "[MANUAL-READ] Single read complete for" << m_manualReadName << "value:" << m_manualReadValue;
+    
+    // 1. 根据读取的数据类型更新对应的UI显示，其他数据为0
+    double weight = 0.0, thickness = 0.0, diameter = 0.0, hardness = 0.0;
+    
+    using namespace ModbusAddress::DZone;
+    if (m_manualReadAddress == FinalDataWeight) {
+        weight = m_manualReadValue;
+        m_weightLabel->setText(QString::number(weight, 'f', 2));
+    } else if (m_manualReadAddress == FinalDataThickness) {
+        thickness = m_manualReadValue;
+        m_thicknessLabel->setText(QString::number(thickness, 'f', 2));
+    } else if (m_manualReadAddress == FinalDataDiameter) {
+        diameter = m_manualReadValue;
+        m_diameterLabel->setText(QString::number(diameter, 'f', 2));
+    } else if (m_manualReadAddress == FinalDataHardness) {
+        hardness = m_manualReadValue;
+        m_hardnessLabel->setText(QString::number(hardness, 'f', 2));
+    }
+    
+    qDebug() << "[MANUAL-READ] UI updated for" << m_manualReadName;
+    
+    // 2. 获取当前运行模式对应的记录类型
+    QString recordType = getRecordTypeString();
+    qDebug() << "[MANUAL-READ] Record type:" << recordType;
+    
+    // 3. 存入数据库（只有读取的数据有值，其他为0）
+    bool inserted = (m_dbManager && m_dbManager->insertTabletInspectionRecord(
+        m_currentBatch,
+        weight,
+        thickness,
+        diameter,
+        hardness,
+        recordType
+    ));
+    
+    if (inserted) {
+        qDebug() << "[MANUAL-READ] Insert tablet_inspection_records SUCCESS - " << m_manualReadName << ":" << m_manualReadValue;
+    } else {
+        qWarning() << "[MANUAL-READ] Insert tablet_inspection_records FAILED.";
+        QMessageBox::warning(this, "保存失败", "数据保存到数据库失败。");
+    }
+    
+    // 4. 重置手动读取状态
+    m_isManualSingleRead = false;
+    m_manualReadAddress = 0;
+    m_manualReadName.clear();
+    m_manualReadValue = 0.0;
 }
