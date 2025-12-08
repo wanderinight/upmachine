@@ -308,6 +308,12 @@ void MainPage::setupUI()
     connect(m_thicknessMeasureBtn, &QPushButton::clicked, this, &MainPage::onManualMeasureThickness);
     connect(m_diameterMeasureBtn, &QPushButton::clicked, this, &MainPage::onManualMeasureDiameter);
     connect(m_hardnessMeasureBtn, &QPushButton::clicked, this, &MainPage::onManualMeasureHardness);
+    
+    // 连接清零/去皮按钮信号
+    connect(m_weightZeroTareBtn, &QPushButton::clicked, this, &MainPage::onZeroTareWeight);
+    connect(m_thicknessZeroTareBtn, &QPushButton::clicked, this, &MainPage::onZeroTareThickness);
+    connect(m_diameterZeroTareBtn, &QPushButton::clicked, this, &MainPage::onZeroTareDiameter);
+    connect(m_hardnessZeroTareBtn, &QPushButton::clicked, this, &MainPage::onZeroTareHardness);
 }
 
 // 创建测量数据卡片（包含数值显示和操作按钮）
@@ -1376,33 +1382,46 @@ void MainPage::startManualSingleRead(quint16 address, const QString& name)
 // 手动单项数据读取完成后处理
 void MainPage::onManualSingleReadComplete()
 {
-    qDebug() << "[MANUAL-READ] Single read complete for" << m_manualReadName << "value:" << m_manualReadValue;
+    qDebug() << "[MANUAL-READ] Single read complete for" << m_manualReadName << "raw value:" << m_manualReadValue;
     
-    // 1. 根据读取的数据类型更新对应的UI显示，其他数据为0
+    // 1. 根据读取的数据类型，减去对应的零点值，计算实际显示值
     double weight = 0.0, thickness = 0.0, diameter = 0.0, hardness = 0.0;
+    double displayValue = 0.0;
     
     using namespace ModbusAddress::DZone;
     if (m_manualReadAddress == FinalDataWeight) {
-        weight = m_manualReadValue;
-        m_weightLabel->setText(QString::number(weight, 'f', 2));
+        displayValue = m_manualReadValue - m_weightZeroPoint;
+        weight = displayValue;
+        m_weightLabel->setText(QString::number(displayValue, 'f', 2));
+        qDebug() << "[MANUAL-READ] Weight: raw=" << m_manualReadValue 
+                 << " zero=" << m_weightZeroPoint << " display=" << displayValue;
     } else if (m_manualReadAddress == FinalDataThickness) {
-        thickness = m_manualReadValue;
-        m_thicknessLabel->setText(QString::number(thickness, 'f', 2));
+        displayValue = m_manualReadValue - m_thicknessZeroPoint;
+        thickness = displayValue;
+        m_thicknessLabel->setText(QString::number(displayValue, 'f', 2));
+        qDebug() << "[MANUAL-READ] Thickness: raw=" << m_manualReadValue 
+                 << " zero=" << m_thicknessZeroPoint << " display=" << displayValue;
     } else if (m_manualReadAddress == FinalDataDiameter) {
-        diameter = m_manualReadValue;
-        m_diameterLabel->setText(QString::number(diameter, 'f', 2));
+        displayValue = m_manualReadValue - m_diameterZeroPoint;
+        diameter = displayValue;
+        m_diameterLabel->setText(QString::number(displayValue, 'f', 2));
+        qDebug() << "[MANUAL-READ] Diameter: raw=" << m_manualReadValue 
+                 << " zero=" << m_diameterZeroPoint << " display=" << displayValue;
     } else if (m_manualReadAddress == FinalDataHardness) {
-        hardness = m_manualReadValue;
-        m_hardnessLabel->setText(QString::number(hardness, 'f', 2));
+        displayValue = m_manualReadValue - m_hardnessZeroPoint;
+        hardness = displayValue;
+        m_hardnessLabel->setText(QString::number(displayValue, 'f', 2));
+        qDebug() << "[MANUAL-READ] Hardness: raw=" << m_manualReadValue 
+                 << " zero=" << m_hardnessZeroPoint << " display=" << displayValue;
     }
     
-    qDebug() << "[MANUAL-READ] UI updated for" << m_manualReadName;
+    qDebug() << "[MANUAL-READ] UI updated for" << m_manualReadName << "display value:" << displayValue;
     
     // 2. 获取当前运行模式对应的记录类型
     QString recordType = getRecordTypeString();
     qDebug() << "[MANUAL-READ] Record type:" << recordType;
     
-    // 3. 存入数据库（只有读取的数据有值，其他为0）
+    // 3. 存入数据库（保存的是减去零点后的计算值，其他数据为0）
     bool inserted = (m_dbManager && m_dbManager->insertTabletInspectionRecord(
         m_currentBatch,
         weight,
@@ -1413,7 +1432,7 @@ void MainPage::onManualSingleReadComplete()
     ));
     
     if (inserted) {
-        qDebug() << "[MANUAL-READ] Insert tablet_inspection_records SUCCESS - " << m_manualReadName << ":" << m_manualReadValue;
+        qDebug() << "[MANUAL-READ] Insert tablet_inspection_records SUCCESS - " << m_manualReadName << ":" << displayValue;
     } else {
         qWarning() << "[MANUAL-READ] Insert tablet_inspection_records FAILED.";
         QMessageBox::warning(this, "保存失败", "数据保存到数据库失败。");
@@ -1424,4 +1443,114 @@ void MainPage::onManualSingleReadComplete()
     m_manualReadAddress = 0;
     m_manualReadName.clear();
     m_manualReadValue = 0.0;
+}
+
+// ==================== 清零/去皮方法 ====================
+
+// 重量清零/去皮
+void MainPage::onZeroTareWeight()
+{
+    // 检查是否是手动或调试模式
+    if (m_operationMode == OperationMode::Auto) {
+        qWarning() << "[ZERO-TARE] Cannot zero/tare in Auto mode";
+        QMessageBox::warning(this, "模式错误", "自动模式下不能清零/去皮，请切换到手动或调试模式。");
+        return;
+    }
+    
+    // 获取当前显示值
+    bool ok;
+    double currentValue = m_weightLabel->text().toDouble(&ok);
+    if (!ok) {
+        currentValue = 0.0;
+    }
+    
+    // 计算新的零点值：当前零点 + 当前显示值
+    m_weightZeroPoint += currentValue;
+    
+    // 将显示值设为0
+    m_weightLabel->setText("0.00");
+    
+    qDebug() << "[ZERO-TARE] Weight zero point set to:" << m_weightZeroPoint 
+             << "(added current display:" << currentValue << ")";
+}
+
+// 厚度清零/去皮
+void MainPage::onZeroTareThickness()
+{
+    // 检查是否是手动或调试模式
+    if (m_operationMode == OperationMode::Auto) {
+        qWarning() << "[ZERO-TARE] Cannot zero/tare in Auto mode";
+        QMessageBox::warning(this, "模式错误", "自动模式下不能清零/去皮，请切换到手动或调试模式。");
+        return;
+    }
+    
+    // 获取当前显示值
+    bool ok;
+    double currentValue = m_thicknessLabel->text().toDouble(&ok);
+    if (!ok) {
+        currentValue = 0.0;
+    }
+    
+    // 计算新的零点值：当前零点 + 当前显示值
+    m_thicknessZeroPoint += currentValue;
+    
+    // 将显示值设为0
+    m_thicknessLabel->setText("0.00");
+    
+    qDebug() << "[ZERO-TARE] Thickness zero point set to:" << m_thicknessZeroPoint 
+             << "(added current display:" << currentValue << ")";
+}
+
+// 直径清零/去皮
+void MainPage::onZeroTareDiameter()
+{
+    // 检查是否是手动或调试模式
+    if (m_operationMode == OperationMode::Auto) {
+        qWarning() << "[ZERO-TARE] Cannot zero/tare in Auto mode";
+        QMessageBox::warning(this, "模式错误", "自动模式下不能清零/去皮，请切换到手动或调试模式。");
+        return;
+    }
+    
+    // 获取当前显示值
+    bool ok;
+    double currentValue = m_diameterLabel->text().toDouble(&ok);
+    if (!ok) {
+        currentValue = 0.0;
+    }
+    
+    // 计算新的零点值：当前零点 + 当前显示值
+    m_diameterZeroPoint += currentValue;
+    
+    // 将显示值设为0
+    m_diameterLabel->setText("0.00");
+    
+    qDebug() << "[ZERO-TARE] Diameter zero point set to:" << m_diameterZeroPoint 
+             << "(added current display:" << currentValue << ")";
+}
+
+// 硬度清零/去皮
+void MainPage::onZeroTareHardness()
+{
+    // 检查是否是手动或调试模式
+    if (m_operationMode == OperationMode::Auto) {
+        qWarning() << "[ZERO-TARE] Cannot zero/tare in Auto mode";
+        QMessageBox::warning(this, "模式错误", "自动模式下不能清零/去皮，请切换到手动或调试模式。");
+        return;
+    }
+    
+    // 获取当前显示值
+    bool ok;
+    double currentValue = m_hardnessLabel->text().toDouble(&ok);
+    if (!ok) {
+        currentValue = 0.0;
+    }
+    
+    // 计算新的零点值：当前零点 + 当前显示值
+    m_hardnessZeroPoint += currentValue;
+    
+    // 将显示值设为0
+    m_hardnessLabel->setText("0.00");
+    
+    qDebug() << "[ZERO-TARE] Hardness zero point set to:" << m_hardnessZeroPoint 
+             << "(added current display:" << currentValue << ")";
 }

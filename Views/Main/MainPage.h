@@ -110,6 +110,12 @@ private:
     void onManualMeasureHardness();    // 手动测量硬度
     void startManualSingleRead(quint16 address, const QString& name);  // 开始手动单项数据读取
     void onManualSingleReadComplete(); // 手动单项数据读取完成后处理
+    
+    // 清零/去皮方法
+    void onZeroTareWeight();           // 重量清零/去皮
+    void onZeroTareThickness();        // 厚度清零/去皮
+    void onZeroTareDiameter();         // 直径清零/去皮
+    void onZeroTareHardness();         // 硬度清零/去皮
 
     // 数据读取队列
     struct ReadRequest {
@@ -146,6 +152,12 @@ private:
     quint16 m_manualReadAddress = 0;    // 手动读取的地址
     QString m_manualReadName;           // 手动读取的数据名称
     double m_manualReadValue = 0.0;     // 手动读取的数据值
+    
+    // 零点值（手动/调试模式下使用，默认为0）
+    double m_weightZeroPoint = 0.0;     // 重量零点
+    double m_thicknessZeroPoint = 0.0;  // 厚度零点
+    double m_diameterZeroPoint = 0.0;   // 直径零点
+    double m_hardnessZeroPoint = 0.0;   // 硬度零点
 
     // 运行模式
     OperationMode m_operationMode = OperationMode::Auto;  // 默认自动模式
