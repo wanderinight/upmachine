@@ -71,6 +71,12 @@ public:
     bool insertTabletInspectionRecord(const QString &batch, double weight, double thickness, 
                                        double diameter, double hardness, 
                                        const QString &recordType = "auto");
+    
+    // 查询指定时间范围内的测量记录（用于测量小节显示）
+    QList<QVariantMap> getInspectionRecordsByTimeRange(const QString &batch, 
+                                                        const QDateTime &startTime, 
+                                                        const QDateTime &endTime,
+                                                        const QString &recordType = "auto");
 
     // Database maintenance
     bool backupDatabase(const QString &backupPath);

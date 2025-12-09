@@ -19,6 +19,8 @@
 #include <QStandardPaths>
 #include <QSettings>
 #include <QShowEvent>
+#include <QStackedWidget>
+#include <QTableWidget>
 #include "Models/Auth/DatabaseManager.h" // For UserInfo struct
 #include "Models/Comm/ModbusTcpClient.h"
 #include "Models/Hardware/HardwareAddressMapping.h"
@@ -81,6 +83,11 @@ private slots:
     void onCoilReadCompleted(quint16 address, bool value);
     // 新增：轮询定时器触发
     void onPulsePollTimeout();
+    
+    // 测量小节相关槽函数
+    void onRefreshSectionClicked();     // 刷新测量小节数据
+    void onSwitchToCurrentView();       // 切换到当前值视图
+    void onSwitchToSectionView();       // 切换到测量小节视图
 
 private:
     void setupUI();
@@ -116,6 +123,13 @@ private:
     void onZeroTareThickness();        // 厚度清零/去皮
     void onZeroTareDiameter();         // 直径清零/去皮
     void onZeroTareHardness();         // 硬度清零/去皮
+    
+    // 测量小节相关方法
+    void setupMeasurementDataSection();  // 设置实时测量数据区域（包含当前值和测量小节）
+    void updateSectionData();            // 更新测量小节数据
+    int calculateCurrentSectionIndex();  // 计算当前小节索引
+    QDateTime getSectionStartTime(int sectionIndex);  // 获取指定小节的开始时间
+    QDateTime getSectionEndTime(int sectionIndex);    // 获取指定小节的结束时间
 
     // 数据读取队列
     struct ReadRequest {
@@ -161,6 +175,18 @@ private:
 
     // 运行模式
     OperationMode m_operationMode = OperationMode::Auto;  // 默认自动模式
+
+    // 测量小节相关成员
+    QDateTime m_autoStartTime;           // 自动模式启动时间
+    int m_detectionInterval = 30;        // 检测间隔（分钟），默认30分钟
+    QStackedWidget* m_measurementStack;  // 当前值/测量小节切换容器
+    QWidget* m_currentValueWidget;       // 当前值界面
+    QWidget* m_sectionViewWidget;        // 测量小节界面
+    QTableWidget* m_sectionTable;        // 测量小节数据表格
+    QPushButton* m_switchToCurrentBtn;   // 切换到当前值按钮
+    QPushButton* m_switchToSectionBtn;   // 切换到测量小节按钮
+    QPushButton* m_refreshSectionBtn;    // 刷新测量小节按钮
+    QLabel* m_sectionInfoLabel;          // 小节信息标签（显示当前小节号和时间范围）
 
     QTimer* m_dataReadTimer;  // 用于定时读取PLC数据
     // 新增：用于轮询M区202的定时器

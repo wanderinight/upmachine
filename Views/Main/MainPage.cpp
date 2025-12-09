@@ -13,6 +13,9 @@
 #include <QShowEvent>
 #include <QCoreApplication>
 #include <QFileInfo>
+#include <QStackedWidget>
+#include <QTableWidget>
+#include <QHeaderView>
 
 MainPage::MainPage(QWidget *parent)
     : QWidget(parent)
@@ -36,6 +39,15 @@ MainPage::MainPage(QWidget *parent)
     , m_diameterButtonsWidget(nullptr)
     , m_hardnessButtonsWidget(nullptr)
     , m_controlButtonsWidget(nullptr)
+    , m_detectionInterval(30)  // 默认30分钟
+    , m_measurementStack(nullptr)
+    , m_currentValueWidget(nullptr)
+    , m_sectionViewWidget(nullptr)
+    , m_sectionTable(nullptr)
+    , m_switchToCurrentBtn(nullptr)
+    , m_switchToSectionBtn(nullptr)
+    , m_refreshSectionBtn(nullptr)
+    , m_sectionInfoLabel(nullptr)
 {
     // 创建Modbus客户端
     m_modbusClient = new ModbusTcpClient(this);
@@ -186,23 +198,9 @@ void MainPage::setupUI()
 
     mainLayout->addWidget(productGroup);
 
-    // --- Real-time Data Section ---
-    QGroupBox* dataGroup = new QGroupBox("实时测量数据", this);
-    QGridLayout* dataLayout = new QGridLayout(dataGroup);
-    dataLayout->setContentsMargins(15, 20, 15, 15);
-    dataLayout->setSpacing(15);
-
-    // 使用新的createMeasurementCard方法创建测量卡片
-    dataLayout->addWidget(createMeasurementCard("重量", "mg", m_weightLabel, 
-                          m_weightMeasureBtn, m_weightZeroTareBtn), 0, 0);
-    dataLayout->addWidget(createMeasurementCard("厚度", "mm", m_thicknessLabel, 
-                          m_thicknessMeasureBtn, m_thicknessZeroTareBtn), 0, 1);
-    dataLayout->addWidget(createMeasurementCard("直径", "mm", m_diameterLabel, 
-                          m_diameterMeasureBtn, m_diameterZeroTareBtn), 0, 2);
-    dataLayout->addWidget(createMeasurementCard("硬度", "N", m_hardnessLabel, 
-                          m_hardnessMeasureBtn, m_hardnessZeroTareBtn), 0, 3);
-
-    mainLayout->addWidget(dataGroup);
+    // --- Real-time Data Section (使用新的设置方法) ---
+    setupMeasurementDataSection();
+    mainLayout->addWidget(m_measurementStack->parentWidget()); // 添加包含切换按钮的容器
 
     // --- Machine State Section ---
     QGroupBox* stateGroup = new QGroupBox("设备状态", this);
@@ -314,6 +312,379 @@ void MainPage::setupUI()
     connect(m_thicknessZeroTareBtn, &QPushButton::clicked, this, &MainPage::onZeroTareThickness);
     connect(m_diameterZeroTareBtn, &QPushButton::clicked, this, &MainPage::onZeroTareDiameter);
     connect(m_hardnessZeroTareBtn, &QPushButton::clicked, this, &MainPage::onZeroTareHardness);
+}
+
+// 设置实时测量数据区域（包含当前值和测量小节两个视图）
+void MainPage::setupMeasurementDataSection()
+{
+    // 创建外层容器（包含切换按钮和堆叠窗口）
+    QGroupBox* dataGroup = new QGroupBox("实时测量数据", this);
+    QVBoxLayout* dataGroupLayout = new QVBoxLayout(dataGroup);
+    dataGroupLayout->setContentsMargins(15, 20, 15, 15);
+    dataGroupLayout->setSpacing(10);
+    
+    // --- 视图切换按钮区域（仅自动模式显示） ---
+    QWidget* switchBtnWidget = new QWidget(this);
+    switchBtnWidget->setObjectName("switchBtnWidget");
+    QHBoxLayout* switchLayout = new QHBoxLayout(switchBtnWidget);
+    switchLayout->setContentsMargins(0, 0, 0, 5);
+    switchLayout->setSpacing(10);
+    
+    m_switchToCurrentBtn = new QPushButton("当前值", this);
+    m_switchToCurrentBtn->setFixedSize(80, 28);
+    m_switchToCurrentBtn->setCheckable(true);
+    m_switchToCurrentBtn->setChecked(true);
+    
+    m_switchToSectionBtn = new QPushButton("测量小节", this);
+    m_switchToSectionBtn->setFixedSize(80, 28);
+    m_switchToSectionBtn->setCheckable(true);
+    
+    QString switchBtnStyle = 
+        "QPushButton {"
+        "  background-color: #F0F0F0;"
+        "  color: #666;"
+        "  font-size: 12px;"
+        "  font-weight: 500;"
+        "  border: 1px solid #D9D9D9;"
+        "  border-radius: 4px;"
+        "}"
+        "QPushButton:hover {"
+        "  background-color: #E8E8E8;"
+        "}"
+        "QPushButton:checked {"
+        "  background-color: #0050B3;"
+        "  color: white;"
+        "  border: 1px solid #0050B3;"
+        "}";
+    m_switchToCurrentBtn->setStyleSheet(switchBtnStyle);
+    m_switchToSectionBtn->setStyleSheet(switchBtnStyle);
+    
+    switchLayout->addWidget(m_switchToCurrentBtn);
+    switchLayout->addWidget(m_switchToSectionBtn);
+    switchLayout->addStretch();
+    
+    connect(m_switchToCurrentBtn, &QPushButton::clicked, this, &MainPage::onSwitchToCurrentView);
+    connect(m_switchToSectionBtn, &QPushButton::clicked, this, &MainPage::onSwitchToSectionView);
+    
+    dataGroupLayout->addWidget(switchBtnWidget);
+    
+    // --- 堆叠窗口（切换当前值/测量小节视图） ---
+    m_measurementStack = new QStackedWidget(this);
+    
+    // === 当前值视图 ===
+    m_currentValueWidget = new QWidget(this);
+    QGridLayout* currentLayout = new QGridLayout(m_currentValueWidget);
+    currentLayout->setContentsMargins(0, 0, 0, 0);
+    currentLayout->setSpacing(15);
+    
+    // 使用createMeasurementCard方法创建测量卡片
+    currentLayout->addWidget(createMeasurementCard("重量", "mg", m_weightLabel, 
+                          m_weightMeasureBtn, m_weightZeroTareBtn), 0, 0);
+    currentLayout->addWidget(createMeasurementCard("厚度", "mm", m_thicknessLabel, 
+                          m_thicknessMeasureBtn, m_thicknessZeroTareBtn), 0, 1);
+    currentLayout->addWidget(createMeasurementCard("直径", "mm", m_diameterLabel, 
+                          m_diameterMeasureBtn, m_diameterZeroTareBtn), 0, 2);
+    currentLayout->addWidget(createMeasurementCard("硬度", "N", m_hardnessLabel, 
+                          m_hardnessMeasureBtn, m_hardnessZeroTareBtn), 0, 3);
+    
+    m_measurementStack->addWidget(m_currentValueWidget);
+    
+    // === 测量小节视图 ===
+    m_sectionViewWidget = new QWidget(this);
+    QVBoxLayout* sectionLayout = new QVBoxLayout(m_sectionViewWidget);
+    sectionLayout->setContentsMargins(0, 0, 0, 0);
+    sectionLayout->setSpacing(10);
+    
+    // 小节信息和刷新按钮区域
+    QWidget* sectionHeaderWidget = new QWidget(this);
+    QHBoxLayout* sectionHeaderLayout = new QHBoxLayout(sectionHeaderWidget);
+    sectionHeaderLayout->setContentsMargins(0, 0, 0, 0);
+    sectionHeaderLayout->setSpacing(15);
+    
+    m_sectionInfoLabel = new QLabel("小节: -- | 时间范围: -- 至 --", this);
+    m_sectionInfoLabel->setStyleSheet("color: #666; font-size: 12px;");
+    
+    m_refreshSectionBtn = new QPushButton("刷新", this);
+    m_refreshSectionBtn->setFixedSize(60, 26);
+    m_refreshSectionBtn->setStyleSheet(
+        "QPushButton {"
+        "  background-color: #1890FF;"
+        "  color: white;"
+        "  font-size: 12px;"
+        "  font-weight: bold;"
+        "  border: none;"
+        "  border-radius: 4px;"
+        "}"
+        "QPushButton:hover {"
+        "  background-color: #40A9FF;"
+        "}"
+        "QPushButton:pressed {"
+        "  background-color: #096DD9;"
+        "}"
+    );
+    connect(m_refreshSectionBtn, &QPushButton::clicked, this, &MainPage::onRefreshSectionClicked);
+    
+    sectionHeaderLayout->addWidget(m_sectionInfoLabel);
+    sectionHeaderLayout->addStretch();
+    sectionHeaderLayout->addWidget(m_refreshSectionBtn);
+    
+    sectionLayout->addWidget(sectionHeaderWidget);
+    
+    // 测量小节数据表格
+    m_sectionTable = new QTableWidget(this);
+    m_sectionTable->setColumnCount(5);
+    m_sectionTable->setHorizontalHeaderLabels({"序号", "重量(mg)", "厚度(mm)", "直径(mm)", "硬度(N)"});
+    m_sectionTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_sectionTable->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_sectionTable->setAlternatingRowColors(true);
+    m_sectionTable->horizontalHeader()->setStretchLastSection(true);
+    m_sectionTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    m_sectionTable->setMinimumHeight(150);
+    
+    // 启用滚动条
+    m_sectionTable->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    m_sectionTable->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    m_sectionTable->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    m_sectionTable->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
+    
+    m_sectionTable->setStyleSheet(
+        "QTableWidget {"
+        "  background-color: #FAFAFA;"
+        "  border: 1px solid #E8E8E8;"
+        "  border-radius: 4px;"
+        "  gridline-color: #E8E8E8;"
+        "}"
+        "QTableWidget::item {"
+        "  padding: 5px;"
+        "}"
+        "QHeaderView::section {"
+        "  background-color: #F0F0F0;"
+        "  color: #333;"
+        "  font-weight: 600;"
+        "  font-size: 12px;"
+        "  border: none;"
+        "  border-bottom: 1px solid #E8E8E8;"
+        "  padding: 6px;"
+        "}"
+        "QScrollBar:vertical {"
+        "  background: #F5F5F5;"
+        "  width: 10px;"
+        "  border-radius: 5px;"
+        "  margin: 0px;"
+        "}"
+        "QScrollBar::handle:vertical {"
+        "  background: #C0C0C0;"
+        "  min-height: 30px;"
+        "  border-radius: 5px;"
+        "}"
+        "QScrollBar::handle:vertical:hover {"
+        "  background: #A0A0A0;"
+        "}"
+        "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {"
+        "  height: 0px;"
+        "}"
+        "QScrollBar:horizontal {"
+        "  background: #F5F5F5;"
+        "  height: 10px;"
+        "  border-radius: 5px;"
+        "  margin: 0px;"
+        "}"
+        "QScrollBar::handle:horizontal {"
+        "  background: #C0C0C0;"
+        "  min-width: 30px;"
+        "  border-radius: 5px;"
+        "}"
+        "QScrollBar::handle:horizontal:hover {"
+        "  background: #A0A0A0;"
+        "}"
+        "QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {"
+        "  width: 0px;"
+        "}"
+    );
+    
+    sectionLayout->addWidget(m_sectionTable);
+    
+    m_measurementStack->addWidget(m_sectionViewWidget);
+    
+    // 默认显示当前值视图
+    m_measurementStack->setCurrentIndex(0);
+    
+    dataGroupLayout->addWidget(m_measurementStack);
+}
+
+// 切换到当前值视图
+void MainPage::onSwitchToCurrentView()
+{
+    m_switchToCurrentBtn->setChecked(true);
+    m_switchToSectionBtn->setChecked(false);
+    m_measurementStack->setCurrentIndex(0);
+}
+
+// 切换到测量小节视图
+void MainPage::onSwitchToSectionView()
+{
+    m_switchToCurrentBtn->setChecked(false);
+    m_switchToSectionBtn->setChecked(true);
+    m_measurementStack->setCurrentIndex(1);
+    
+    // 切换时自动刷新数据
+    updateSectionData();
+}
+
+// 刷新测量小节数据
+void MainPage::onRefreshSectionClicked()
+{
+    updateSectionData();
+}
+
+// 计算当前小节索引
+int MainPage::calculateCurrentSectionIndex()
+{
+    if (!m_autoStartTime.isValid()) {
+        return 0;
+    }
+    
+    QDateTime now = QDateTime::currentDateTime();
+    qint64 elapsedMinutes = m_autoStartTime.secsTo(now) / 60;
+    
+    // 小节从1开始计数
+    return static_cast<int>(elapsedMinutes / m_detectionInterval) + 1;
+}
+
+// 获取指定小节的开始时间
+QDateTime MainPage::getSectionStartTime(int sectionIndex)
+{
+    if (!m_autoStartTime.isValid() || sectionIndex < 1) {
+        return QDateTime();
+    }
+    
+    // 小节从1开始，第1小节从启动时间开始
+    return m_autoStartTime.addSecs((sectionIndex - 1) * m_detectionInterval * 60);
+}
+
+// 获取指定小节的结束时间
+QDateTime MainPage::getSectionEndTime(int sectionIndex)
+{
+    if (!m_autoStartTime.isValid() || sectionIndex < 1) {
+        return QDateTime();
+    }
+    
+    return m_autoStartTime.addSecs(sectionIndex * m_detectionInterval * 60);
+}
+
+// 更新测量小节数据
+void MainPage::updateSectionData()
+{
+    if (!m_sectionTable || !m_sectionInfoLabel || !m_dbManager) {
+        return;
+    }
+    
+    // 如果还没有启动（没有启动时间），尝试查询最近的数据
+    if (!m_autoStartTime.isValid()) {
+        // 使用当前时间往前推一个检测间隔作为查询范围
+        QDateTime endTime = QDateTime::currentDateTime();
+        QDateTime startTime = endTime.addSecs(-m_detectionInterval * 60);
+        
+        m_sectionInfoLabel->setText(QString("小节: -- | 时间范围: %1 至 %2 (最近数据)")
+            .arg(startTime.toString("HH:mm:ss"))
+            .arg(endTime.toString("HH:mm:ss")));
+        
+        // 从数据库查询最近的数据（不限制记录类型）
+        QList<QVariantMap> records = m_dbManager->getInspectionRecordsByTimeRange(
+            m_currentBatch, startTime, endTime, "");  // 空字符串表示不过滤类型
+        
+        // 更新表格
+        m_sectionTable->setRowCount(records.size());
+        
+        for (int i = 0; i < records.size(); ++i) {
+            const QVariantMap& record = records[i];
+            
+            // 序号
+            QTableWidgetItem* indexItem = new QTableWidgetItem(QString::number(i + 1));
+            indexItem->setTextAlignment(Qt::AlignCenter);
+            m_sectionTable->setItem(i, 0, indexItem);
+            
+            // 重量
+            QTableWidgetItem* weightItem = new QTableWidgetItem(
+                QString::number(record["weight"].toDouble(), 'f', 2));
+            weightItem->setTextAlignment(Qt::AlignCenter);
+            m_sectionTable->setItem(i, 1, weightItem);
+            
+            // 厚度
+            QTableWidgetItem* thicknessItem = new QTableWidgetItem(
+                QString::number(record["thickness"].toDouble(), 'f', 2));
+            thicknessItem->setTextAlignment(Qt::AlignCenter);
+            m_sectionTable->setItem(i, 2, thicknessItem);
+            
+            // 直径
+            QTableWidgetItem* diameterItem = new QTableWidgetItem(
+                QString::number(record["diameter"].toDouble(), 'f', 2));
+            diameterItem->setTextAlignment(Qt::AlignCenter);
+            m_sectionTable->setItem(i, 3, diameterItem);
+            
+            // 硬度
+            QTableWidgetItem* hardnessItem = new QTableWidgetItem(
+                QString::number(record["hardness"].toDouble(), 'f', 2));
+            hardnessItem->setTextAlignment(Qt::AlignCenter);
+            m_sectionTable->setItem(i, 4, hardnessItem);
+        }
+        
+        qDebug() << "[SECTION] Showing recent data with" << records.size() << "records";
+        return;
+    }
+    
+    // 计算当前小节
+    int currentSection = calculateCurrentSectionIndex();
+    QDateTime startTime = getSectionStartTime(currentSection);
+    QDateTime endTime = getSectionEndTime(currentSection);
+    
+    // 更新小节信息标签
+    m_sectionInfoLabel->setText(QString("小节: %1 | 时间范围: %2 至 %3")
+        .arg(currentSection)
+        .arg(startTime.toString("HH:mm:ss"))
+        .arg(endTime.toString("HH:mm:ss")));
+    
+    // 从数据库查询当前小节的数据
+    QList<QVariantMap> records = m_dbManager->getInspectionRecordsByTimeRange(
+        m_currentBatch, startTime, endTime, "auto");
+    
+    // 更新表格
+    m_sectionTable->setRowCount(records.size());
+    
+    for (int i = 0; i < records.size(); ++i) {
+        const QVariantMap& record = records[i];
+        
+        // 序号
+        QTableWidgetItem* indexItem = new QTableWidgetItem(QString::number(i + 1));
+        indexItem->setTextAlignment(Qt::AlignCenter);
+        m_sectionTable->setItem(i, 0, indexItem);
+        
+        // 重量
+        QTableWidgetItem* weightItem = new QTableWidgetItem(
+            QString::number(record["weight"].toDouble(), 'f', 2));
+        weightItem->setTextAlignment(Qt::AlignCenter);
+        m_sectionTable->setItem(i, 1, weightItem);
+        
+        // 厚度
+        QTableWidgetItem* thicknessItem = new QTableWidgetItem(
+            QString::number(record["thickness"].toDouble(), 'f', 2));
+        thicknessItem->setTextAlignment(Qt::AlignCenter);
+        m_sectionTable->setItem(i, 2, thicknessItem);
+        
+        // 直径
+        QTableWidgetItem* diameterItem = new QTableWidgetItem(
+            QString::number(record["diameter"].toDouble(), 'f', 2));
+        diameterItem->setTextAlignment(Qt::AlignCenter);
+        m_sectionTable->setItem(i, 3, diameterItem);
+        
+        // 硬度
+        QTableWidgetItem* hardnessItem = new QTableWidgetItem(
+            QString::number(record["hardness"].toDouble(), 'f', 2));
+        hardnessItem->setTextAlignment(Qt::AlignCenter);
+        m_sectionTable->setItem(i, 4, hardnessItem);
+    }
+    
+    qDebug() << "[SECTION] Updated section" << currentSection << "with" << records.size() << "records";
 }
 
 // 创建测量数据卡片（包含数值显示和操作按钮）
@@ -446,6 +817,21 @@ void MainPage::updateUIForOperationMode()
     if (m_hardnessButtonsWidget) {
         m_hardnessButtonsWidget->setVisible(isManualOrDebug);
     }
+    
+    // 控制视图切换按钮的显示（仅自动模式显示）
+    if (m_switchToCurrentBtn) {
+        m_switchToCurrentBtn->setVisible(isAutoMode);
+    }
+    if (m_switchToSectionBtn) {
+        m_switchToSectionBtn->setVisible(isAutoMode);
+    }
+    
+    // 如果不是自动模式，切换到当前值视图
+    if (!isAutoMode && m_measurementStack) {
+        m_measurementStack->setCurrentIndex(0);
+        if (m_switchToCurrentBtn) m_switchToCurrentBtn->setChecked(true);
+        if (m_switchToSectionBtn) m_switchToSectionBtn->setChecked(false);
+    }
 }
 
 void MainPage::onOpenRecipeClicked()
@@ -530,7 +916,7 @@ bool MainPage::loadRecipeFromFile(const QString& filePath)
         m_recipeEdit->setText("");
     }
     
-    // 读取是否留样和备料信息
+    // 读取是否留样和备料信息，以及检测间隔
     bool enableSample = false;
     bool enableSpare = false;
     int sampleCupNo = 0;
@@ -549,6 +935,14 @@ bool MainPage::loadRecipeFromFile(const QString& filePath)
         }
         if (basic.contains("spareCupNo") && basic["spareCupNo"].isDouble()) {
             spareCupNo = basic["spareCupNo"].toInt();
+        }
+        // 读取检测间隔（分钟）
+        if (basic.contains("interval") && basic["interval"].isDouble()) {
+            m_detectionInterval = basic["interval"].toInt();
+            if (m_detectionInterval <= 0) {
+                m_detectionInterval = 30;  // 默认30分钟
+            }
+            qDebug() << "[RECIPE] Detection interval set to:" << m_detectionInterval << "minutes";
         }
     }
     
@@ -573,7 +967,8 @@ bool MainPage::loadRecipeFromFile(const QString& filePath)
              << "是否留样:" << (enableSample ? "是" : "否")
              << "留样杯号:" << (enableSample ? QString::number(sampleCupNo) : "未启用")
              << "是否备料:" << (enableSpare ? "是" : "否")
-             << "备料杯号:" << (enableSpare ? QString::number(spareCupNo) : "未启用");
+             << "备料杯号:" << (enableSpare ? QString::number(spareCupNo) : "未启用")
+             << "检测间隔:" << m_detectionInterval << "分钟";
     
     // 通知配方页面也加载该配方
     // MainPage是PharmQCS的子窗口，通过parent()获取主窗口
@@ -737,6 +1132,12 @@ void MainPage::onStartClicked()
         return;
     }
     qDebug() << "[START] Write success.";
+    
+    // 记录启动时间（用于测量小节计算）
+    m_autoStartTime = QDateTime::currentDateTime();
+    qDebug() << "[START] Auto start time recorded:" << m_autoStartTime.toString("yyyy-MM-dd HH:mm:ss");
+    qDebug() << "[START] Detection interval (minutes):" << m_detectionInterval;
+    
     // 重新开始等待脉冲上升沿
     m_waitingForRisingEdge = true;
     m_lastPulseValue = false; // 强制认为之前为0
@@ -1432,7 +1833,7 @@ void MainPage::onManualSingleReadComplete()
     ));
     
     if (inserted) {
-        qDebug() << "[MANUAL-READ] Insert tablet_inspection_records SUCCESS - " << m_manualReadName << ":" << displayValue;
+        qDebug() << "[MANUAL-READ] Insert tablet_inspection_records SUCCESS - " << m_manualReadName << ": " << displayValue;
     } else {
         qWarning() << "[MANUAL-READ] Insert tablet_inspection_records FAILED.";
         QMessageBox::warning(this, "保存失败", "数据保存到数据库失败。");

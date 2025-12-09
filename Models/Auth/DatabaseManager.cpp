@@ -589,33 +589,100 @@ bool DatabaseManager::insertTabletInspectionRecord(const QString &batch, double 
                                                     double diameter, double hardness, 
                                                     const QString &recordType)
 {
+    // Ensure database connection is valid
     if (!ensureDatabase()) {
-        qWarning() << "[DB] ensureDatabase failed, cannot insert tablet inspection record";
+        qCritical() << "Database connection failed, cannot insert tablet inspection record";
         return false;
     }
-    
-    // 验证 recordType 值
-    QString validRecordType = recordType;
-    if (recordType != "auto" && recordType != "manual" && recordType != "debug") {
-        qWarning() << "[DB] Invalid record type:" << recordType << ", using 'auto' as default";
-        validRecordType = "auto";
-    }
-    
+
     QSqlQuery query(m_database);
-    query.prepare(R"(INSERT INTO tablet_inspection_records (batch, weight, thickness, diameter, hardness, record_type) VALUES (?, ?, ?, ?, ?, ?))");
+
+    // Begin transaction
+    m_database.transaction();
+
+    // Insert record (record_time has default value in database schema)
+    query.prepare(R"(
+        INSERT INTO tablet_inspection_records (batch, weight, thickness, diameter, hardness, record_type)
+        VALUES (?, ?, ?, ?, ?, ?)
+    )");
     query.addBindValue(batch);
     query.addBindValue(weight);
     query.addBindValue(thickness);
     query.addBindValue(diameter);
     query.addBindValue(hardness);
-    query.addBindValue(validRecordType);
-    
+    query.addBindValue(recordType);
+
     if (!query.exec()) {
-        qWarning() << "Insert tablet inspection record failed:" << query.lastError().text();
+        qCritical() << "Add tablet inspection record failed:" << query.lastError().text();
+        m_database.rollback();
         return false;
     }
-    
-    qDebug() << "[DB] Tablet inspection record inserted - batch:" << batch 
-             << "type:" << validRecordType;
+
+    // Commit transaction
+    m_database.commit();
+    qDebug() << "Tablet inspection record added successfully for batch:" << batch 
+             << "type:" << recordType;
     return true;
+}
+
+QList<QVariantMap> DatabaseManager::getInspectionRecordsByTimeRange(const QString &batch,
+                                                                     const QDateTime &startTime,
+                                                                     const QDateTime &endTime,
+                                                                     const QString &recordType)
+{
+    QList<QVariantMap> records;
+    
+    if (!ensureDatabase()) {
+        qWarning() << "[DB] ensureDatabase failed, cannot query inspection records";
+        return records;
+    }
+    
+    QSqlQuery query(m_database);
+    QString sql = R"(
+        SELECT id, batch, weight, thickness, diameter, hardness, record_time, record_type
+        FROM tablet_inspection_records
+        WHERE batch = ? 
+          AND record_time >= ? 
+          AND record_time <= ?
+    )";
+    
+    // 如果指定了记录类型，添加过滤条件
+    if (!recordType.isEmpty()) {
+        sql += " AND record_type = ?";
+    }
+    
+    sql += " ORDER BY record_time ASC";
+    
+    query.prepare(sql);
+    query.addBindValue(batch);
+    query.addBindValue(startTime.toString("yyyy-MM-dd HH:mm:ss"));
+    query.addBindValue(endTime.toString("yyyy-MM-dd HH:mm:ss"));
+    
+    if (!recordType.isEmpty()) {
+        query.addBindValue(recordType);
+    }
+    
+    if (!query.exec()) {
+        qWarning() << "[DB] Query inspection records failed:" << query.lastError().text();
+        return records;
+    }
+    
+    while (query.next()) {
+        QVariantMap record;
+        record["id"] = query.value(0).toInt();
+        record["batch"] = query.value(1).toString();
+        record["weight"] = query.value(2).toDouble();
+        record["thickness"] = query.value(3).toDouble();
+        record["diameter"] = query.value(4).toDouble();
+        record["hardness"] = query.value(5).toDouble();
+        record["record_time"] = query.value(6).toString();
+        record["record_type"] = query.value(7).toString();
+        records.append(record);
+    }
+    
+    qDebug() << "[DB] Found" << records.size() << "inspection records for batch:" << batch
+             << "from" << startTime.toString("yyyy-MM-dd HH:mm:ss")
+             << "to" << endTime.toString("yyyy-MM-dd HH:mm:ss");
+    
+    return records;
 }
