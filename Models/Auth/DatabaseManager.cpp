@@ -1,6 +1,5 @@
 #include "DatabaseManager.h"
-#include <QStandardPaths>
-#include <QDirIterator>
+#include <QSettings>
 
 DatabaseManager::DatabaseManager(QObject *parent)
     : BaseModel(parent)
@@ -16,49 +15,65 @@ DatabaseManager::~DatabaseManager()
 
 bool DatabaseManager::initDatabase()
 {
-    // ��ֹ�ظ���ʼ�����¶������ͬ������
+    // 防止重复初始化,避免产生同名连接
     if (m_database.isValid() && m_database.isOpen()) {
         qDebug() << "Database already initialized/open.";
         return true;
     }
-    // 1. Determine database file path (user writable directory)
-    m_dbPath = QCoreApplication::applicationDirPath() + "/QualityControl.db";
-    qDebug() << "Database path:" << m_dbPath;
-
-    // 2. Check if database already exists
-    bool dbExists = QFile::exists(m_dbPath);
-
-    // 3. Create/open database connection (use named connection)
+    
+    // 1. Load database configuration from config.ini
+    if (!loadDatabaseConfig()) {
+        qCritical() << "Failed to load database configuration";
+        return false;
+    }
+    
+    // 2. Create/open database connection (MySQL only)
     if (QSqlDatabase::contains(m_connectionName)) {
         m_database = QSqlDatabase::database(m_connectionName);
     } else {
-        m_database = QSqlDatabase::addDatabase("QSQLITE", m_connectionName);
-        m_database.setDatabaseName(m_dbPath);
+        qDebug() << "Initializing MySQL database connection...";
+        m_database = QSqlDatabase::addDatabase("QMYSQL", m_connectionName);
+        m_database.setHostName(m_host);
+        m_database.setPort(m_port);
+        m_database.setDatabaseName(m_dbName);
+        m_database.setUserName(m_username);
+        m_database.setPassword(m_password);
+        
+        // Set connection options for MySQL
+        // Qt 6 QMYSQL does not accept CLIENT_CHARSET; set charset after open via SET NAMES.
+        QString options = QString("MYSQL_OPT_RECONNECT=1;MYSQL_OPT_CONNECT_TIMEOUT=5;CLIENT_INTERACTIVE=1");
+        m_database.setConnectOptions(options);
+        
+        qDebug() << "MySQL Config - Host:" << m_host << "Port:" << m_port 
+                 << "Database:" << m_dbName << "User:" << m_username;
     }
 
     if (!m_database.open()) {
         qCritical() << "Database open failed:" << m_database.lastError().text();
+        QMessageBox::critical(nullptr, "Database Connection Error",
+            QString("Failed to connect to database:\n%1\n\nPlease check:\n"
+                    "1. MySQL service is running\n"
+                    "2. Database '%2' exists\n"
+                    "3. Username/password are correct\n"
+                    "4. Qt MySQL driver is installed")
+                .arg(m_database.lastError().text())
+                .arg(m_dbName));
         return false;
     }
 
     qDebug() << "Database opened successfully";
 
-    // 4. Execute initialization or migrations
-    if (!dbExists) {
-        qDebug() << "First run, initializing database...";
-        if (!loadSchemaFromResource()) {
-            qCritical() << "Database initialization failed";
-            return false;
-        }
-        qDebug() << "Database initialization successful";
-    } else {
-        qDebug() << "Existing database detected, applying schema updates (idempotent)...";
-        if (!loadSchemaFromResource()) {
-            qWarning() << "Schema update skipped (script not found).";
-        } else {
-            qDebug() << "Schema update applied successfully.";
+    // Apply charset after opening the connection
+    if (!m_charset.isEmpty()) {
+        QSqlQuery charsetQuery(m_database);
+        const QString setNames = QString("SET NAMES %1").arg(m_charset);
+        if (!charsetQuery.exec(setNames)) {
+            qWarning() << "Failed to set charset with SET NAMES:" << charsetQuery.lastError().text();
         }
     }
+
+    // Schema creation is no longer performed automatically. Ensure the target
+    // database already exists and has the required tables before running.
 
     return true;
 }
@@ -70,7 +85,7 @@ bool DatabaseManager::ensureDatabase()
         return initDatabase();
     }
     if (!m_database.isOpen()) {
-        qWarning() << "Database closed, reopening:" << m_dbPath;
+        qWarning() << "Database closed, reopening...";
         if (!m_database.open()) {
             qCritical() << "Reopen database failed:" << m_database.lastError().text();
             return false;
@@ -79,113 +94,42 @@ bool DatabaseManager::ensureDatabase()
     return true;
 }
 
-bool DatabaseManager::loadSchemaFromResource()
+bool DatabaseManager::loadDatabaseConfig()
 {
-    // Prefer Qt resource
-    QString resourcePath = ":/database/database_schema.sql";
-    qDebug() << "Attempting to load SQL from resource:" << resourcePath;
-
-    QFile sqlFile(resourcePath);
-    if (!sqlFile.exists()) {
-        qWarning() << "Resource not found, falling back to file system.";
-        // Fallback 1: application dir
-        QString fsPath = QCoreApplication::applicationDirPath() + "/database_schema.sql";
-        sqlFile.setFileName(fsPath);
-        if (!QFile::exists(fsPath)) {
-            // Fallback 2: current working dir
-            fsPath = QDir::currentPath() + "/database_schema.sql";
-            sqlFile.setFileName(fsPath);
-        }
-        qDebug() << "Trying file system path:" << sqlFile.fileName();
+    QString configPath = QCoreApplication::applicationDirPath() + "/config.ini";
+    
+    if (!QFile::exists(configPath)) {
+        qWarning() << "Config file not found:" << configPath;
+        qWarning() << "Using default MySQL configuration (localhost:3306, user:root)";
+        m_host = "localhost";
+        m_port = 3306;
+        m_dbName = "pharmqcs";
+        m_username = "root";
+        m_password = "";
+        m_charset = "utf8mb4";
+        return true;
     }
-
-    if (!sqlFile.exists()) {
-        QString errorMsg = "SQL schema file not found in resources or file system.";
-        qCritical() << errorMsg;
-        QMessageBox::critical(nullptr, "Resource Error", errorMsg);
-        return false;
-    }
-
-    if (!sqlFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        qCritical() << "Cannot open SQL file:" << sqlFile.errorString();
-        QMessageBox::critical(nullptr, "Resource Error",
-            "Cannot open SQL schema file:\n" + sqlFile.errorString());
-        return false;
-    }
-
-    QTextStream in(&sqlFile);
-    QString sqlContent = in.readAll();
-    sqlFile.close();
-
-    if (sqlContent.isEmpty()) {
-        qCritical() << "SQL script is empty";
-        QMessageBox::critical(nullptr, "Resource Error",
-            "SQL script loaded but is empty!");
-        return false;
-    }
-
-    qDebug() << "SQL script loaded successfully, size:" << sqlContent.length() << "characters";
-
-    return executeSqlScript(sqlContent);
+    
+    QSettings settings(configPath, QSettings::IniFormat);
+    // Qt 6 defaults to UTF-8 for INI files, setIniCodec is removed
+    // settings.setIniCodec("UTF-8");
+    
+    // Read database type (Optional check, but we only support MySQL now)
+    QString dbType = settings.value("Database/Type", "MYSQL").toString().toUpper();
+    
+    // Read MySQL configuration
+    m_host = settings.value("Database/Host", "localhost").toString();
+    m_port = settings.value("Database/Port", 3306).toInt();
+    m_dbName = settings.value("Database/DatabaseName", "pharmqcs").toString();
+    m_username = settings.value("Database/Username", "root").toString();
+    m_password = settings.value("Database/Password", "").toString();
+    m_charset = settings.value("Database/CharacterSet", "utf8mb4").toString();
+    
+    qDebug() << "Loaded MySQL configuration from" << configPath;
+    
+    return true;
 }
 
-bool DatabaseManager::executeSqlScript(const QString &sqlContent)
-{
-    qDebug() << "=== Starting SQL script execution ===";
-    qDebug() << "SQL content length:" << sqlContent.length();
-    qDebug() << "First 200 characters:" << sqlContent.left(200);
-
-    QSqlQuery query(m_database);
-
-    // Begin transaction
-    if (!m_database.transaction()) {
-        qWarning() << "Cannot begin transaction";
-    }
-
-    int successCount = 0;
-    int totalCount = 0;
-
-    QStringList lines = sqlContent.split('\n');
-    QString currentStatement;
-
-    for (const QString &line : lines) {
-        QString trimmedLine = line.trimmed();
-        if (trimmedLine.startsWith("--") || trimmedLine.isEmpty()) {
-            continue;
-        }
-        int commentPos = trimmedLine.indexOf("--");
-        if (commentPos >= 0) {
-            trimmedLine = trimmedLine.left(commentPos).trimmed();
-        }
-        if (!currentStatement.isEmpty()) currentStatement += " ";
-        currentStatement += trimmedLine;
-        if (currentStatement.endsWith(';')) {
-            currentStatement.chop(1);
-            currentStatement = currentStatement.trimmed();
-            if (!currentStatement.isEmpty()) {
-                totalCount++;
-                if (!query.exec(currentStatement)) {
-                    qWarning() << "SQL execution failed:" << query.lastError().text();
-                    qWarning() << "Statement (first 300 chars):" << currentStatement.left(300);
-                } else {
-                    successCount++;
-                }
-            }
-            currentStatement.clear();
-        }
-    }
-
-    if (!m_database.commit()) {
-        qCritical() << "Transaction commit failed:" << m_database.lastError().text();
-        m_database.rollback();
-        QMessageBox::critical(nullptr, "Database Error",
-            "Failed to commit database transaction:\n" + m_database.lastError().text());
-        return false;
-    }
-
-    qDebug() << QString("SQL execution completed: %1/%2 statements successful").arg(successCount).arg(totalCount);
-    return successCount > 0 || totalCount == 0; // allow empty/no-op scripts
-}
 
 bool DatabaseManager::validateUser(const QString &username, const QString &password, UserInfo &userInfo)
 {
@@ -376,7 +320,9 @@ bool DatabaseManager::addUser(const QString &username, const QString &password,
 bool DatabaseManager::assignUserRole(int userId, int roleId)
 {
     QSqlQuery query(m_database);
-    query.prepare("INSERT OR IGNORE INTO user_roles (user_id, role_id) VALUES (?, ?)");
+    // Use INSERT IGNORE for MySQL
+    QString sql = "INSERT IGNORE INTO user_roles (user_id, role_id) VALUES (?, ?)";
+    query.prepare(sql);
     query.addBindValue(userId);
     query.addBindValue(roleId);
 
@@ -495,27 +441,16 @@ QList<QVariantMap> DatabaseManager::getUserList(const QString &keyword)
 
 bool DatabaseManager::backupDatabase(const QString &backupPath)
 {
-    if (!m_database.isOpen()) {
-        return false;
-    }
-
-    // Close database connection
-    QString dbName = m_database.connectionName();
-    m_database.close();
-
-    // Copy database file
-    bool success = QFile::copy(m_dbPath, backupPath);
-
-    // Reopen database
-    m_database = QSqlDatabase::database(dbName);
-    m_database.open();
-
-    return success;
+    Q_UNUSED(backupPath);
+    // File copy backup is not supported for MySQL
+    // TODO: Implement mysqldump or similar solution
+    qWarning() << "Backup not supported for MySQL database via file copy";
+    return false;
 }
 
 QString DatabaseManager::getDatabasePath() const
 {
-    return m_dbPath;
+    return ""; // File path not applicable for MySQL
 }
 
 QString DatabaseManager::hashPassword(const QString &password)
@@ -537,7 +472,9 @@ bool DatabaseManager::verifyPassword(const QString &inputPassword, const QString
 void DatabaseManager::updateLastLogin(int userId)
 {
     QSqlQuery query(m_database);
-    query.prepare("UPDATE users SET last_login = datetime('now', 'localtime') WHERE id = ?");
+    // Use NOW() for MySQL
+    QString sql = "UPDATE users SET last_login = NOW() WHERE id = ?";
+    query.prepare(sql);
     query.addBindValue(userId);
     query.exec();
 }

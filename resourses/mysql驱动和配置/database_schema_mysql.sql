@@ -1,147 +1,143 @@
-﻿-- =============================================
--- 药品质检系统 - 核心权限管理数据库
--- 版本：1.0
--- 表数量：6张核心表
 -- =============================================
+-- 药品质检系统 - 核心权限管理数据库 (MySQL版本)
+-- =============================================
+
+-- 创建并切换到业务数据库（如需修改库名，请统一替换 pharmqcs）
+CREATE DATABASE IF NOT EXISTS pharmqcs
+  DEFAULT CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+USE pharmqcs;
 
 -- =============================================
 -- 1. 角色表 (roles)
 -- 定义系统中的所有角色
 -- =============================================
 CREATE TABLE IF NOT EXISTS roles (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    role_code TEXT UNIQUE NOT NULL,
-    role_name TEXT NOT NULL,
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    role_code VARCHAR(50) UNIQUE NOT NULL,
+    role_name VARCHAR(100) NOT NULL,
     description TEXT,
-    is_active INTEGER DEFAULT 1,
-    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    is_active TINYINT DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CHECK (role_code != ''),
-    CHECK (role_name != '')
-);
+    CHECK (role_name != ''),
+    INDEX idx_roles_active (is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =============================================
 -- 2. 用户表 (users)
 -- 存储系统用户基本信息
 -- =============================================
 CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL,
-    real_name TEXT NOT NULL,
-    employee_id TEXT,
-    department TEXT,
-    email TEXT,
-    phone TEXT,
-    is_active INTEGER DEFAULT 1,
-    is_locked INTEGER DEFAULT 0,
-    failed_login_attempts INTEGER DEFAULT 0,
-    last_login TEXT,
-    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    created_by TEXT,
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    real_name VARCHAR(100) NOT NULL,
+    employee_id VARCHAR(50),
+    department VARCHAR(100),
+    email VARCHAR(100),
+    phone VARCHAR(20),
+    is_active TINYINT DEFAULT 1,
+    is_locked TINYINT DEFAULT 0,
+    failed_login_attempts INT DEFAULT 0,
+    last_login DATETIME,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_by VARCHAR(50),
     CHECK (username != ''),
     CHECK (password_hash != ''),
     CHECK (real_name != ''),
-    CHECK (failed_login_attempts >= 0)
-);
+    CHECK (failed_login_attempts >= 0),
+    INDEX idx_users_employee_id (employee_id),
+    INDEX idx_users_active (is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =============================================
 -- 3. 权限表 (permissions)
 -- 定义系统中所有细粒度权限点
 -- =============================================
 CREATE TABLE IF NOT EXISTS permissions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    permission_code TEXT UNIQUE NOT NULL,
-    permission_name TEXT NOT NULL,
-    module_name TEXT NOT NULL,
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    permission_code VARCHAR(100) UNIQUE NOT NULL,
+    permission_name VARCHAR(100) NOT NULL,
+    module_name VARCHAR(50) NOT NULL,
     description TEXT,
-    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CHECK (permission_code != ''),
     CHECK (permission_name != ''),
-    CHECK (module_name != '')
-);
+    CHECK (module_name != ''),
+    INDEX idx_permissions_module (module_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =============================================
 -- 4. 用户角色关联表 (user_roles)
--- 多对多关系：一个用户可以有多个角色
+-- 多对多关系:一个用户可以有多个角色
 -- =============================================
 CREATE TABLE IF NOT EXISTS user_roles (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    role_id INTEGER NOT NULL,
-    assigned_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT NOT NULL,
+    role_id INT NOT NULL,
+    assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE,
-    UNIQUE(user_id, role_id)
-);
+    UNIQUE(user_id, role_id),
+    INDEX idx_user_roles_role (role_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =============================================
 -- 5. 角色权限关联表 (role_permissions)
--- 多对多关系：一个角色拥有多个权限
+-- 多对多关系:一个角色拥有多个权限
 -- =============================================
 CREATE TABLE IF NOT EXISTS role_permissions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    role_id INTEGER NOT NULL,
-    permission_id INTEGER NOT NULL,
-    granted_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    role_id INT NOT NULL,
+    permission_id INT NOT NULL,
+    granted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE,
     FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE CASCADE,
-    UNIQUE(role_id, permission_id)
-);
+    UNIQUE(role_id, permission_id),
+    INDEX idx_role_permissions_perm (permission_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =============================================
 -- 6. 更改记录表 (change_record)
 -- 存储用户对系统所做更改的记录
 -- =============================================
 CREATE TABLE IF NOT EXISTS change_record (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    change_time TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    change_type TEXT NOT NULL,
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT NOT NULL,
+    change_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    change_type VARCHAR(50) NOT NULL,
     change_details TEXT NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CHECK (change_type IN ('控制','更改额定值','更改操作员','更改运行模式','诊断','点动盒','其他')),
-    CHECK (change_details != '')
-);
+    CHECK (change_details != ''),
+    INDEX idx_change_record_user (user_id),
+    INDEX idx_change_record_time (change_time),
+    INDEX idx_change_record_type (change_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =============================================
--- 药片检测记录表（新增）
+-- 药片检测记录表(新增)
 -- 存储药片的各项检测指标
 -- =============================================
 CREATE TABLE IF NOT EXISTS tablet_inspection_records (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    batch TEXT NOT NULL,          -- 批次
-    weight REAL,                  -- 重量
-    thickness REAL,               -- 厚度
-    diameter REAL,                -- 直径
-    hardness REAL,                -- 硬度
-    record_type TEXT DEFAULT 'auto' CHECK(record_type IN ('auto', 'manual', 'debug')), -- 记录类型：auto=自动, manual=手动, debug=调试
-    record_time TEXT DEFAULT (datetime('now','localtime')) -- 记录时间
-);
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    batch VARCHAR(100) NOT NULL,          -- 批次
+    weight DOUBLE,                        -- 重量
+    thickness DOUBLE,                     -- 厚度
+    diameter DOUBLE,                      -- 直径
+    hardness DOUBLE,                      -- 硬度
+    record_type VARCHAR(20) DEFAULT 'auto' CHECK(record_type IN ('auto', 'manual', 'debug')), -- 记录类型:auto=自动, manual=手动, debug=调试
+    record_time DATETIME DEFAULT CURRENT_TIMESTAMP, -- 记录时间
+    INDEX idx_tablet_inspection_batch (batch),
+    INDEX idx_tablet_inspection_time (record_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 
 -- =============================================
--- 索引创建（提升查询性能）
+-- 初始化数据:角色定义
 -- =============================================
-CREATE INDEX IF NOT EXISTS idx_roles_code ON roles(role_code);
-CREATE INDEX IF NOT EXISTS idx_roles_active ON roles(is_active);
-CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
-CREATE INDEX IF NOT EXISTS idx_users_employee_id ON users(employee_id);
-CREATE INDEX IF NOT EXISTS idx_users_active ON users(is_active);
-CREATE INDEX IF NOT EXISTS idx_permissions_code ON permissions(permission_code);
-CREATE INDEX IF NOT EXISTS idx_permissions_module ON permissions(module_name);
-CREATE INDEX IF NOT EXISTS idx_user_roles_user ON user_roles(user_id);
-CREATE INDEX IF NOT EXISTS idx_user_roles_role ON user_roles(role_id);
-CREATE INDEX IF NOT EXISTS idx_role_permissions_role ON role_permissions(role_id);
-CREATE INDEX IF NOT EXISTS idx_role_permissions_perm ON role_permissions(permission_id);
-CREATE INDEX IF NOT EXISTS idx_change_record_user ON change_record(user_id);
-CREATE INDEX IF NOT EXISTS idx_change_record_time ON change_record(change_time);
-CREATE INDEX IF NOT EXISTS idx_change_record_type ON change_record(change_type);
-CREATE INDEX IF NOT EXISTS idx_tablet_inspection_batch ON tablet_inspection_records(batch);
-CREATE INDEX IF NOT EXISTS idx_tablet_inspection_time ON tablet_inspection_records(record_time);
-
--- =============================================
--- 初始化数据：角色定义
--- =============================================
-INSERT OR IGNORE INTO roles (role_code, role_name, description) VALUES
+INSERT IGNORE INTO roles (role_code, role_name, description) VALUES
 ('operator', '操作人员', '操作D4设备和DB设备'),
 ('production_supervisor', '生产主管', '设备监控、调取初始检测记录报告、查看统计分析结果、查看计量校准情况'),
 ('quality_manager', '质量管理人员', '设备监控、调取初始检测记录报告、查看统计分析结果、调取统计分析结果'),
@@ -149,9 +145,9 @@ INSERT OR IGNORE INTO roles (role_code, role_name, description) VALUES
 ('enterprise_admin', '企业管理人员', '拥有全部功能权限');
 
 -- =============================================
--- 初始化数据：权限定义
+-- 初始化数据:权限定义
 -- =============================================
-INSERT OR IGNORE INTO permissions (permission_code, permission_name, module_name, description) VALUES
+INSERT IGNORE INTO permissions (permission_code, permission_name, module_name, description) VALUES
 ('device.operate.d4', '操作D4设备', 'device_operation', '启动、停止、控制D4设备'),
 ('device.operate.db', '操作DB设备', 'device_operation', '启动、停止、控制DB设备'),
 ('device.monitor.view', '查看设备监控', 'device_monitor', '实时查看设备运行状态和参数'),
@@ -175,9 +171,9 @@ INSERT OR IGNORE INTO permissions (permission_code, permission_name, module_name
 ('system.logs', '查看日志', 'system', '查看系统操作日志');
 
 -- =============================================
--- 初始化数据：角色权限分配
+-- 初始化数据:角色权限分配
 -- =============================================
-INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT 
     (SELECT id FROM roles WHERE role_code = 'operator'),
     id
@@ -187,7 +183,7 @@ WHERE permission_code IN (
     'device.operate.db'
 );
 
-INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT 
     (SELECT id FROM roles WHERE role_code = 'production_supervisor'),
     id
@@ -200,7 +196,7 @@ WHERE permission_code IN (
     'calibration.view'
 );
 
-INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT 
     (SELECT id FROM roles WHERE role_code = 'quality_manager'),
     id
@@ -214,7 +210,7 @@ WHERE permission_code IN (
     'statistics.create'
 );
 
-INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT 
     (SELECT id FROM roles WHERE role_code = 'device_manager'),
     id
@@ -227,19 +223,19 @@ WHERE permission_code IN (
     'calibration.edit'
 );
 
-INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT 
     (SELECT id FROM roles WHERE role_code = 'enterprise_admin'),
     id
 FROM permissions;
 
 -- =============================================
--- 初始化数据：创建默认管理员用户
+-- 初始化数据:创建默认管理员用户
 -- 用户名: admin
 -- 密码: Admin123!
 -- Hash: SHA512(QualityControl_Salt_2024_Admin123!_EndSalt)
 -- =============================================
-INSERT OR IGNORE INTO users (username, password_hash, real_name, employee_id, department, created_by) 
+INSERT IGNORE INTO users (username, password_hash, real_name, employee_id, department, created_by) 
 VALUES (
     'admin', 
     '01d7bd84626b4e00cbdf92bb71d77c1c24d0b3037015703f289c2def144cd5727c16a64b1548fcbdab5b1dbc0797df055b30b5b0f5c962ba93ee97c3c1c1c132',
@@ -249,7 +245,7 @@ VALUES (
     'system'
 );
 
-INSERT OR IGNORE INTO user_roles (user_id, role_id)
+INSERT IGNORE INTO user_roles (user_id, role_id)
 SELECT 
     (SELECT id FROM users WHERE username = 'admin'),
     (SELECT id FROM roles WHERE role_code = 'enterprise_admin');

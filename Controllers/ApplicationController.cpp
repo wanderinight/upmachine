@@ -13,6 +13,8 @@
 #include "Views/Auth/LoginDialog.h"
 #include "Views/Shell/PharmQCS.h"
 #include "Views/Common/VirtualKeyboard.h"
+#include <QCoreApplication>
+#include <QDir>
 
 ApplicationController::ApplicationController() = default;
 

@@ -1,6 +1,6 @@
 <RCC>
     <qresource prefix="/database">
-        <file>database_schema.sql</file>
+        <file>database_schema_mysql.sql</file>
     </qresource>
     <qresource prefix="/images">
         <file alias="DT-STAR_LOGO.png">resourses/images/DT-STAR_LOGO.png</file>

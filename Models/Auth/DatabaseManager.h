@@ -8,10 +8,7 @@
 #include <QString>
 #include <QCryptographicHash>
 #include <QDebug>
-#include <QFile>
-#include <QTextStream>
 #include <QCoreApplication>
-#include <QDir>
 #include <QMessageBox>
 #include <QVariant>
 #include <QVariantMap>
@@ -84,16 +81,18 @@ public:
 
 private:
     QSqlDatabase m_database;
-    QString m_dbPath;
-    QString m_connectionName = "PharmQCS_Main"; // ͳһ�����������ʵ������
+    QString m_connectionName = "PharmQCS_Main"; // 统一连接名,避免多个实例冲突
     
-    bool ensureDatabase(); // ȷ�����ݿ�������Ч���Ѵ�
-    // Load SQL from resource file
-    bool loadSchemaFromResource();
+    // Database configuration
+    QString m_host;             // MySQL host
+    int m_port;                 // MySQL port
+    QString m_dbName;           // MySQL database name
+    QString m_username;         // MySQL username
+    QString m_password;         // MySQL password
+    QString m_charset;          // MySQL character set
     
-    // Execute SQL script
-    bool executeSqlScript(const QString &sqlContent);
-    
+    bool ensureDatabase(); // 确保数据库连接有效且已打开
+    bool loadDatabaseConfig(); // Load database configuration from config.ini
     // Password handling
     QString hashPassword(const QString &password);
     bool verifyPassword(const QString &inputPassword, const QString &storedHash);
