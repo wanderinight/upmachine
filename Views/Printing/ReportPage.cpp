@@ -165,12 +165,17 @@ void ReportPage::onPrintChangeReport()
 void ReportPage::initStyle()
 {
     setStyleSheet(R"(
+        /* 整体背景设为白色 */
+        QWidget {
+            background-color: #FFFFFF;
+        }
         QGroupBox {
             font-weight: bold;
             border: 1px solid #ccc;
             border-radius: 6px;
             margin-top: 10px;
             padding-top: 15px;
+            background-color: white;
         }
         QGroupBox::title {
             subcontrol-origin: margin;
@@ -183,10 +188,11 @@ void ReportPage::initStyle()
         QTabBar::tab { background-color: #f0f0f0; color: #333; padding: 10px 20px; margin-right: 2px; border-top-left-radius: 6px; border-top-right-radius: 6px; font-size: 14px; font-weight: bold; border: 1px solid #ccc; border-bottom: none; }
         QTabBar::tab:hover { background-color: #e0e0e0; }
         QTabBar::tab:selected { background-color: #FFFFFF; color: #333; border-bottom: 1px solid #FFFFFF; margin-bottom: -1px; }
-        QLabel { font-size: 14px; }
+        QLabel { font-size: 14px; background-color: transparent; }
         QPushButton { padding: 8px 16px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; background-color: #52C41A; color: white; font-weight: bold; }
         QPushButton:hover { background-color: #73D13D; border-color: #52C41A; }
         QPushButton:pressed { background-color: #389E0D; }
+        QTableWidget { background-color: #FFFFFF; }
         QScrollBar:vertical { border: none; background-color: #f0f0f0; width: 12px; border-radius: 6px; margin: 0; }
         QScrollBar::handle:vertical { background-color: #ccc; border-radius: 6px; min-height: 30px; }
         QScrollBar::handle:vertical:hover { background-color: #999; }

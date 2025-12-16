@@ -1,5 +1,7 @@
 #include "DatabaseManager.h"
 #include <QSettings>
+#include <QFile>
+#include <QDateTime>
 
 DatabaseManager::DatabaseManager(QObject *parent)
     : BaseModel(parent)
