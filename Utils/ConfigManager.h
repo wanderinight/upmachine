@@ -1,0 +1,47 @@
+#ifndef CONFIGMANAGER_H
+#define CONFIGMANAGER_H
+
+#include <QString>
+#include <QSettings>
+#include <QCoreApplication>
+
+class ConfigManager
+{
+public:
+    static ConfigManager& instance();
+    
+    //  ˝æ›ø‚≈‰÷√
+    QString getDatabaseHost() const;
+    int getDatabasePort() const;
+    QString getDatabaseName() const;
+    QString getDatabaseUsername() const;
+    QString getDatabasePassword() const;
+    
+    // …Ë÷√ ˝æ›ø‚≈‰÷√
+    void setDatabaseHost(const QString& host);
+    void setDatabasePort(int port);
+    void setDatabaseName(const QString& database);
+    void setDatabaseUsername(const QString& username);
+    void setDatabasePassword(const QString& password);
+    
+    // ±£¥Ê≈‰÷√
+    void save();
+    
+private:
+    ConfigManager();
+    ~ConfigManager();
+    ConfigManager(const ConfigManager&) = delete;
+    ConfigManager& operator=(const ConfigManager&) = delete;
+    
+    void loadConfig();
+    
+    QSettings* m_settings;
+    
+    QString m_dbHost;
+    int m_dbPort;
+    QString m_dbName;
+    QString m_dbUsername;
+    QString m_dbPassword;
+};
+
+#endif // CONFIGMANAGER_H

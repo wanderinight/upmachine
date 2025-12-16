@@ -319,6 +319,7 @@ void SettingsPage::initStyle()
         QWidget {
             font-family: "Microsoft YaHei", Arial, sans-serif;
             font-size: 14px;
+            background-color: #FFFFFF;
         }
 
         QGroupBox {
@@ -422,11 +423,12 @@ void SettingsPage::initStyle()
         QLabel {
             color: #333;
             font-size: 14px;
+            background-color: transparent;
         }
 
         QScrollArea {
             border: none;
-            background-color: transparent;
+            background-color: #FFFFFF;
         }
     )");
 }

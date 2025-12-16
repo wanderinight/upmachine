@@ -12,6 +12,8 @@
 #include <QMessageBox>
 #include <QVariant>
 #include <QVariantMap>
+#include <QFile>
+#include <QDateTime>
 
 // User information structure
 struct UserInfo {

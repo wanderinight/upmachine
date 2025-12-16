@@ -278,6 +278,11 @@ void UserPage::refreshUserList()
 void UserPage::initStyle()
 {
     setStyleSheet(R"(
+        /* ==================== 整体背景设为白色 ==================== */
+        QWidget {
+            background-color: #FFFFFF;
+        }
+
         /* ==================== GroupBox 样式 - 与主页面一致 ==================== */
         QGroupBox {
             font-weight: bold;
@@ -285,6 +290,7 @@ void UserPage::initStyle()
             border-radius: 6px;
             margin-top: 10px;
             padding-top: 15px;
+            background-color: white;
         }
         QGroupBox::title {
             subcontrol-origin: margin;
@@ -332,12 +338,14 @@ void UserPage::initStyle()
         /* ==================== 标签样式 ==================== */
         QLabel {
             font-size: 14px;
+            background-color: transparent;
         }
         
         /* ==================== 统计标签 ==================== */
         QLabel {
             font-size: 14px;
             color: #666;
+            background-color: transparent;
         }
         
         /* ==================== 输入框样式 - 与主页面一致 ==================== */
@@ -346,6 +354,7 @@ void UserPage::initStyle()
             border: 1px solid #ccc;
             border-radius: 4px;
             font-size: 14px;
+            background-color: white;
         }
         
         QLineEdit:focus {

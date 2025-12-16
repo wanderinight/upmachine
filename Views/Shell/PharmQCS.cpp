@@ -603,9 +603,9 @@ void PharmQCS::initContentPages()
 {
     // Stacked Index 0: Home Page (Logo)
     QWidget* homePage = new QWidget();
-    homePage->setStyleSheet("background-color: #404040;");
+    homePage->setStyleSheet("background-color: #FFFFFF;");
     QLabel* logo = new QLabel("SOTAX PHARM QCS", homePage);
-    logo->setStyleSheet("color: white; font-size: 40px; font-weight: bold;");
+    logo->setStyleSheet("color: #333333; font-size: 40px; font-weight: bold;");
     logo->setAlignment(Qt::AlignCenter);
     QVBoxLayout* homeLayout = new QVBoxLayout(homePage);
     homeLayout->addWidget(logo);
@@ -648,7 +648,7 @@ void PharmQCS::initContentPages()
 
     // Stacked Index 5: Service (Module 3)
     QWidget* servicePage = new QWidget();
-    servicePage->setStyleSheet("background-color: #F5F5F7;");
+    servicePage->setStyleSheet("background-color: #FFFFFF;");
     QVBoxLayout* serviceLayout = new QVBoxLayout(servicePage);
     QLabel* serviceLabel = new QLabel("服务界面", servicePage);
     serviceLabel->setAlignment(Qt::AlignCenter);
@@ -682,6 +682,11 @@ void PharmQCS::initStyle()
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #666666, stop:1 #555555);
             border-top: 1px solid #777;
             border-bottom: 1px solid #444;
+        }
+
+        /* 内容区域背景设为白色 */
+        QStackedWidget {
+            background-color: #FFFFFF;
         }
 
         QToolButton {

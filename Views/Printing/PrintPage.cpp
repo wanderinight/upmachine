@@ -160,6 +160,7 @@ void PrintPage::initStyle()
         /* ==================== 全局样式 ==================== */
         QWidget {
             font-family: "Microsoft YaHei UI", "Segoe UI", Arial, sans-serif;
+            background-color: #FFFFFF;
         }
         
         /* ==================== 页面标题 ==================== */
@@ -168,6 +169,7 @@ void PrintPage::initStyle()
             font-weight: bold;
             color: #1A1A1A;
             padding: 8px 0;
+            background-color: transparent;
         }
         
         /* ==================== 按钮容器 ==================== */

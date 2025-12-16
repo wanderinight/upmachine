@@ -1,4 +1,3 @@
-
 #include "RecipePage.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -392,6 +391,11 @@ QWidget* RecipePage::createPLCPanel()
 void RecipePage::initStyle()
 {
     setStyleSheet(R"(
+        /* ==================== 整体背景设为白色 ==================== */
+        QWidget {
+            background-color: #FFFFFF;
+        }
+
         /* ==================== GroupBox 样式 - 与主页面一致 ==================== */
         QGroupBox {
             font-weight: bold;
@@ -399,6 +403,7 @@ void RecipePage::initStyle()
             border-radius: 6px;
             margin-top: 10px;
             padding-top: 15px;
+            background-color: white;
         }
         QGroupBox::title {
             subcontrol-origin: margin;
@@ -443,6 +448,7 @@ void RecipePage::initStyle()
         /* ==================== 标签样式 ==================== */
         QLabel {
             font-size: 14px;
+            background-color: transparent;
         }
         
         /* ==================== 输入框样式 - 与主页面一致 ==================== */
@@ -518,6 +524,7 @@ void RecipePage::initStyle()
         QCheckBox {
             font-size: 14px;
             color: #333333;
+            background-color: transparent;
         }
         /* 禁用状态样式 */
         QCheckBox:disabled {
