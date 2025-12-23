@@ -8,6 +8,8 @@
 #include <QPushButton>
 #include <QGroupBox>
 
+class D4ReportDemo;
+
 class ReportPage : public QWidget
 {
     Q_OBJECT
@@ -22,6 +24,7 @@ private slots:
     void onPrintAlertReport();
     void onPrintChangeReport();
     void onPrintDemoReport();
+    void onDemoReportGenerated(bool success, const QString& filePath);
 
 private:
     void setupUI();
@@ -42,6 +45,10 @@ private:
     QPushButton* m_printAlertBtn;
     QPushButton* m_printChangeBtn;
     QPushButton* m_printDemoBtn;
+
+    // Demo report generator
+    D4ReportDemo* m_demoGenerator;
+    QString m_currentOutputDir;
 
     // Helper methods
     void setupCurrentReportTab();

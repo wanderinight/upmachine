@@ -1,18 +1,36 @@
 #include "D4ReportDemo.h"
-#include <QDebug>
 
-bool D4ReportDemo::generateDemoReport(const QString& outputPath)
+D4ReportDemo::D4ReportDemo(QObject* parent)
+    : QObject(parent)
+    , m_printer(nullptr)
 {
-    D4ReportPrinter printer;
+}
+
+D4ReportDemo::~D4ReportDemo()
+{
+    if (m_printer) {
+        m_printer->deleteLater();
+    }
+}
+
+void D4ReportDemo::generateDemoReport(const QString& outputPath)
+{
+    if (m_printer) {
+        m_printer->deleteLater();
+    }
     
-    printer.setReportInfo(createDemoReportInfo());
-    printer.setRecipeData(createDemoRecipeData());
-    printer.setProductionLogs(createDemoProductionLogs());
-    printer.setResultLogs(createDemoResultLogs());
-    printer.setResultSummary(createDemoResultSummary());
-    printer.setChangeLogs(createDemoChangeLogs());
+    m_printer = new D4ReportPrinter(this);
     
-    return printer.printToPdf(outputPath);
+    m_printer->setReportInfo(createDemoReportInfo());
+    m_printer->setRecipeData(createDemoRecipeData());
+    m_printer->setProductionLogs(createDemoProductionLogs());
+    m_printer->setResultLogs(createDemoResultLogs());
+    m_printer->setResultSummary(createDemoResultSummary());
+    m_printer->setChangeLogs(createDemoChangeLogs());
+    
+    connect(m_printer, &D4ReportPrinter::pdfGenerated, this, &D4ReportDemo::reportGenerated);
+    
+    m_printer->printToPdf(outputPath);
 }
 
 D4ReportPrinter::ReportInfo D4ReportDemo::createDemoReportInfo()
@@ -88,16 +106,10 @@ QList<D4ReportPrinter::ProductionLogRecord> D4ReportDemo::createDemoProductionLo
     logs.append({"14:39:10", "", -1, -1, -1, -1, true, "平均值"});
     
     // 自动测量数据
-    logs.append({"14:39:10", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:39:00", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:38:50", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:38:40", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:38:30", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:38:20", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:38:10", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:38:00", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:37:50", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:37:40", "自动", 202, 2.0, 8.0, 355, false, ""});
+    for (int i = 0; i < 10; i++) {
+        QString time = QString("14:%1:%2").arg(39 - i / 6, 2, 10, QChar('0')).arg((10 - i % 6) * 10, 2, 10, QChar('0'));
+        logs.append({time, "自动", 202, 2.0, 8.0, 355, false, ""});
+    }
     
     // 第二组统计行
     logs.append({"14:09:10", "", -1, -1, -1, -1, true, "最小值"});
@@ -105,16 +117,10 @@ QList<D4ReportPrinter::ProductionLogRecord> D4ReportDemo::createDemoProductionLo
     logs.append({"14:09:10", "", -1, -1, -1, -1, true, "平均值"});
     
     // 第二组自动测量数据
-    logs.append({"14:09:10", "自动", 202, 2.0, 8.0, -1, false, ""});
-    logs.append({"14:09:00", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:08:50", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:08:40", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:08:30", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:08:20", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:08:10", "自动", 202, 2.0, 8.0, -1, false, ""});
-    logs.append({"14:08:00", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:07:50", "自动", 202, 2.0, 8.0, 355, false, ""});
-    logs.append({"14:07:40", "自动", 202, 2.0, 8.0, 355, false, ""});
+    for (int i = 0; i < 10; i++) {
+        QString time = QString("14:%1:%2").arg(9 - i / 6, 2, 10, QChar('0')).arg((10 - i % 6) * 10, 2, 10, QChar('0'));
+        logs.append({time, "自动", 202, 2.0, 8.0, 355, false, ""});
+    }
     
     // 更多手动数据（包含超标数据）
     logs.append({"13:55:17", "手动", -1, -1, -1, 320, false, ""});
@@ -133,28 +139,12 @@ QList<D4ReportPrinter::ResultLogData> D4ReportDemo::createDemoResultLogs()
 {
     QList<D4ReportPrinter::ResultLogData> logs;
     
-    D4ReportPrinter::ResultLogData result1;
+    D4ReportPrinter::ResultLogData result1 = {};
     result1.startTime = "14:37:40";
-    result1.weightNominal = -1; result1.weightAvg = -1; result1.weightMax = -1; result1.weightMin = -1;
-    result1.weightCount = 0; result1.weightT2Plus = 0; result1.weightT1Plus = 0; result1.weightT1Minus = 0; result1.weightT2Minus = 0;
-    result1.thicknessNominal = -1; result1.thicknessAvg = -1; result1.thicknessMax = -1; result1.thicknessMin = -1;
-    result1.thicknessCount = 0; result1.thicknessT2Plus = 0; result1.thicknessT1Plus = 0; result1.thicknessT1Minus = 0; result1.thicknessT2Minus = 0;
-    result1.diameterNominal = -1; result1.diameterAvg = -1; result1.diameterMax = -1; result1.diameterMin = -1;
-    result1.diameterCount = 0; result1.diameterT2Plus = 0; result1.diameterT1Plus = 0; result1.diameterT1Minus = 0; result1.diameterT2Minus = 0;
-    result1.hardnessNominal = -1; result1.hardnessAvg = -1; result1.hardnessMax = -1; result1.hardnessMin = -1;
-    result1.hardnessCount = 0; result1.hardnessT2Plus = 0; result1.hardnessT1Plus = 0; result1.hardnessT1Minus = 0; result1.hardnessT2Minus = 0;
     logs.append(result1);
     
-    D4ReportPrinter::ResultLogData result2;
+    D4ReportPrinter::ResultLogData result2 = {};
     result2.startTime = "14:07:40";
-    result2.weightNominal = -1; result2.weightAvg = -1; result2.weightMax = -1; result2.weightMin = -1;
-    result2.weightCount = 0; result2.weightT2Plus = 0; result2.weightT1Plus = 0; result2.weightT1Minus = 0; result2.weightT2Minus = 0;
-    result2.thicknessNominal = -1; result2.thicknessAvg = -1; result2.thicknessMax = -1; result2.thicknessMin = -1;
-    result2.thicknessCount = 0; result2.thicknessT2Plus = 0; result2.thicknessT1Plus = 0; result2.thicknessT1Minus = 0; result2.thicknessT2Minus = 0;
-    result2.diameterNominal = -1; result2.diameterAvg = -1; result2.diameterMax = -1; result2.diameterMin = -1;
-    result2.diameterCount = 0; result2.diameterT2Plus = 0; result2.diameterT1Plus = 0; result2.diameterT1Minus = 0; result2.diameterT2Minus = 0;
-    result2.hardnessNominal = -1; result2.hardnessAvg = -1; result2.hardnessMax = -1; result2.hardnessMin = -1;
-    result2.hardnessCount = 0; result2.hardnessT2Plus = 0; result2.hardnessT1Plus = 0; result2.hardnessT1Minus = 0; result2.hardnessT2Minus = 0;
     logs.append(result2);
     
     return logs;
@@ -162,18 +152,10 @@ QList<D4ReportPrinter::ResultLogData> D4ReportDemo::createDemoResultLogs()
 
 D4ReportPrinter::ResultSummary D4ReportDemo::createDemoResultSummary()
 {
-    D4ReportPrinter::ResultSummary summary;
+    D4ReportPrinter::ResultSummary summary = {};
     summary.autoStartTime = "2025.11.16 14:07:40";
     summary.autoStopTime = "2025.11.16 14:39:10";
-    summary.totalTablets = 0;  // xxx
-    summary.weightMeasured = 0;
-    summary.weightFailed = 0;
-    summary.thicknessMeasured = 0;
-    summary.thicknessFailed = 0;
-    summary.diameterMeasured = 0;
-    summary.diameterFailed = 0;
-    summary.hardnessMeasured = 0;
-    summary.hardnessFailed = 0;
+    summary.totalTablets = 0;
     return summary;
 }
 

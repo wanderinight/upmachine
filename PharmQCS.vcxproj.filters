@@ -164,9 +164,9 @@
     <QtMoc Include="Views\Printing\D4ReportPrinter.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <ClInclude Include="Views\Printing\D4ReportDemo.h">
+    <QtMoc Include="Views\Printing\D4ReportDemo.h">
       <Filter>Header Files</Filter>
-    </ClInclude>
+    </QtMoc>
     <QtMoc Include="Controllers\KeyboardEventFilter.h">
       <Filter>Header Files</Filter>
     </QtMoc>

@@ -37,12 +37,12 @@
   </ImportGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="QtSettings">
     <QtInstall>6.10.1_msvc2022_64</QtInstall>
-    <QtModules>core;gui;widgets;sql;printsupport;serialbus;pdf</QtModules>
+    <QtModules>core;gui;widgets;sql;printsupport;serialbus;pdf;webenginewidgets</QtModules>
     <QtBuildConfig>debug</QtBuildConfig>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'" Label="QtSettings">
     <QtInstall>6.10.1_msvc2022_64</QtInstall>
-    <QtModules>core;gui;widgets;sql;printsupport;serialbus;pdf</QtModules>
+    <QtModules>core;gui;widgets;sql;printsupport;serialbus;pdf;webenginewidgets</QtModules>
     <QtBuildConfig>release</QtBuildConfig>
   </PropertyGroup>
   <Target Name="QtMsBuildNotFound" BeforeTargets="CustomBuild;ClCompile" Condition="!Exists('$(QtMsBuild)\qt.targets') or !Exists('$(QtMsBuild)\qt.props')">
@@ -133,7 +133,7 @@
     <QtMoc Include="Views\Recipes\RecipeListPage.h" />
     <QtMoc Include="Views\Printing\ReportPage.h" />
     <QtMoc Include="Views\Printing\D4ReportPrinter.h" />
-    <ClInclude Include="Views\Printing\D4ReportDemo.h" />
+    <QtMoc Include="Views\Printing\D4ReportDemo.h" />
     <QtMoc Include="Views\Settings\SettingsPage.h" />
     <QtMoc Include="Views\Common\CollapsibleBox.h" />
     <QtMoc Include="Controllers\KeyboardEventFilter.h" />

@@ -21,6 +21,7 @@ ReportPage::ReportPage(QWidget* parent)
     , m_printAlertBtn(nullptr)
     , m_printChangeBtn(nullptr)
     , m_printDemoBtn(nullptr)
+    , m_demoGenerator(nullptr)
 {
     setupUI();
     initStyle();
@@ -188,24 +189,44 @@ void ReportPage::onPrintCurrentReport()
 
 void ReportPage::onPrintDemoReport()
 {
+    // 禁用按钮防止重复点击
+    m_printDemoBtn->setEnabled(false);
+    m_printDemoBtn->setText("生成中...");
+    
     // 获取输出目录
     QString appDir = QCoreApplication::applicationDirPath();
-    QString outputDir = appDir + "/resourses/批次报告pdf";
+    m_currentOutputDir = appDir + "/resourses/批次报告pdf";
     
     // 确保目录存在
-    QDir dir(outputDir);
+    QDir dir(m_currentOutputDir);
     if (!dir.exists()) {
         dir.mkpath(".");
     }
     
     // 生成带时间戳的文件名
     QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
-    QString filePath = outputDir + "/D4_Demo_Report_" + timestamp + ".pdf";
+    QString filePath = m_currentOutputDir + "/D4_Demo_Report_" + timestamp + ".pdf";
     
     qDebug() << "正在生成Demo报告:" << filePath;
     
-    // 生成PDF
-    bool success = D4ReportDemo::generateDemoReport(filePath);
+    // 创建生成器
+    if (m_demoGenerator) {
+        m_demoGenerator->deleteLater();
+    }
+    m_demoGenerator = new D4ReportDemo(this);
+    
+    connect(m_demoGenerator, &D4ReportDemo::reportGenerated, 
+            this, &ReportPage::onDemoReportGenerated);
+    
+    // 异步生成PDF
+    m_demoGenerator->generateDemoReport(filePath);
+}
+
+void ReportPage::onDemoReportGenerated(bool success, const QString& filePath)
+{
+    // 恢复按钮状态
+    m_printDemoBtn->setEnabled(true);
+    m_printDemoBtn->setText("打印Demo报告");
     
     if (success) {
         QMessageBox::StandardButton reply = QMessageBox::information(
@@ -216,8 +237,7 @@ void ReportPage::onPrintDemoReport()
         );
         
         if (reply == QMessageBox::Yes) {
-            // 打开文件所在目录
-            QDesktopServices::openUrl(QUrl::fromLocalFile(outputDir));
+            QDesktopServices::openUrl(QUrl::fromLocalFile(m_currentOutputDir));
         }
     } else {
         QMessageBox::warning(this, "生成失败", "Demo报告生成失败，请检查日志。");
