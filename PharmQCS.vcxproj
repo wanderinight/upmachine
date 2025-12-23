@@ -113,6 +113,8 @@
     <ClCompile Include="Views\Recipes\RecipeListDialog.cpp" />
     <ClCompile Include="Views\Recipes\RecipeListPage.cpp" />
     <ClCompile Include="Views\Printing\ReportPage.cpp" />
+    <ClCompile Include="Views\Printing\D4ReportPrinter.cpp" />
+    <ClCompile Include="Views\Printing\D4ReportDemo.cpp" />
     <ClCompile Include="Views\Settings\SettingsPage.cpp" />
     <ClCompile Include="Views\Common\CollapsibleBox.cpp" />
   </ItemGroup>
@@ -130,6 +132,8 @@
     <QtMoc Include="Views\Recipes\RecipeListDialog.h" />
     <QtMoc Include="Views\Recipes\RecipeListPage.h" />
     <QtMoc Include="Views\Printing\ReportPage.h" />
+    <QtMoc Include="Views\Printing\D4ReportPrinter.h" />
+    <ClInclude Include="Views\Printing\D4ReportDemo.h" />
     <QtMoc Include="Views\Settings\SettingsPage.h" />
     <QtMoc Include="Views\Common\CollapsibleBox.h" />
     <QtMoc Include="Controllers\KeyboardEventFilter.h" />

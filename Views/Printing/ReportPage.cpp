@@ -1,4 +1,5 @@
 #include "ReportPage.h"
+#include "D4ReportDemo.h"
 #include <QMessageBox>
 #include <QDebug>
 #include <QHeaderView>
@@ -6,6 +7,11 @@
 #include <QTextStream>
 #include <QTableWidget>
 #include <QTableWidgetItem>
+#include <QCoreApplication>
+#include <QDir>
+#include <QDateTime>
+#include <QDesktopServices>
+#include <QUrl>
 #include "Models/Auth/DatabaseManager.h"
 
 ReportPage::ReportPage(QWidget* parent)
@@ -14,6 +20,7 @@ ReportPage::ReportPage(QWidget* parent)
     , m_printBatchBtn(nullptr)
     , m_printAlertBtn(nullptr)
     , m_printChangeBtn(nullptr)
+    , m_printDemoBtn(nullptr)
 {
     setupUI();
     initStyle();
@@ -89,8 +96,43 @@ void ReportPage::setupUI()
 
 void ReportPage::setupCurrentReportTab()
 {
-    m_currentReportTab = createReportTab("当前报告", &m_printCurrentBtn);
+    QWidget* tab = new QWidget();
+    QVBoxLayout* layout = new QVBoxLayout(tab);
+    layout->setContentsMargins(20, 20, 20, 20);
+    layout->setSpacing(20);
+
+    QGroupBox* contentGroup = new QGroupBox("当前报告内容", tab);
+    QVBoxLayout* contentLayout = new QVBoxLayout(contentGroup);
+
+    QLabel* placeholderLabel = new QLabel("报告内容区域", contentGroup);
+    placeholderLabel->setAlignment(Qt::AlignCenter);
+    placeholderLabel->setStyleSheet("color: #999; font-size: 24px;");
+    contentLayout->addWidget(placeholderLabel);
+
+    layout->addWidget(contentGroup);
+
+    QHBoxLayout* buttonLayout = new QHBoxLayout();
+    buttonLayout->addStretch();
+
+    // 打印Demo报告按钮
+    m_printDemoBtn = new QPushButton("打印Demo报告", tab);
+    m_printDemoBtn->setFixedSize(140, 50);
+    m_printDemoBtn->setCursor(Qt::PointingHandCursor);
+    m_printDemoBtn->setObjectName("DemoButton");
+    buttonLayout->addWidget(m_printDemoBtn);
+
+    // 打印报告按钮
+    m_printCurrentBtn = new QPushButton("打印报告", tab);
+    m_printCurrentBtn->setFixedSize(120, 50);
+    m_printCurrentBtn->setCursor(Qt::PointingHandCursor);
+    buttonLayout->addWidget(m_printCurrentBtn);
+
+    layout->addLayout(buttonLayout);
+
+    connect(m_printDemoBtn, &QPushButton::clicked, this, &ReportPage::onPrintDemoReport);
     connect(m_printCurrentBtn, &QPushButton::clicked, this, &ReportPage::onPrintCurrentReport);
+    
+    m_currentReportTab = tab;
     m_tabWidget->addTab(m_currentReportTab, "当前报告");
 }
 
@@ -144,6 +186,44 @@ void ReportPage::onPrintCurrentReport()
     qDebug() << "打印当前报告";
 }
 
+void ReportPage::onPrintDemoReport()
+{
+    // 获取输出目录
+    QString appDir = QCoreApplication::applicationDirPath();
+    QString outputDir = appDir + "/resourses/批次报告pdf";
+    
+    // 确保目录存在
+    QDir dir(outputDir);
+    if (!dir.exists()) {
+        dir.mkpath(".");
+    }
+    
+    // 生成带时间戳的文件名
+    QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
+    QString filePath = outputDir + "/D4_Demo_Report_" + timestamp + ".pdf";
+    
+    qDebug() << "正在生成Demo报告:" << filePath;
+    
+    // 生成PDF
+    bool success = D4ReportDemo::generateDemoReport(filePath);
+    
+    if (success) {
+        QMessageBox::StandardButton reply = QMessageBox::information(
+            this, 
+            "生成成功", 
+            QString("Demo报告已生成！\n\n文件路径：%1\n\n是否打开文件所在目录？").arg(filePath),
+            QMessageBox::Yes | QMessageBox::No
+        );
+        
+        if (reply == QMessageBox::Yes) {
+            // 打开文件所在目录
+            QDesktopServices::openUrl(QUrl::fromLocalFile(outputDir));
+        }
+    } else {
+        QMessageBox::warning(this, "生成失败", "Demo报告生成失败，请检查日志。");
+    }
+}
+
 void ReportPage::onPrintBatchReport()
 {
     QMessageBox::information(this, "打印报告", "正在打印批次报告...");
@@ -192,6 +272,9 @@ void ReportPage::initStyle()
         QPushButton { padding: 8px 16px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; background-color: #52C41A; color: white; font-weight: bold; }
         QPushButton:hover { background-color: #73D13D; border-color: #52C41A; }
         QPushButton:pressed { background-color: #389E0D; }
+        QPushButton#DemoButton { background-color: #1890FF; border-color: #1890FF; }
+        QPushButton#DemoButton:hover { background-color: #40A9FF; border-color: #40A9FF; }
+        QPushButton#DemoButton:pressed { background-color: #096DD9; }
         QTableWidget { background-color: #FFFFFF; }
         QScrollBar:vertical { border: none; background-color: #f0f0f0; width: 12px; border-radius: 6px; margin: 0; }
         QScrollBar::handle:vertical { background-color: #ccc; border-radius: 6px; min-height: 30px; }

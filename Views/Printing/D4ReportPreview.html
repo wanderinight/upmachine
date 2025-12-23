@@ -1,0 +1,417 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>D4批次报告</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        @page { size: A4; margin: 15mm 12mm; }
+        
+        body {
+            font-family: "Microsoft YaHei", "SimSun", sans-serif;
+            font-size: 11px;
+            line-height: 1.4;
+            color: #000;
+            background: #fff;
+        }
+        
+        .page {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 10mm 15mm;
+            margin: 0 auto 20px auto;
+            background: #fff;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            page-break-after: always;
+        }
+        
+        .page:last-child { page-break-after: auto; }
+        
+        .header-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #000;
+            margin-bottom: 15px;
+        }
+        
+        .header-table td {
+            border: 1px solid #000;
+            padding: 4px 8px;
+            font-size: 11px;
+            vertical-align: middle;
+        }
+        
+        .header-table .report-type { width: 25%; font-weight: bold; }
+        .header-table .machine-no { width: 25%; }
+        .header-table .customer-logo { width: 25%; text-align: center; color: #666; }
+        .header-table .company-logo { width: 25%; text-align: right; padding-right: 10px; }
+        .header-table .company-logo img { height: 45px; vertical-align: middle; }
+        
+        .page-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 20px 0 15px 0;
+        }
+        
+        .page-date {
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+        
+        .toc-table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        .toc-table td { padding: 8px 0; font-size: 14px; vertical-align: bottom; }
+        .toc-table .toc-title { width: 15%; }
+        .toc-table .toc-dots { border-bottom: 1px dotted #000; }
+        .toc-table .toc-page { width: 5%; text-align: right; }
+        
+        .recipe-item { margin: 6px 0; font-size: 12px; }
+        .recipe-note { margin-top: 20px; font-size: 11px; color: #333; }
+        
+        .data-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        .data-table th, .data-table td { text-align: center; padding: 4px 6px; }
+        .data-table th { font-weight: normal; }
+        .data-table .unit { font-size: 10px; color: #333; }
+        .out-of-spec { color: #ff0000; font-style: italic; text-decoration: underline; }
+        
+        .result-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 20px; }
+        .result-table th, .result-table td { text-align: center; padding: 4px 6px; }
+        .result-table th { font-weight: normal; }
+        
+        .summary-item { margin: 6px 0; font-size: 12px; }
+        .summary-note { margin-top: 30px; text-align: center; font-size: 11px; color: #333; }
+        
+        .change-item { margin: 4px 0; font-size: 11px; }
+        
+        @media print {
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .page { width: auto; min-height: auto; padding: 0; margin: 0; box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 目录页 -->
+    <div class="page">
+        <table class="header-table">
+            <tr>
+                <td class="report-type">目录</td>
+                <td class="machine-no">机器号：D4001</td>
+                <td class="customer-logo" rowspan="3">客户 LOGO</td>
+                <td class="company-logo" rowspan="3"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></td>
+            </tr>
+            <tr>
+                <td>产品名称：200mg 阿司匹林肠溶片</td>
+                <td>批号：2025111601</td>
+            </tr>
+            <tr>
+                <td>操作人员姓名：张三</td>
+                <td>日期：2025.11.16</td>
+            </tr>
+        </table>
+        
+        <div class="page-title">目录</div>
+        <table class="toc-table">
+            <tr><td class="toc-title">配方</td><td class="toc-dots"></td><td class="toc-page">2</td></tr>
+            <tr><td class="toc-title">生产日志</td><td class="toc-dots"></td><td class="toc-page">3</td></tr>
+            <tr><td class="toc-title">结果日志</td><td class="toc-dots"></td><td class="toc-page">5</td></tr>
+            <tr><td class="toc-title">更改记录</td><td class="toc-dots"></td><td class="toc-page">6</td></tr>
+        </table>
+    </div>
+
+    <!-- 配方页 -->
+    <div class="page">
+        <table class="header-table">
+            <tr>
+                <td class="report-type">配方</td>
+                <td class="machine-no">机器号：D4001</td>
+                <td class="customer-logo" rowspan="3">客户 LOGO</td>
+                <td class="company-logo" rowspan="3"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></td>
+            </tr>
+            <tr>
+                <td>产品名称：200mg 阿司匹林肠溶片</td>
+                <td>批号：2025111601</td>
+            </tr>
+            <tr>
+                <td>操作人员姓名：张三</td>
+                <td>日期：2025.11.16</td>
+            </tr>
+        </table>
+        
+        <div class="page-title">配方</div>
+        <div class="recipe-item">配方名称：200mg 阿司匹林肠溶片</div>
+        <div class="recipe-item">片型：1 圆片</div>
+        <div class="recipe-item">自动取样间隔：30 分钟</div>
+        <div class="recipe-item">标准片重：200 mg</div>
+        <div class="recipe-item">片重允许上偏差：205 mg</div>
+        <div class="recipe-item">片重允许下偏差：195 mg</div>
+        <div class="recipe-item">片重不合格上限：210 mg</div>
+        <div class="recipe-item">片重不合格下限：190 mg</div>
+        <div class="recipe-item">片重测量片数：10 片</div>
+        <div class="recipe-item">标准厚度：2.0 mm</div>
+        <div class="recipe-item">厚度允许上偏差：2.1 mm</div>
+        <div class="recipe-item">厚度允许下偏差：1.9 mm</div>
+        <div class="recipe-item">厚度不合格上限：2.2 mm</div>
+        <div class="recipe-item">厚度不合格下限：1.8 mm</div>
+        <div class="recipe-item">厚度测量片数：10 片</div>
+        <div class="recipe-item">标准长度或直径：8mm</div>
+        <div class="recipe-item">长度或直径允许上偏差：8.1 mm</div>
+        <div class="recipe-item">长度或直径允许下偏差：7.9 mm</div>
+        <div class="recipe-item">长度或直径不合格上限：8.2 mm</div>
+        <div class="recipe-item">长度或直径不合格下限：7.8 mm</div>
+        <div class="recipe-item">长度或直径测量片数：10 片</div>
+        <div class="recipe-item">标准硬度：350 N</div>
+        <div class="recipe-item">硬度允许上偏差：375 N</div>
+        <div class="recipe-item">硬度允许下偏差：315 N</div>
+        <div class="recipe-item">硬度不合格上限：390 N</div>
+        <div class="recipe-item">硬度不合格下限：290 N</div>
+        <div class="recipe-item">硬度测量片数：5 片</div>
+        <div class="recipe-item">是否留样？：否</div>
+        <div class="recipe-item">留样片数：0 片（留样数量≤【片重测量片数-硬度测量片数】）</div>
+        <div class="recipe-note">*注：如需留样，留样盒序号亦会被记录。</div>
+    </div>
+
+    <!-- 生产日志页 -->
+    <div class="page">
+        <table class="header-table">
+            <tr>
+                <td class="report-type">生产日志</td>
+                <td class="machine-no">机器号：D4001</td>
+                <td class="customer-logo" rowspan="3">客户 LOGO</td>
+                <td class="company-logo" rowspan="3"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></td>
+            </tr>
+            <tr>
+                <td>产品名称：200mg 阿司匹林肠溶片</td>
+                <td>批号：2025111601</td>
+            </tr>
+            <tr>
+                <td>操作人员姓名：张三</td>
+                <td>日期：2025.11.16</td>
+            </tr>
+        </table>
+        
+        <div class="page-title">生产日志</div>
+        <div class="page-date">2025.11.16</div>
+        
+        <table class="data-table">
+            <tr>
+                <th style="width:12%;"></th>
+                <th style="width:12%;"></th>
+                <th style="width:15%;">重量<br/><span class="unit">[mg]</span></th>
+                <th style="width:15%;">厚度<br/><span class="unit">[mm]</span></th>
+                <th style="width:18%;">长度/直径<br/><span class="unit">[mm]</span></th>
+                <th style="width:12%;">硬度<br/><span class="unit">[N]</span></th>
+            </tr>
+            <tr><th>时间</th><th>模式</th><th></th><th></th><th></th><th></th></tr>
+            <tr><td>14:58:11</td><td>手动</td><td></td><td></td><td></td><td>320</td></tr>
+            <tr><td>14:56:44</td><td>手动</td><td></td><td></td><td></td><td>349</td></tr>
+            <tr><td>14:54:21</td><td>手动</td><td></td><td></td><td></td><td>317</td></tr>
+            <tr><td>14:50:44</td><td>手动</td><td>202</td><td></td><td></td><td></td></tr>
+            <tr><td>14:50:22</td><td>手动</td><td>202</td><td></td><td></td><td></td></tr>
+            <tr><td>14:49:47</td><td>手动</td><td>202</td><td></td><td></td><td></td></tr>
+            <tr><td>14:48:59</td><td>手动</td><td>202</td><td></td><td></td><td></td></tr>
+            <tr><td>14:48:21</td><td>手动</td><td>202</td><td></td><td></td><td></td></tr>
+            <tr><td colspan="6" style="height:10px;"></td></tr>
+            <tr><td>14:39:10</td><td>最小值</td><td></td><td></td><td></td><td></td></tr>
+            <tr><td>14:39:10</td><td>最大值</td><td></td><td></td><td></td><td></td></tr>
+            <tr><td>14:39:10</td><td>平均值</td><td></td><td></td><td></td><td></td></tr>
+            <tr><td>14:39:10</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:39:00</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:38:50</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:38:40</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:38:30</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:38:20</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:38:10</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:38:00</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:37:50</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:37:40</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td colspan="6" style="height:10px;"></td></tr>
+            <tr><td>14:09:10</td><td>最小值</td><td></td><td></td><td></td><td></td></tr>
+            <tr><td>14:09:10</td><td>最大值</td><td></td><td></td><td></td><td></td></tr>
+            <tr><td>14:09:10</td><td>平均值</td><td></td><td></td><td></td><td></td></tr>
+            <tr><td>14:09:10</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td></td></tr>
+            <tr><td>14:09:00</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:08:50</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:08:40</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:08:30</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:08:20</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:08:10</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td></td></tr>
+            <tr><td>14:08:00</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:07:50</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td>14:07:40</td><td>自动</td><td>202</td><td>2.0</td><td>8.0</td><td>355</td></tr>
+            <tr><td colspan="6" style="height:10px;"></td></tr>
+            <tr><td>13:55:17</td><td>手动</td><td></td><td></td><td></td><td>320</td></tr>
+        </table>
+    </div>
+
+    <!-- 生产日志页2 -->
+    <div class="page">
+        <table class="header-table">
+            <tr>
+                <td class="report-type">生产日志</td>
+                <td class="machine-no">机器号：D4001</td>
+                <td class="customer-logo" rowspan="3">客户 LOGO</td>
+                <td class="company-logo" rowspan="3"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></td>
+            </tr>
+            <tr>
+                <td>产品名称：200mg 阿司匹林肠溶片</td>
+                <td>批号：2025111601</td>
+            </tr>
+            <tr>
+                <td>操作人员姓名：张三</td>
+                <td>日期：2025.11.16</td>
+            </tr>
+        </table>
+        
+        <table class="data-table">
+            <tr>
+                <th style="width:12%;"></th>
+                <th style="width:12%;"></th>
+                <th style="width:15%;">重量<br/><span class="unit">[mg]</span></th>
+                <th style="width:15%;">厚度<br/><span class="unit">[mm]</span></th>
+                <th style="width:18%;">长度/直径<br/><span class="unit">[mm]</span></th>
+                <th style="width:12%;">硬度<br/><span class="unit">[N]</span></th>
+            </tr>
+            <tr><th>时间</th><th>模式</th><th></th><th></th><th></th><th></th></tr>
+            <tr><td>13:55:04</td><td>手动</td><td></td><td></td><td></td><td>349</td></tr>
+            <tr><td>13:49:58</td><td>手动</td><td></td><td></td><td></td><td>317</td></tr>
+            <tr><td>13:48:07</td><td>手动</td><td>199</td><td></td><td></td><td></td></tr>
+            <tr><td>13:46:33</td><td>手动</td><td class="out-of-spec">212</td><td></td><td></td><td></td></tr>
+            <tr><td>13:45:57</td><td>手动</td><td>199</td><td></td><td></td><td></td></tr>
+            <tr><td>13:45:13</td><td>手动</td><td class="out-of-spec">206</td><td></td><td></td><td></td></tr>
+            <tr><td>13:45:00</td><td>手动</td><td>202</td><td></td><td></td><td></td></tr>
+        </table>
+    </div>
+
+    <!-- 结果日志页 -->
+    <div class="page">
+        <table class="header-table">
+            <tr>
+                <td class="report-type">结果日志</td>
+                <td class="machine-no">机器号：D4001</td>
+                <td class="customer-logo" rowspan="3">客户 LOGO</td>
+                <td class="company-logo" rowspan="3"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></td>
+            </tr>
+            <tr>
+                <td>产品名称：200mg 阿司匹林肠溶片</td>
+                <td>批号：2025111601</td>
+            </tr>
+            <tr>
+                <td>操作人员姓名：张三</td>
+                <td>日期：2025.11.16</td>
+            </tr>
+        </table>
+        
+        <div class="page-title">结果日志</div>
+        
+        <table class="result-table">
+            <tr>
+                <th style="width:12%;">起始时间</th>
+                <th style="width:10%;">14:37:40</th>
+                <th style="width:10%;">额定值</th>
+                <th style="width:10%;">平均值</th>
+                <th style="width:10%;">最大值</th>
+                <th style="width:10%;">最小值</th>
+                <th style="width:10%;">检测数量</th>
+                <th style="width:7%;">&gt;T2+</th>
+                <th style="width:7%;">&gt;T1+</th>
+                <th style="width:7%;">&lt;T1-</th>
+                <th style="width:7%;">&lt;T2-</th>
+            </tr>
+            <tr><td>重量</td><td>[mg]</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><td>厚度</td><td>[mm]</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><td>直径/长度</td><td>[mm]</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><td>硬度</td><td>[N]</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        </table>
+        
+        <table class="result-table">
+            <tr>
+                <th style="width:12%;">起始时间</th>
+                <th style="width:10%;">14:07:40</th>
+                <th style="width:10%;">额定值</th>
+                <th style="width:10%;">平均值</th>
+                <th style="width:10%;">最大值</th>
+                <th style="width:10%;">最小值</th>
+                <th style="width:10%;">检测数量</th>
+                <th style="width:7%;">&gt;T2+</th>
+                <th style="width:7%;">&gt;T1+</th>
+                <th style="width:7%;">&lt;T1-</th>
+                <th style="width:7%;">&lt;T2-</th>
+            </tr>
+            <tr><td>重量</td><td>[mg]</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><td>厚度</td><td>[mm]</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><td>直径/长度</td><td>[mm]</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><td>硬度</td><td>[N]</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        </table>
+        
+        <div style="margin:20px 0;">
+            <div class="summary-item">自动测量起始时间　　　　　　2025.11.16 14:07:40</div>
+            <div class="summary-item">自动测量停止时间　　　　　　2025.11.16 14:39:10</div>
+            <div class="summary-item">测量药片总数　　　　　　　　xxx 片</div>
+            <div class="summary-item">重量测量药片数量　　　　　　 片</div>
+            <div class="summary-item">重量不合格药片数量　　　　　 片</div>
+            <div class="summary-item">厚度测量药片数量　　　　　　 片</div>
+            <div class="summary-item">厚度不合格药片数量　　　　　 片</div>
+            <div class="summary-item">直径/长度测量药片数量　　　　 片</div>
+            <div class="summary-item">直径/长度不合格药片数量　　　 片</div>
+            <div class="summary-item">硬度测量药片数量　　　　　　 片</div>
+            <div class="summary-item">硬度不合格药片数量　　　　　 片</div>
+        </div>
+        
+        <div class="summary-note">* 结果日志仅对自动测量时间段内的结果进行分析。</div>
+    </div>
+
+    <!-- 更改记录页 -->
+    <div class="page">
+        <table class="header-table">
+            <tr>
+                <td class="report-type">更改记录</td>
+                <td class="machine-no">机器号：D4001</td>
+                <td class="customer-logo" rowspan="3">客户 LOGO</td>
+                <td class="company-logo" rowspan="3"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></td>
+            </tr>
+            <tr>
+                <td>产品名称：阿司匹林肠溶片</td>
+                <td>批号：2025111601</td>
+            </tr>
+            <tr>
+                <td>操作人员姓名：张三</td>
+                <td>日期：2025.11.16</td>
+            </tr>
+        </table>
+        
+        <div class="page-title">更改记录</div>
+        <div class="page-date">2025.11.16</div>
+        
+        <div class="change-item">15:58:01　操作员登出：　张三 操作员权限等级 3</div>
+        <div class="change-item">15:46:20　其他：　启动自校准</div>
+        <div class="change-item">15:45:50　控制：　批次结束 自动生成报告</div>
+        <div class="change-item">14:58:11　控制：　手动测量 硬度</div>
+        <div class="change-item">14:56:44　控制：　手动测量 硬度</div>
+        <div class="change-item">14:54:21　控制：　手动测量 硬度</div>
+        <div class="change-item">14:50:44　控制：　手动测量 重量</div>
+        <div class="change-item">14:50:22　控制：　手动测量 重量</div>
+        <div class="change-item">14:49:47　控制：　手动测量 重量</div>
+        <div class="change-item">14:48:59　控制：　手动测量 重量</div>
+        <div class="change-item">14:48:21　控制：　手动测量 重量</div>
+        <div class="change-item">14:45:58　控制：　更改模式→手动模式</div>
+        <div class="change-item">14:45:41　控制：　自动测量结束</div>
+        <div class="change-item">14:07:29　控制：　自动测量开始 / 不留样</div>
+        <div class="change-item">13:59:16　控制：　更改模式→自动测量</div>
+        <div class="change-item">13:55:17　控制：　手动测量 硬度</div>
+        <div class="change-item">13:55:04　控制：　手动测量 硬度</div>
+        <div class="change-item">13:49:58　控制：　手动测量 硬度</div>
+        <div class="change-item">13:48:07　控制：　手动测量 重量</div>
+        <div class="change-item">13:46:33　控制：　手动测量 重量</div>
+        <div class="change-item">13:45:57　控制：　手动测量 重量</div>
+        <div class="change-item">13:45:13　控制：　手动测量 重量</div>
+        <div class="change-item">13:45:00　控制：　手动测量 重量</div>
+        <div class="change-item">13:44:54　控制：　更改模式→手动模式</div>
+        <div class="change-item">13:44:52　控制：　调用配方→200mg 阿司匹林肠溶片</div>
+        <div class="change-item">13:43:45　其他：　启动自校准</div>
+        <div class="change-item">13:43:44　操作员登录：　张三 操作员权限等级 3</div>
+        <div class="change-item">13:42:38　控制：　机器 开</div>
+    </div>
+
+</body>
+</html>

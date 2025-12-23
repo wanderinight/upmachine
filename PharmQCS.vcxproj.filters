@@ -100,6 +100,12 @@
     <ClCompile Include="Views\Printing\PdfMultiPagView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="Views\Printing\D4ReportPrinter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Views\Printing\D4ReportDemo.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Models\Measurement\MeasureSectionModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -155,6 +161,12 @@
     <QtMoc Include="Views\Printing\PdfMultiPagView.h">
       <Filter>Header Files</Filter>
     </QtMoc>
+    <QtMoc Include="Views\Printing\D4ReportPrinter.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <ClInclude Include="Views\Printing\D4ReportDemo.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <QtMoc Include="Controllers\KeyboardEventFilter.h">
       <Filter>Header Files</Filter>
     </QtMoc>

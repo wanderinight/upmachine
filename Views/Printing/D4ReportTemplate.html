@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>D4批次报告</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: "Microsoft YaHei", "SimSun", sans-serif;
+            font-size: 11px;
+            line-height: 1.4;
+            color: #000;
+            background: #fff;
+        }
+        
+        /* ========== 页眉样式 ========== */
+        .header-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #000;
+            margin-bottom: 15px;
+        }
+        
+        .header-table td {
+            border: 1px solid #000;
+            padding: 4px 8px;
+            font-size: 11px;
+            vertical-align: middle;
+        }
+        
+        .header-table .logo-cell {
+            text-align: right;
+            padding: 5px 10px;
+        }
+        
+        .header-table .logo-cell img {
+            height: 40px;
+            vertical-align: middle;
+        }
+        
+        /* ========== 页面标题 ========== */
+        .page-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 20px 0 15px 0;
+            color: #000;
+        }
+        
+        .page-date {
+            font-size: 12px;
+            margin-bottom: 15px;
+            color: #000;
+        }
+        
+        /* ========== 目录样式 ========== */
+        .toc-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        
+        .toc-table td {
+            padding: 8px 0;
+            font-size: 14px;
+            vertical-align: bottom;
+        }
+        
+        .toc-table .toc-title {
+            width: 15%;
+        }
+        
+        .toc-table .toc-dots {
+            border-bottom: 1px dotted #000;
+        }
+        
+        .toc-table .toc-page {
+            width: 5%;
+            text-align: right;
+        }
+        
+        /* ========== 配方内容样式 ========== */
+        .recipe-item {
+            margin: 6px 0;
+            font-size: 12px;
+        }
+        
+        .recipe-note {
+            margin-top: 20px;
+            font-size: 11px;
+            color: #333;
+        }
+        
+        /* ========== 数据表格样式 ========== */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+        
+        .data-table th, .data-table td {
+            text-align: center;
+            padding: 4px 6px;
+        }
+        
+        .data-table th {
+            font-weight: normal;
+        }
+        
+        .out-of-spec {
+            color: #ff0000;
+            font-style: italic;
+            text-decoration: underline;
+        }
+        
+        /* ========== 结果汇总样式 ========== */
+        .summary-item {
+            margin: 6px 0;
+            font-size: 12px;
+        }
+        
+        .summary-note {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 11px;
+            color: #333;
+        }
+        
+        /* ========== 更改记录样式 ========== */
+        .change-item {
+            margin: 4px 0;
+            font-size: 11px;
+        }
+        
+        /* ========== 分页符 ========== */
+        .page-break {
+            page-break-before: always;
+        }
+    </style>
+</head>
+<body>
+{{CONTENT}}
+</body>
+</html>

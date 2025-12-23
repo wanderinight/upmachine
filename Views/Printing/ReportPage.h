@@ -21,6 +21,7 @@ private slots:
     void onPrintBatchReport();
     void onPrintAlertReport();
     void onPrintChangeReport();
+    void onPrintDemoReport();
 
 private:
     void setupUI();
@@ -40,6 +41,7 @@ private:
     QPushButton* m_printBatchBtn;
     QPushButton* m_printAlertBtn;
     QPushButton* m_printChangeBtn;
+    QPushButton* m_printDemoBtn;
 
     // Helper methods
     void setupCurrentReportTab();
