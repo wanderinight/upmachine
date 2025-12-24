@@ -9,6 +9,7 @@
 #include <QGroupBox>
 
 class D4ReportDemo;
+class RecipePage;
 
 class ReportPage : public QWidget
 {
@@ -17,6 +18,9 @@ class ReportPage : public QWidget
 public:
     explicit ReportPage(QWidget* parent = nullptr);
     ~ReportPage();
+    
+    // 设置配方页面指针（用于获取配方数据）
+    void setRecipePage(RecipePage* recipePage) { m_recipePage = recipePage; }
 
 private slots:
     void onPrintCurrentReport();
@@ -49,6 +53,9 @@ private:
     // Demo report generator
     D4ReportDemo* m_demoGenerator;
     QString m_currentOutputDir;
+    
+    // Recipe page pointer
+    RecipePage* m_recipePage;
 
     // Helper methods
     void setupCurrentReportTab();

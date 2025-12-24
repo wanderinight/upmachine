@@ -37,6 +37,9 @@ public:
     void newRecipe();
     bool restoreLastLoadedRecipe();
     bool hasLastLoadedRecipe() const { return !m_lastLoadedRecipePath.isEmpty(); }
+    
+    // 公开方法：获取配方数据的JSON对象（供报告生成使用）
+    QJsonObject getRecipeDataForReport() const { return toJsonObject(); }
 
 protected:
     void showEvent(QShowEvent* event) override;

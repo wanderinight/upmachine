@@ -106,18 +106,12 @@
     <ClCompile Include="Views\Printing\D4ReportDemo.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Models\Measurement\MeasureSectionModel.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Models\Auth\DeviceLock.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Models\Hardware\HardwareAddressMapping.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Models\Measurement\MeasureSectionModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

@@ -662,6 +662,10 @@ void PharmQCS::initContentPages()
 
     // Stacked Index 7: Report Page (Module 5)
     m_reportPage = new ReportPage(this);
+    
+    // **重要：连接RecipePage和ReportPage，使报告页面可以访问配方数据**
+    m_reportPage->setRecipePage(m_recipePage);
+    
     m_stackedWidget->addWidget(m_reportPage);
 
     // Extra Page: Recipe List (not part of module mapping)
