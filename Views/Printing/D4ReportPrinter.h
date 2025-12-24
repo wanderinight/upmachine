@@ -48,6 +48,7 @@ public:
         
         bool enableSampling;
         int samplingCount;
+        int samplingCupNo;
     };
 
     // 生产日志记录

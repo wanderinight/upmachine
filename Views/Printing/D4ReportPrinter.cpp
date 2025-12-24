@@ -318,31 +318,29 @@ QString D4ReportPrinter::generateRecipePage()
     addItem(QString("片重允许下偏差：%1 mg").arg(formatDouble(m_recipeData.weightLowerTol, 0)));
     addItem(QString("片重不合格上限：%1 mg").arg(formatDouble(m_recipeData.weightUpperLimit, 0)));
     addItem(QString("片重不合格下限：%1 mg").arg(formatDouble(m_recipeData.weightLowerLimit, 0)));
-    addItem(QString("片重测量片数：%1 片").arg(m_recipeData.weightSampleCount));
     
     addItem(QString("标准厚度：%1 mm").arg(formatDouble(m_recipeData.thicknessStd, 1)));
     addItem(QString("厚度允许上偏差：%1 mm").arg(formatDouble(m_recipeData.thicknessUpperTol, 1)));
     addItem(QString("厚度允许下偏差：%1 mm").arg(formatDouble(m_recipeData.thicknessLowerTol, 1)));
     addItem(QString("厚度不合格上限：%1 mm").arg(formatDouble(m_recipeData.thicknessUpperLimit, 1)));
     addItem(QString("厚度不合格下限：%1 mm").arg(formatDouble(m_recipeData.thicknessLowerLimit, 1)));
-    addItem(QString("厚度测量片数：%1 片").arg(m_recipeData.thicknessSampleCount));
     
     addItem(QString("标准长度或直径：%1 mm").arg(formatDouble(m_recipeData.diameterStd, 0)));
     addItem(QString("长度或直径允许上偏差：%1 mm").arg(formatDouble(m_recipeData.diameterUpperTol, 1)));
     addItem(QString("长度或直径允许下偏差：%1 mm").arg(formatDouble(m_recipeData.diameterLowerTol, 1)));
     addItem(QString("长度或直径不合格上限：%1 mm").arg(formatDouble(m_recipeData.diameterUpperLimit, 1)));
     addItem(QString("长度或直径不合格下限：%1 mm").arg(formatDouble(m_recipeData.diameterLowerLimit, 1)));
-    addItem(QString("长度或直径测量片数：%1 片").arg(m_recipeData.diameterSampleCount));
     
     addItem(QString("标准硬度：%1 N").arg(formatDouble(m_recipeData.hardnessStd, 0)));
     addItem(QString("硬度允许上偏差：%1 N").arg(formatDouble(m_recipeData.hardnessUpperTol, 0)));
     addItem(QString("硬度允许下偏差：%1 N").arg(formatDouble(m_recipeData.hardnessLowerTol, 0)));
     addItem(QString("硬度不合格上限：%1 N").arg(formatDouble(m_recipeData.hardnessUpperLimit, 0)));
     addItem(QString("硬度不合格下限：%1 N").arg(formatDouble(m_recipeData.hardnessLowerLimit, 0)));
-    addItem(QString("硬度测量片数：%1 片").arg(m_recipeData.hardnessSampleCount));
     
     addItem(QString("是否留样？：%1").arg(m_recipeData.enableSampling ? "是" : "否"));
-    addItem(QString("留样片数：%1 片（留样数量≤【片重测量片数-硬度测量片数】）").arg(m_recipeData.samplingCount));
+    if (m_recipeData.enableSampling) {
+        addItem(QString("留样杯号：%1").arg(m_recipeData.samplingCupNo));
+    }
     
     html += "<div class='recipe-note'>*注：如需留样，留样盒序号亦会被记录。</div>";
     html += "</div>";

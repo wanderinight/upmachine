@@ -1,5 +1,6 @@
 #include "ReportPage.h"
 #include "D4ReportDemo.h"
+#include "Views/Recipes/RecipePage.h"
 #include <QMessageBox>
 #include <QDebug>
 #include <QHeaderView>
@@ -22,6 +23,7 @@ ReportPage::ReportPage(QWidget* parent)
     , m_printChangeBtn(nullptr)
     , m_printDemoBtn(nullptr)
     , m_demoGenerator(nullptr)
+    , m_recipePage(nullptr)
 {
     setupUI();
     initStyle();
@@ -208,6 +210,7 @@ void ReportPage::onPrintDemoReport()
     QString filePath = m_currentOutputDir + "/D4_Demo_Report_" + timestamp + ".pdf";
     
     qDebug() << "正在生成Demo报告:" << filePath;
+    qDebug() << "配方页面指针:" << m_recipePage;
     
     // 创建生成器
     if (m_demoGenerator) {
@@ -218,8 +221,17 @@ void ReportPage::onPrintDemoReport()
     connect(m_demoGenerator, &D4ReportDemo::reportGenerated, 
             this, &ReportPage::onDemoReportGenerated);
     
-    // 异步生成PDF
-    m_demoGenerator->generateDemoReport(filePath);
+    // 如果有配方页面，从配方页面获取数据
+    if (m_recipePage) {
+        qDebug() << "从配方页面获取数据...";
+        QJsonObject recipeData = m_recipePage->getRecipeDataForReport();
+        qDebug() << "配方数据:" << recipeData;
+        m_demoGenerator->generateDemoReportFromRecipe(filePath, recipeData);
+    } else {
+        qDebug() << "警告：配方页面指针为空，使用默认模拟数据";
+        // 否则使用默认模拟数据
+        m_demoGenerator->generateDemoReport(filePath);
+    }
 }
 
 void ReportPage::onDemoReportGenerated(bool success, const QString& filePath)

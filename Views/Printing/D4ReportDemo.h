@@ -2,6 +2,7 @@
 
 #include "D4ReportPrinter.h"
 #include <QObject>
+#include <QJsonObject>
 
 /**
  * @brief D4报告演示类
@@ -17,13 +18,16 @@ public:
     
     // 使用模拟数据生成PDF报告（异步）
     void generateDemoReport(const QString& outputPath);
+    
+    // 使用配方页面的真实数据生成PDF报告（异步）
+    void generateDemoReportFromRecipe(const QString& outputPath, const QJsonObject& recipeData);
 
 signals:
     void reportGenerated(bool success, const QString& filePath);
 
 private:
-    D4ReportPrinter::ReportInfo createDemoReportInfo();
-    D4ReportPrinter::RecipeData createDemoRecipeData();
+    D4ReportPrinter::ReportInfo createDemoReportInfo(const QJsonObject& recipeData = QJsonObject());
+    D4ReportPrinter::RecipeData createDemoRecipeData(const QJsonObject& recipeData = QJsonObject());
     QList<D4ReportPrinter::ProductionLogRecord> createDemoProductionLogs();
     QList<D4ReportPrinter::ResultLogData> createDemoResultLogs();
     D4ReportPrinter::ResultSummary createDemoResultSummary();
