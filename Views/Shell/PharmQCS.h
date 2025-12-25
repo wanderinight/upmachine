@@ -39,6 +39,9 @@ public:
 
     void setUserInfo(const UserInfo& info);
     void setOperationMode(const QString& mode);
+    
+    // 设置数据库管理器（用于报告页面获取生产日志数据）
+    void setDatabaseManager(DatabaseManager* dbManager);
 
     // 通知配方页面加载配方（从主页面调用）
     void loadRecipeInRecipePage(const QString& filePath);

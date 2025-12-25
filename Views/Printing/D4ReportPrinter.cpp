@@ -362,7 +362,6 @@ QString D4ReportPrinter::generateProductionLogPages()
         
         if (page == 0) {
             html += "<div class='page-title'>生产日志</div>";
-            html += QString("<div class='page-date'>%1</div>").arg(m_reportInfo.date);
         }
         
         html += R"(
@@ -390,6 +389,18 @@ QString D4ReportPrinter::generateProductionLogPages()
         
         for (int i = startRow; i < endRow; i++) {
             const auto& record = m_productionLogs[i];
+            
+            // 检查是否是日期分组标题行
+            if (record.isDateHeader) {
+                html += QString(R"(
+                    <tr style="background-color: #e0e0e0;">
+                        <td colspan="6" style="text-align: left; font-weight: bold; padding: 5px 10px;">
+                            📅 %1
+                        </td>
+                    </tr>
+                )").arg(record.date);
+                continue;
+            }
             
             QString weightStr = formatDouble(record.weight, 0);
             bool outOfSpec = record.weight > 0 && 

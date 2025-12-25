@@ -6,6 +6,7 @@
 #include <QMessageBox>
 #include <QObject>
 #include <QTimer>
+#include <QDateTime>
 
 #include "Controllers/KeyboardEventFilter.h"
 #include "Models/Auth/DatabaseManager.h"
@@ -43,6 +44,13 @@ int ApplicationController::run(QApplication& app)
         return 1;
     }
 
+    // 记录系统开机
+    if (m_database) {
+        QString bootTime = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss");
+        m_database->insertChangeLog(1, "控制", QString("系统开机 - %1").arg(bootTime));
+        qDebug() << "System boot logged at:" << bootTime;
+    }
+
     UserInfo userInfo;
     if (!authenticateUser(userInfo)) {
         return 1;
@@ -50,6 +58,9 @@ int ApplicationController::run(QApplication& app)
 
     m_mainWindow = std::make_unique<PharmQCS>();
     m_mainWindow->setUserInfo(userInfo);
+
+    // 设置数据库管理器到主窗口（用于报告页面获取生产日志数据）
+    m_mainWindow->setDatabaseManager(m_database.get());
 
     // 连接退出登录信号
     QObject::connect(m_mainWindow.get(), &PharmQCS::logoutRequested, [this, &app]() {

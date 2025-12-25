@@ -66,6 +66,9 @@ public:
     QList<QVariantMap> getChangeLog(const QString &startDate = "", const QString &endDate = "",
                                     const QString &userName = "", const QString &changeType = "");
     
+    // 插入更改记录
+    bool insertChangeLog(int userId, const QString &changeType, const QString &changeDetails);
+    
     // Tablet inspection record insertion
     bool insertTabletInspectionRecord(const QString &batch, double weight, double thickness, 
                                        double diameter, double hardness, 
@@ -76,6 +79,13 @@ public:
                                                         const QDateTime &startTime, 
                                                         const QDateTime &endTime,
                                                         const QString &recordType = "auto");
+    
+    // 获取最近一次系统开机时间
+    QDateTime getLastSystemBootTime();
+    
+    // 获取指定时间范围内的所有检测记录（用于生产日志报告）
+    QList<QVariantMap> getInspectionRecordsForReport(const QDateTime &startTime, 
+                                                      const QDateTime &endTime);
 
     // Database maintenance
     bool backupDatabase(const QString &backupPath);

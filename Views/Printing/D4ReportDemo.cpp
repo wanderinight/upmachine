@@ -1,8 +1,13 @@
 #include "D4ReportDemo.h"
+#include "Models/Auth/DatabaseManager.h"
+#include <QDateTime>
+#include <QDebug>
+#include <QMap>
 
 D4ReportDemo::D4ReportDemo(QObject* parent)
     : QObject(parent)
     , m_printer(nullptr)
+    , m_dbManager(nullptr)
 {
 }
 
@@ -11,6 +16,11 @@ D4ReportDemo::~D4ReportDemo()
     if (m_printer) {
         m_printer->deleteLater();
     }
+}
+
+void D4ReportDemo::setDatabaseManager(DatabaseManager* dbManager)
+{
+    m_dbManager = dbManager;
 }
 
 void D4ReportDemo::generateDemoReport(const QString& outputPath)
@@ -23,7 +33,7 @@ void D4ReportDemo::generateDemoReport(const QString& outputPath)
     
     m_printer->setReportInfo(createDemoReportInfo());
     m_printer->setRecipeData(createDemoRecipeData());
-    m_printer->setProductionLogs(createDemoProductionLogs());
+    m_printer->setProductionLogs(createProductionLogs());
     m_printer->setResultLogs(createDemoResultLogs());
     m_printer->setResultSummary(createDemoResultSummary());
     m_printer->setChangeLogs(createDemoChangeLogs());
@@ -43,7 +53,7 @@ void D4ReportDemo::generateDemoReportFromRecipe(const QString& outputPath, const
     
     m_printer->setReportInfo(createDemoReportInfo(recipeData));
     m_printer->setRecipeData(createDemoRecipeData(recipeData));
-    m_printer->setProductionLogs(createDemoProductionLogs());
+    m_printer->setProductionLogs(createProductionLogs());
     m_printer->setResultLogs(createDemoResultLogs());
     m_printer->setResultSummary(createDemoResultSummary());
     m_printer->setChangeLogs(createDemoChangeLogs());
@@ -51,6 +61,102 @@ void D4ReportDemo::generateDemoReportFromRecipe(const QString& outputPath, const
     connect(m_printer, &D4ReportPrinter::pdfGenerated, this, &D4ReportDemo::reportGenerated);
     
     m_printer->printToPdf(outputPath);
+}
+
+QList<D4ReportPrinter::ProductionLogRecord> D4ReportDemo::createProductionLogs()
+{
+    // 如果没有数据库管理器，使用默认模拟数据
+    if (!m_dbManager) {
+        qDebug() << "[D4ReportDemo] No database manager, using demo data";
+        return createDemoProductionLogs();
+    }
+    
+    // 获取最近一次系统开机时间
+    QDateTime bootTime = m_dbManager->getLastSystemBootTime();
+    if (!bootTime.isValid()) {
+        qDebug() << "[D4ReportDemo] No boot time found, using demo data";
+        return createDemoProductionLogs();
+    }
+    
+    // 获取从开机时间到当前时间的所有检测记录
+    QDateTime currentTime = QDateTime::currentDateTime();
+    QList<QVariantMap> dbRecords = m_dbManager->getInspectionRecordsForReport(bootTime, currentTime);
+    
+    if (dbRecords.isEmpty()) {
+        qDebug() << "[D4ReportDemo] No inspection records found, using demo data";
+        return createDemoProductionLogs();
+    }
+    
+    qDebug() << "[D4ReportDemo] Found" << dbRecords.size() << "records from database";
+    
+    // 按日期分组记录
+    QMap<QString, QList<QVariantMap>> recordsByDate;
+    for (const auto& record : dbRecords) {
+        QDateTime recordTime = record["record_time"].toDateTime();
+        QString dateStr = recordTime.toString("yyyy-MM-dd");
+        recordsByDate[dateStr].append(record);
+    }
+    
+    // 构建生产日志列表（按日期倒序，每个日期内按时间倒序）
+    QList<D4ReportPrinter::ProductionLogRecord> logs;
+    
+    // 获取所有日期并倒序排列
+    QStringList dates = recordsByDate.keys();
+    std::sort(dates.begin(), dates.end(), std::greater<QString>());
+    
+    for (const QString& date : dates) {
+        // 添加日期分组标题
+        D4ReportPrinter::ProductionLogRecord dateHeader;
+        dateHeader.date = date;
+        dateHeader.isDateHeader = true;
+        dateHeader.isStatRow = false;
+        dateHeader.weight = -1;
+        dateHeader.thickness = -1;
+        dateHeader.diameter = -1;
+        dateHeader.hardness = -1;
+        logs.append(dateHeader);
+        
+        // 添加该日期下的所有记录（已经是倒序的）
+        const QList<QVariantMap>& dayRecords = recordsByDate[date];
+        for (const auto& record : dayRecords) {
+            D4ReportPrinter::ProductionLogRecord logRecord;
+            QDateTime recordTime = record["record_time"].toDateTime();
+            logRecord.time = recordTime.toString("HH:mm:ss");
+            logRecord.date = date;
+            logRecord.isDateHeader = false;
+            logRecord.isStatRow = false;
+            
+            // 设置模式（auto -> 自动, manual -> 手动）
+            QString recordType = record["record_type"].toString();
+            if (recordType == "auto") {
+                logRecord.mode = "自动";
+            } else if (recordType == "manual") {
+                logRecord.mode = "手动";
+            } else if (recordType == "debug") {
+                logRecord.mode = "调试";
+            } else {
+                logRecord.mode = recordType;
+            }
+            
+            // 设置测量值
+            logRecord.weight = record["weight"].toDouble();
+            logRecord.thickness = record["thickness"].toDouble();
+            logRecord.diameter = record["diameter"].toDouble();
+            logRecord.hardness = record["hardness"].toDouble();
+            
+            // 如果值为0，显示为空（使用-1表示）
+            if (logRecord.weight == 0) logRecord.weight = -1;
+            if (logRecord.thickness == 0) logRecord.thickness = -1;
+            if (logRecord.diameter == 0) logRecord.diameter = -1;
+            if (logRecord.hardness == 0) logRecord.hardness = -1;
+            
+            logs.append(logRecord);
+        }
+    }
+    
+    qDebug() << "[D4ReportDemo] Created" << logs.size() << "production log entries (including date headers)";
+    
+    return logs;
 }
 
 D4ReportPrinter::ReportInfo D4ReportDemo::createDemoReportInfo(const QJsonObject& recipeData)
