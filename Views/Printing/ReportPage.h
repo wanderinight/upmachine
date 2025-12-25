@@ -10,6 +10,7 @@
 
 class D4ReportDemo;
 class RecipePage;
+class DatabaseManager;
 
 class ReportPage : public QWidget
 {
@@ -21,6 +22,9 @@ public:
     
     // 设置配方页面指针（用于获取配方数据）
     void setRecipePage(RecipePage* recipePage) { m_recipePage = recipePage; }
+    
+    // 设置数据库管理器（用于获取生产日志数据）
+    void setDatabaseManager(DatabaseManager* dbManager) { m_dbManager = dbManager; }
 
 private slots:
     void onPrintCurrentReport();
@@ -56,6 +60,9 @@ private:
     
     // Recipe page pointer
     RecipePage* m_recipePage;
+    
+    // Database manager pointer
+    DatabaseManager* m_dbManager;
 
     // Helper methods
     void setupCurrentReportTab();

@@ -24,6 +24,7 @@ ReportPage::ReportPage(QWidget* parent)
     , m_printDemoBtn(nullptr)
     , m_demoGenerator(nullptr)
     , m_recipePage(nullptr)
+    , m_dbManager(nullptr)
 {
     setupUI();
     initStyle();
@@ -211,12 +212,16 @@ void ReportPage::onPrintDemoReport()
     
     qDebug() << "正在生成Demo报告:" << filePath;
     qDebug() << "配方页面指针:" << m_recipePage;
+    qDebug() << "数据库管理器指针:" << m_dbManager;
     
     // 创建生成器
     if (m_demoGenerator) {
         m_demoGenerator->deleteLater();
     }
     m_demoGenerator = new D4ReportDemo(this);
+    
+    // 设置数据库管理器（用于获取生产日志数据）
+    m_demoGenerator->setDatabaseManager(m_dbManager);
     
     connect(m_demoGenerator, &D4ReportDemo::reportGenerated, 
             this, &ReportPage::onDemoReportGenerated);

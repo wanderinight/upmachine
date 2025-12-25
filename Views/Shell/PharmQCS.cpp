@@ -91,6 +91,14 @@ void PharmQCS::setOperationMode(const QString& mode)
     updateStatusBar();
 }
 
+void PharmQCS::setDatabaseManager(DatabaseManager* dbManager)
+{
+    if (m_reportPage) {
+        m_reportPage->setDatabaseManager(dbManager);
+        qDebug() << "DatabaseManager set to ReportPage";
+    }
+}
+
 void PharmQCS::loadRecipeInRecipePage(const QString& filePath)
 {
     if (m_recipePage && !filePath.isEmpty()) {

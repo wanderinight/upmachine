@@ -53,14 +53,16 @@ public:
 
     // 生产日志记录
     struct ProductionLogRecord {
-        QString time;
-        QString mode;
+        QString time;           // 时间（HH:mm:ss 格式）
+        QString mode;           // 模式（手动/自动）
         double weight;
         double thickness;
         double diameter;
         double hardness;
-        bool isStatRow;
-        QString statType;
+        bool isStatRow;         // 是否是统计行
+        QString statType;       // 统计类型（最小值/最大值/平均值）
+        QString date;           // 日期（yyyy-MM-dd 格式，用于分组）
+        bool isDateHeader;      // 是否是日期分组标题行
     };
 
     // 结果日志数据

@@ -509,8 +509,8 @@ QList<QVariantMap> DatabaseManager::getChangeLog(const QString &startDate, const
     QStringList conditions; QList<QVariant> binds;
     if (!startDate.isEmpty()) { conditions << "DATE(change_time) >= DATE(?)"; binds << startDate; }
     if (!endDate.isEmpty()) { conditions << "DATE(change_time) <= DATE(?)"; binds << endDate; }
-    // change_record ���� user_name �ֶΣ�������� userName ���˻� user_id ���ˣ����ռ����ԣ�
-    if (!changeType.isEmpty() && changeType != "ȫ��") { conditions << "change_type = ?"; binds << changeType; }
+    // change_record 表没有 user_name 字段，所以忽略 userName 条件（或基于 user_id 过滤，此处占位跳过）
+    if (!changeType.isEmpty() && changeType != "全部") { conditions << "change_type = ?"; binds << changeType; }
     for (auto &c : conditions) sql += " AND " + c; sql += " ORDER BY change_time DESC LIMIT 1000";
     query.prepare(sql); for (auto &b : binds) query.addBindValue(b);
     if (query.exec()) {
@@ -522,6 +522,36 @@ QList<QVariantMap> DatabaseManager::getChangeLog(const QString &startDate, const
         }
     }
     return logs;
+}
+
+bool DatabaseManager::insertChangeLog(int userId, const QString &changeType, const QString &changeDetails)
+{
+    // Ensure database connection is valid
+    if (!ensureDatabase()) {
+        qCritical() << "Database connection failed, cannot insert change log";
+        return false;
+    }
+
+    QSqlQuery query(m_database);
+    
+    // Insert change log (change_time has default value CURRENT_TIMESTAMP in database schema)
+    query.prepare(R"(
+        INSERT INTO change_record (user_id, change_type, change_details)
+        VALUES (?, ?, ?)
+    )");
+    query.addBindValue(userId);
+    query.addBindValue(changeType);
+    query.addBindValue(changeDetails);
+
+    if (!query.exec()) {
+        qCritical() << "Insert change log failed:" << query.lastError().text();
+        return false;
+    }
+
+    qDebug() << "Change log added: user_id=" << userId 
+             << "type=" << changeType 
+             << "details=" << changeDetails;
+    return true;
 }
 
 bool DatabaseManager::insertTabletInspectionRecord(const QString &batch, double weight, double thickness, 
@@ -620,6 +650,87 @@ QList<QVariantMap> DatabaseManager::getInspectionRecordsByTimeRange(const QStrin
     }
     
     qDebug() << "[DB] Found" << records.size() << "inspection records for batch:" << batch
+             << "from" << startTime.toString("yyyy-MM-dd HH:mm:ss")
+             << "to" << endTime.toString("yyyy-MM-dd HH:mm:ss");
+    
+    return records;
+}
+
+QDateTime DatabaseManager::getLastSystemBootTime()
+{
+    if (!ensureDatabase()) {
+        qWarning() << "[DB] ensureDatabase failed, cannot get last system boot time";
+        return QDateTime();
+    }
+    
+    QSqlQuery query(m_database);
+    
+    // 查询最近一次系统开机记录
+    query.prepare(R"(
+        SELECT change_time 
+        FROM change_record 
+        WHERE change_type = '控制' 
+          AND change_details LIKE '系统开机%'
+        ORDER BY change_time DESC 
+        LIMIT 1
+    )");
+    
+    if (!query.exec()) {
+        qWarning() << "[DB] Query last system boot time failed:" << query.lastError().text();
+        return QDateTime();
+    }
+    
+    if (query.next()) {
+        QDateTime bootTime = query.value(0).toDateTime();
+        qDebug() << "[DB] Last system boot time:" << bootTime.toString("yyyy-MM-dd HH:mm:ss");
+        return bootTime;
+    }
+    
+    qDebug() << "[DB] No system boot record found";
+    return QDateTime();
+}
+
+QList<QVariantMap> DatabaseManager::getInspectionRecordsForReport(const QDateTime &startTime, 
+                                                                   const QDateTime &endTime)
+{
+    QList<QVariantMap> records;
+    
+    if (!ensureDatabase()) {
+        qWarning() << "[DB] ensureDatabase failed, cannot get inspection records for report";
+        return records;
+    }
+    
+    QSqlQuery query(m_database);
+    
+    // 查询指定时间范围内的所有检测记录，按时间倒序排列
+    query.prepare(R"(
+        SELECT id, batch, weight, thickness, diameter, hardness, record_time, record_type
+        FROM tablet_inspection_records
+        WHERE record_time >= ? AND record_time <= ?
+        ORDER BY record_time DESC
+    )");
+    query.addBindValue(startTime.toString("yyyy-MM-dd HH:mm:ss"));
+    query.addBindValue(endTime.toString("yyyy-MM-dd HH:mm:ss"));
+    
+    if (!query.exec()) {
+        qWarning() << "[DB] Query inspection records for report failed:" << query.lastError().text();
+        return records;
+    }
+    
+    while (query.next()) {
+        QVariantMap record;
+        record["id"] = query.value(0).toInt();
+        record["batch"] = query.value(1).toString();
+        record["weight"] = query.value(2).toDouble();
+        record["thickness"] = query.value(3).toDouble();
+        record["diameter"] = query.value(4).toDouble();
+        record["hardness"] = query.value(5).toDouble();
+        record["record_time"] = query.value(6).toDateTime();
+        record["record_type"] = query.value(7).toString();
+        records.append(record);
+    }
+    
+    qDebug() << "[DB] Found" << records.size() << "inspection records for report"
              << "from" << startTime.toString("yyyy-MM-dd HH:mm:ss")
              << "to" << endTime.toString("yyyy-MM-dd HH:mm:ss");
     
