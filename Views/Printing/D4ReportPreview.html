@@ -31,11 +31,17 @@
         
         .page:last-child { page-break-after: auto; }
         
-        .header-table {
+        .header-container {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 12px;
             width: 100%;
+        }
+        
+        .header-table {
+            flex: 1;
             border-collapse: collapse;
             border: 1px solid #000;
-            margin-bottom: 12px;
             table-layout: fixed;
         }
         
@@ -46,9 +52,20 @@
             vertical-align: middle;
         }
         
-        .header-table .report-type { font-weight: bold; width: 25%; }
+        .header-table .report-type { font-weight: bold; }
         .header-table .logo-cell { text-align: center; }
-        .header-table .logo-cell img { height: 35px; max-width: 100%; }
+        
+        .header-logo {
+            margin-left: 8px;
+            margin-right: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            align-self: center;
+        }
+        
+        .header-logo img { height: 28px; display: block; }
         
         .page-title { font-size: 16px; font-weight: bold; margin: 15px 0 10px 0; }
         .page-date { font-size: 11px; margin-bottom: 10px; }
@@ -87,22 +104,25 @@
 
     <!-- 目录页 -->
     <div class="page">
-        <table class="header-table">
-            <tr>
-                <td class="report-type" style="width:25%;">目录</td>
-                <td style="width:25%;">机器号：D4001</td>
-                <td class="logo-cell" style="width:25%;" rowspan="3">客户 LOGO</td>
-                <td class="logo-cell" style="width:25%;" rowspan="3"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></td>
-            </tr>
-            <tr>
-                <td>产品名称：200mg 阿司匹林肠溶片</td>
-                <td>批号：2025111601</td>
-            </tr>
-            <tr>
-                <td>操作人员姓名：张三</td>
-                <td>日期：2025.11.16</td>
-            </tr>
-        </table>
+        <div class="header-container">
+            <table class="header-table">
+                <tr>
+                    <td class="report-type" style="width:40%;">目录</td>
+                    <td style="width:30%;">机器号：D4001</td>
+                    <td class="logo-cell" style="width:30%;" rowspan="2">客户 LOGO</td>
+                </tr>
+                <tr>
+                    <td>产品名称：200mg 阿司匹林肠溶片</td>
+                    <td>批号：2025111601</td>
+                </tr>
+                <tr>
+                    <td>操作人员姓名：张三</td>
+                    <td>日期：2025.11.16</td>
+                    <td>P3030</td>
+                </tr>
+            </table>
+            <div class="header-logo"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></div>
+        </div>
         <div class="page-title">目录</div>
         <div class="toc-item"><span class="toc-title">配方</span><span class="toc-dots"></span><span class="toc-page">2</span></div>
         <div class="toc-item"><span class="toc-title">生产日志</span><span class="toc-dots"></span><span class="toc-page">3</span></div>
@@ -112,22 +132,25 @@
 
     <!-- 配方页 -->
     <div class="page">
-        <table class="header-table">
-            <tr>
-                <td class="report-type" style="width:25%;">配方</td>
-                <td style="width:25%;">机器号：D4001</td>
-                <td class="logo-cell" style="width:25%;" rowspan="3">客户 LOGO</td>
-                <td class="logo-cell" style="width:25%;" rowspan="3"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></td>
-            </tr>
-            <tr>
-                <td>产品名称：200mg 阿司匹林肠溶片</td>
-                <td>批号：2025111601</td>
-            </tr>
-            <tr>
-                <td>操作人员姓名：张三</td>
-                <td>日期：2025.11.16</td>
-            </tr>
-        </table>
+        <div class="header-container">
+            <table class="header-table">
+                <tr>
+                    <td class="report-type" style="width:40%;">配方</td>
+                    <td style="width:30%;">机器号：D4001</td>
+                    <td class="logo-cell" style="width:30%;" rowspan="2">客户 LOGO</td>
+                </tr>
+                <tr>
+                    <td>产品名称：200mg 阿司匹林肠溶片</td>
+                    <td>批号：2025111601</td>
+                </tr>
+                <tr>
+                    <td>操作人员姓名：张三</td>
+                    <td>日期：2025.11.16</td>
+                    <td>P3030</td>
+                </tr>
+            </table>
+            <div class="header-logo"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></div>
+        </div>
         <div class="page-title">配方</div>
         <div class="recipe-item">配方名称：200mg 阿司匹林肠溶片</div>
         <div class="recipe-item">片型：1 圆片</div>
@@ -163,22 +186,25 @@
 
     <!-- 生产日志页 -->
     <div class="page">
-        <table class="header-table">
-            <tr>
-                <td class="report-type" style="width:25%;">生产日志</td>
-                <td style="width:25%;">机器号：D4001</td>
-                <td class="logo-cell" style="width:25%;" rowspan="3">客户 LOGO</td>
-                <td class="logo-cell" style="width:25%;" rowspan="3"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></td>
-            </tr>
-            <tr>
-                <td>产品名称：200mg 阿司匹林肠溶片</td>
-                <td>批号：2025111601</td>
-            </tr>
-            <tr>
-                <td>操作人员姓名：张三</td>
-                <td>日期：2025.11.16</td>
-            </tr>
-        </table>
+        <div class="header-container">
+            <table class="header-table">
+                <tr>
+                    <td class="report-type" style="width:40%;">生产日志</td>
+                    <td style="width:30%;">机器号：D4001</td>
+                    <td class="logo-cell" style="width:30%;" rowspan="2">客户 LOGO</td>
+                </tr>
+                <tr>
+                    <td>产品名称：200mg 阿司匹林肠溶片</td>
+                    <td>批号：2025111601</td>
+                </tr>
+                <tr>
+                    <td>操作人员姓名：张三</td>
+                    <td>日期：2025.11.16</td>
+                    <td>P3030</td>
+                </tr>
+            </table>
+            <div class="header-logo"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></div>
+        </div>
         <div class="page-title">生产日志</div>
         <div class="page-date">2025.11.16</div>
         <table class="data-table">
@@ -225,22 +251,25 @@
 
     <!-- 结果日志页 -->
     <div class="page">
-        <table class="header-table">
-            <tr>
-                <td class="report-type" style="width:25%;">结果日志</td>
-                <td style="width:25%;">机器号：D4001</td>
-                <td class="logo-cell" style="width:25%;" rowspan="3">客户 LOGO</td>
-                <td class="logo-cell" style="width:25%;" rowspan="3"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></td>
-            </tr>
-            <tr>
-                <td>产品名称：200mg 阿司匹林肠溶片</td>
-                <td>批号：2025111601</td>
-            </tr>
-            <tr>
-                <td>操作人员姓名：张三</td>
-                <td>日期：2025.11.16</td>
-            </tr>
-        </table>
+        <div class="header-container">
+            <table class="header-table">
+                <tr>
+                    <td class="report-type" style="width:40%;">结果日志</td>
+                    <td style="width:30%;">机器号：D4001</td>
+                    <td class="logo-cell" style="width:30%;" rowspan="2">客户 LOGO</td>
+                </tr>
+                <tr>
+                    <td>产品名称：200mg 阿司匹林肠溶片</td>
+                    <td>批号：2025111601</td>
+                </tr>
+                <tr>
+                    <td>操作人员姓名：张三</td>
+                    <td>日期：2025.11.16</td>
+                    <td>P3030</td>
+                </tr>
+            </table>
+            <div class="header-logo"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></div>
+        </div>
         <div class="page-title">结果日志</div>
         
         <table class="result-table">
@@ -301,22 +330,25 @@
 
     <!-- 更改记录页 -->
     <div class="page">
-        <table class="header-table">
-            <tr>
-                <td class="report-type" style="width:25%;">更改记录</td>
-                <td style="width:25%;">机器号：D4001</td>
-                <td class="logo-cell" style="width:25%;" rowspan="3">客户 LOGO</td>
-                <td class="logo-cell" style="width:25%;" rowspan="3"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></td>
-            </tr>
-            <tr>
-                <td>产品名称：阿司匹林肠溶片</td>
-                <td>批号：2025111601</td>
-            </tr>
-            <tr>
-                <td>操作人员姓名：张三</td>
-                <td>日期：2025.11.16</td>
-            </tr>
-        </table>
+        <div class="header-container">
+            <table class="header-table">
+                <tr>
+                    <td class="report-type" style="width:40%;">更改记录</td>
+                    <td style="width:30%;">机器号：D4001</td>
+                    <td class="logo-cell" style="width:30%;" rowspan="2">客户 LOGO</td>
+                </tr>
+                <tr>
+                    <td>产品名称：阿司匹林肠溶片</td>
+                    <td>批号：2025111601</td>
+                </tr>
+                <tr>
+                    <td>操作人员姓名：张三</td>
+                    <td>日期：2025.11.16</td>
+                    <td>P3030</td>
+                </tr>
+            </table>
+            <div class="header-logo"><img src="../../resourses/images/DT-STAR_LOGO.png" alt="DT-STAR"/></div>
+        </div>
         <div class="page-title">更改记录</div>
         <div class="page-date">2025.11.16</div>
         <div class="change-item">15:58:01  操作员登出：  张三 操作员权限等级 3</div>

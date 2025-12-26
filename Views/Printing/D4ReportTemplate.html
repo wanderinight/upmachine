@@ -19,11 +19,18 @@
         }
         
         /* ========== 页眉样式 ========== */
-        .header-table {
+        .header-container {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 15px;
             width: 100%;
+        }
+        
+        .header-table {
+            flex: 1;
             border-collapse: collapse;
             border: 1px solid #000;
-            margin-bottom: 15px;
+            table-layout: fixed;
         }
         
         .header-table td {
@@ -33,14 +40,27 @@
             vertical-align: middle;
         }
         
-        .header-table .logo-cell {
-            text-align: right;
-            padding: 5px 10px;
+        .header-table .report-type {
+            font-weight: bold;
         }
         
-        .header-table .logo-cell img {
-            height: 40px;
-            vertical-align: middle;
+        .header-table .logo-cell {
+            text-align: center;
+        }
+        
+        .header-logo {
+            margin-left: 8px;
+            margin-right: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            align-self: center;
+        }
+        
+        .header-logo img {
+            height: 28px;
+            display: block;
         }
         
         /* ========== 页面标题 ========== */

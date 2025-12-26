@@ -39,8 +39,10 @@ QString D4ReportPrinter::formatDouble(double value, int precision)
 
 QString D4ReportPrinter::getLogoBase64()
 {
-    QImage image(m_logoPath);
+    // 从Qt资源文件加载logo
+    QImage image(":/images/DT-STAR_LOGO.png");
     if (image.isNull()) {
+        qWarning() << "Failed to load logo from Qt resource: :/images/DT-STAR_LOGO.png";
         return QString();
     }
     QByteArray byteArray;
@@ -81,12 +83,19 @@ QString D4ReportPrinter::getCssStyles()
             page-break-after: auto;
         }
         
+        /* 页眉容器 */
+        .header-container {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            width: 100%;
+        }
+        
         /* 页眉表格 */
         .header-table {
-            width: 100%;
+            flex: 1;
             border-collapse: collapse;
             border: 1px solid #000;
-            margin-bottom: 12px;
             table-layout: fixed;
         }
         
@@ -99,16 +108,26 @@ QString D4ReportPrinter::getCssStyles()
         
         .header-table .report-type {
             font-weight: bold;
-            width: 25%;
         }
         
         .header-table .logo-cell {
             text-align: center;
         }
         
-        .header-table .logo-cell img {
-            height: 35px;
-            max-width: 100%;
+        /* 页眉Logo - DT-STAR */
+        .header-logo {
+            margin-left: 8px;
+            margin-right: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            align-self: center;
+        }
+        
+        .header-logo img {
+            height: 28px;
+            display: block;
         }
         
         /* 页面标题 */
@@ -250,35 +269,39 @@ QString D4ReportPrinter::generatePageHeader(const QString& reportType, int pageN
     QString logoHtml;
     QString logoBase64 = getLogoBase64();
     if (!logoBase64.isEmpty()) {
-        logoHtml = QString("<img src='data:image/png;base64,%1'/>").arg(logoBase64);
+        logoHtml = QString("<img src='data:image/png;base64,%1' style='height:28px;'/>").arg(logoBase64);
     } else {
-        logoHtml = "<span style='color:#008B8B;font-weight:bold;font-size:12px;'>DT-STAR</span>";
+        logoHtml = "<span style='color:#008B8B;font-weight:bold;font-size:14px;'>DT-STAR</span>";
     }
     
     return QString(R"(
-        <table class="header-table">
-            <tr>
-                <td class="report-type" style="width:25%%;">%1</td>
-                <td style="width:25%%;">机器号：%2</td>
-                <td class="logo-cell" style="width:25%%;" rowspan="3">客户 LOGO</td>
-                <td class="logo-cell" style="width:25%%;" rowspan="3">%3</td>
-            </tr>
-            <tr>
-                <td>产品名称：%4</td>
-                <td>批号：%5</td>
-            </tr>
-            <tr>
-                <td>操作人员姓名：%6</td>
-                <td>日期：%7</td>
-            </tr>
-        </table>
+        <div class="header-container">
+            <table class="header-table">
+                <tr>
+                    <td class="report-type" style="width:40%%;">%1</td>
+                    <td style="width:30%%;">机器号：%2</td>
+                    <td class="logo-cell" style="width:30%%;" rowspan="2">客户 LOGO</td>
+                </tr>
+                <tr>
+                    <td>产品名称：%3</td>
+                    <td>批号：%4</td>
+                </tr>
+                <tr>
+                    <td>操作人员姓名：%5</td>
+                    <td>日期：%6</td>
+                    <td>%7</td>
+                </tr>
+            </table>
+            <div class="header-logo">%8</div>
+        </div>
     )").arg(reportType)
        .arg(m_reportInfo.machineNo)
-       .arg(logoHtml)
        .arg(m_reportInfo.productName)
        .arg(m_reportInfo.batchNo)
        .arg(m_reportInfo.operatorName)
-       .arg(m_reportInfo.date);
+       .arg(m_reportInfo.date)
+       .arg(m_reportInfo.pressNo.isEmpty() ? "D4" : m_reportInfo.pressNo)
+       .arg(logoHtml);
 }
 
 QString D4ReportPrinter::generateTocPage()
