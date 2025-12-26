@@ -97,12 +97,13 @@ QString D4ReportPrinter::getCssStyles()
             border-collapse: collapse;
             border: 1px solid #000;
             table-layout: fixed;
+            font-family: "FangSong", "FZFangSong-Z02", "STFangsong", "仿宋", serif;
         }
         
         .header-table td {
             border: 1px solid #000;
             padding: 3px 6px;
-            font-size: 9px;
+            font-size: 9pt;
             vertical-align: middle;
         }
         
