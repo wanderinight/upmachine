@@ -147,7 +147,7 @@ QString D4ReportPrinter::getCssStyles()
             color: #333;
         }
         
-        /* 数据表格 */
+        /* 数据表格 - 生产日志 */
         .data-table {
             width: 100%;
             border-collapse: collapse;
@@ -157,13 +157,13 @@ QString D4ReportPrinter::getCssStyles()
         
         .data-table th,
         .data-table td {
-            border: 1px solid #000;
+            border: none;
             padding: 2px 4px;
             text-align: center;
         }
         
         .data-table th {
-            background-color: #f5f5f5;
+            background-color: transparent;
             font-weight: normal;
         }
         
@@ -178,7 +178,7 @@ QString D4ReportPrinter::getCssStyles()
             text-decoration: underline;
         }
         
-        /* 结果表格 */
+        /* 结果表格 - 结果日志 */
         .result-table {
             width: 100%;
             border-collapse: collapse;
@@ -188,7 +188,7 @@ QString D4ReportPrinter::getCssStyles()
         
         .result-table th,
         .result-table td {
-            border: 1px solid #000;
+            border: none;
             padding: 3px 4px;
             text-align: center;
         }
