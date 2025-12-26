@@ -57,7 +57,7 @@ QString D4ReportPrinter::getCssStyles()
     return R"(
         @page {
             size: A4;
-            margin: 12mm 10mm 15mm 20mm;
+            margin: 12mm 30mm 15mm 30mm;
         }
         
         * {
@@ -585,10 +585,10 @@ void D4ReportPrinter::printToPdf(const QString& filePath)
             return;
         }
         
-        // 设置页面布局 - 左侧预留装订边距20mm
+        // 设置页面布局 - 左右边距对称30mm
         QPageLayout layout(QPageSize(QPageSize::A4), 
                           QPageLayout::Portrait,
-                          QMarginsF(20, 12, 10, 15),  // 左 上 右 下
+                          QMarginsF(30, 12, 30, 15),  // 左 上 右 下
                           QPageLayout::Millimeter);
         
         // 打印为PDF
