@@ -67,8 +67,8 @@ QString D4ReportPrinter::getCssStyles()
         }
         
         body {
-            font-family: "Microsoft YaHei", "SimSun", sans-serif;
-            font-size: 10px;
+            font-family: Arial, "FangSong", "FZFangSong-Z02", "STFangsong", "仿宋", serif;
+            font-size: 11pt;
             line-height: 1.3;
             color: #000;
         }
@@ -160,12 +160,12 @@ QString D4ReportPrinter::getCssStyles()
         /* 配方 */
         .recipe-item {
             margin: 4px 0;
-            font-size: 10px;
+            font-size: 11pt;
         }
         
         .recipe-note {
             margin-top: 15px;
-            font-size: 9px;
+            font-size: 11pt;
             color: #333;
         }
         
@@ -173,7 +173,7 @@ QString D4ReportPrinter::getCssStyles()
         .data-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 9px;
+            font-size: 11pt;
             margin-bottom: 10px;
         }
         
@@ -190,7 +190,7 @@ QString D4ReportPrinter::getCssStyles()
         }
         
         .data-table .unit {
-            font-size: 8px;
+            font-size: 11pt;
             color: #333;
         }
         
@@ -204,7 +204,7 @@ QString D4ReportPrinter::getCssStyles()
         .result-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 9px;
+            font-size: 11pt;
             margin-bottom: 15px;
         }
         
@@ -222,7 +222,7 @@ QString D4ReportPrinter::getCssStyles()
         
         .summary-item {
             margin: 4px 0;
-            font-size: 10px;
+            font-size: 11pt;
             display: flex;
         }
         
@@ -234,14 +234,14 @@ QString D4ReportPrinter::getCssStyles()
         .summary-note {
             margin-top: 20px;
             text-align: center;
-            font-size: 9px;
+            font-size: 11pt;
             color: #333;
         }
         
         /* 更改记录 */
         .change-item {
             margin: 3px 0;
-            font-size: 9px;
+            font-size: 11pt;
         }
         
         /* 页脚 - 方正仿宋 小五，英文Arial */
