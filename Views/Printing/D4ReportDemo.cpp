@@ -311,14 +311,14 @@ QList<D4ReportPrinter::ProductionLogRecord> D4ReportDemo::createDemoProductionLo
 {
     QList<D4ReportPrinter::ProductionLogRecord> logs;
     
-    // 手动测量数据
-    logs.append({"14:58:11", "手动", -1, -1, -1, 320, false, ""});
-    logs.append({"14:56:44", "手动", -1, -1, -1, 349, false, ""});
-    logs.append({"14:54:21", "手动", -1, -1, -1, 317, false, ""});
-    logs.append({"14:50:44", "手动", 202, -1, -1, -1, false, ""});
-    logs.append({"14:50:22", "手动", 202, -1, -1, -1, false, ""});
-    logs.append({"14:49:47", "手动", 202, -1, -1, -1, false, ""});
-    logs.append({"14:48:59", "手动", 202, -1, -1, -1, false, ""});
+    // 手动测量数据 - 正常数据
+    logs.append({"14:58:11", "手动", -1, -1, -1, 350, false, ""});
+    logs.append({"14:56:44", "手动", -1, -1, -1, 345, false, ""});
+    logs.append({"14:54:21", "手动", -1, -1, -1, 340, false, ""});
+    logs.append({"14:50:44", "手动", 200, -1, -1, -1, false, ""});
+    logs.append({"14:50:22", "手动", 201, -1, -1, -1, false, ""});
+    logs.append({"14:49:47", "手动", 199, -1, -1, -1, false, ""});
+    logs.append({"14:48:59", "手动", 200, -1, -1, -1, false, ""});
     logs.append({"14:48:21", "手动", 202, -1, -1, -1, false, ""});
     
     // 统计行
@@ -326,10 +326,10 @@ QList<D4ReportPrinter::ProductionLogRecord> D4ReportDemo::createDemoProductionLo
     logs.append({"14:39:10", "", -1, -1, -1, -1, true, "最大值"});
     logs.append({"14:39:10", "", -1, -1, -1, -1, true, "平均值"});
     
-    // 自动测量数据
+    // 自动测量数据 - 正常数据
     for (int i = 0; i < 10; i++) {
         QString time = QString("14:%1:%2").arg(39 - i / 6, 2, 10, QChar('0')).arg((10 - i % 6) * 10, 2, 10, QChar('0'));
-        logs.append({time, "自动", 202, 2.0, 8.0, 355, false, ""});
+        logs.append({time, "自动", 200, 2.0, 8.0, 350, false, ""});
     }
     
     // 第二组统计行
@@ -337,21 +337,21 @@ QList<D4ReportPrinter::ProductionLogRecord> D4ReportDemo::createDemoProductionLo
     logs.append({"14:09:10", "", -1, -1, -1, -1, true, "最大值"});
     logs.append({"14:09:10", "", -1, -1, -1, -1, true, "平均值"});
     
-    // 第二组自动测量数据
+    // 第二组自动测量数据 - 正常数据
     for (int i = 0; i < 10; i++) {
         QString time = QString("14:%1:%2").arg(9 - i / 6, 2, 10, QChar('0')).arg((10 - i % 6) * 10, 2, 10, QChar('0'));
-        logs.append({time, "自动", 202, 2.0, 8.0, 355, false, ""});
+        logs.append({time, "自动", 201, 2.0, 8.0, 348, false, ""});
     }
     
-    // 更多手动数据（包含超标数据）
-    logs.append({"13:55:17", "手动", -1, -1, -1, 320, false, ""});
-    logs.append({"13:55:04", "手动", -1, -1, -1, 349, false, ""});
-    logs.append({"13:49:58", "手动", -1, -1, -1, 317, false, ""});
-    logs.append({"13:48:07", "手动", 199, -1, -1, -1, false, ""});
-    logs.append({"13:46:33", "手动", 212, -1, -1, -1, false, ""});  // 超标
-    logs.append({"13:45:57", "手动", 199, -1, -1, -1, false, ""});
-    logs.append({"13:45:13", "手动", 206, -1, -1, -1, false, ""});  // 超标
-    logs.append({"13:45:00", "手动", 202, -1, -1, -1, false, ""});
+    // 更多手动数据
+    logs.append({"13:55:17", "手动", -1, -1, -1, 355, false, ""});
+    logs.append({"13:55:04", "手动", -1, -1, -1, 345, false, ""});
+    logs.append({"13:49:58", "手动", -1, -1, -1, 360, false, ""});
+    logs.append({"13:48:07", "手动", 200, -1, -1, -1, false, ""});  // 正常
+    logs.append({"13:46:33", "手动", 207, -1, -1, -1, false, ""});  // 黄色 - 超T1（>205）
+    logs.append({"13:45:57", "手动", 199, -1, -1, -1, false, ""});  // 正常
+    logs.append({"13:45:13", "手动", 193, -1, -1, -1, false, ""});  // 黄色 - 超T1（<195）
+    logs.append({"13:45:00", "手动", 188, -1, -1, -1, false, ""});  // 红色 - 超T2（<190）
     
     return logs;
 }

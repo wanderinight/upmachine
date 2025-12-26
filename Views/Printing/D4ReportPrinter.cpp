@@ -194,9 +194,13 @@ QString D4ReportPrinter::getCssStyles()
             color: #333;
         }
         
-        .out-of-spec {
+        .out-of-spec-t1 {
+            color: #B8860B;
+            background-color: #FFFACD;
+        }
+        
+        .out-of-spec-t2 {
             color: #ff0000;
-            font-style: italic;
             text-decoration: underline;
         }
         
@@ -395,20 +399,12 @@ QString D4ReportPrinter::generateProductionLogPages()
         html += R"(
             <table class="data-table">
                 <tr>
-                    <th style="width:12%;"></th>
-                    <th style="width:12%;"></th>
+                    <th style="width:12%;">时间</th>
+                    <th style="width:12%;">模式</th>
                     <th style="width:16%;">重量<br/><span class="unit">[mg]</span></th>
                     <th style="width:16%;">厚度<br/><span class="unit">[mm]</span></th>
                     <th style="width:20%;">长度/直径<br/><span class="unit">[mm]</span></th>
                     <th style="width:14%;">硬度<br/><span class="unit">[N]</span></th>
-                </tr>
-                <tr>
-                    <th>时间</th>
-                    <th>模式</th>
-                    <th></th>
-                    <th></th>
-                    <th></th>
-                    <th></th>
                 </tr>
         )";
         
@@ -430,11 +426,33 @@ QString D4ReportPrinter::generateProductionLogPages()
                 continue;
             }
             
-            QString weightStr = formatDouble(record.weight, 0);
-            bool outOfSpec = record.weight > 0 && 
-                (record.weight > m_recipeData.weightUpperTol || record.weight < m_recipeData.weightLowerTol);
+            // 判断各项数据是否超限
+            auto getSpecClass = [](double value, double t1Upper, double t1Lower, double t2Upper, double t2Lower) -> QString {
+                if (value < 0) return "";
+                // T2超限（严重）- 红色带下划线
+                if (value > t2Upper || value < t2Lower) {
+                    return "class='out-of-spec-t2'";
+                }
+                // T1超限（警告）- 黄色不带下划线
+                if (value > t1Upper || value < t1Lower) {
+                    return "class='out-of-spec-t1'";
+                }
+                return "";
+            };
             
-            QString weightClass = outOfSpec ? "class='out-of-spec'" : "";
+            QString weightClass = getSpecClass(record.weight, 
+                m_recipeData.weightUpperTol, m_recipeData.weightLowerTol,
+                m_recipeData.weightUpperLimit, m_recipeData.weightLowerLimit);
+            QString thicknessClass = getSpecClass(record.thickness,
+                m_recipeData.thicknessUpperTol, m_recipeData.thicknessLowerTol,
+                m_recipeData.thicknessUpperLimit, m_recipeData.thicknessLowerLimit);
+            QString diameterClass = getSpecClass(record.diameter,
+                m_recipeData.diameterUpperTol, m_recipeData.diameterLowerTol,
+                m_recipeData.diameterUpperLimit, m_recipeData.diameterLowerLimit);
+            QString hardnessClass = getSpecClass(record.hardness,
+                m_recipeData.hardnessUpperTol, m_recipeData.hardnessLowerTol,
+                m_recipeData.hardnessUpperLimit, m_recipeData.hardnessLowerLimit);
+            
             QString modeText = record.isStatRow ? record.statType : record.mode;
             
             html += QString(R"(
@@ -442,20 +460,32 @@ QString D4ReportPrinter::generateProductionLogPages()
                     <td>%1</td>
                     <td>%2</td>
                     <td %3>%4</td>
-                    <td>%5</td>
-                    <td>%6</td>
-                    <td>%7</td>
+                    <td %5>%6</td>
+                    <td %7>%8</td>
+                    <td %9>%10</td>
                 </tr>
             )").arg(record.time)
                .arg(modeText)
                .arg(weightClass)
-               .arg(weightStr)
+               .arg(formatDouble(record.weight, 0))
+               .arg(thicknessClass)
                .arg(formatDouble(record.thickness, 1))
+               .arg(diameterClass)
                .arg(formatDouble(record.diameter, 1))
+               .arg(hardnessClass)
                .arg(formatDouble(record.hardness, 0));
         }
         
-        html += "</table></div>";
+        // 添加超限说明
+        html += R"(
+            </table>
+            <div style="margin-top: 10px; font-size: 10pt; color: #333;">
+                <span style="color: #B8860B; background-color: #FFFACD; padding: 2px 6px;">黄色</span> 表示超过T1允许偏差线&nbsp;&nbsp;&nbsp;
+                <span style="color: #ff0000; text-decoration: underline; padding: 2px 6px;">红色下划线</span> 表示超过T2不合格限
+            </div>
+        )";
+        
+        html += "</div>";
     }
     
     return html;
@@ -472,8 +502,8 @@ QString D4ReportPrinter::generateResultLogPage()
         html += QString(R"(
             <table class="result-table">
                 <tr>
-                    <th style="width:10%%;">起始时间</th>
-                    <th style="width:9%%;">%1</th>
+                    <th style="width:11%%;">起始时间<br/>%1</th>
+                    <th style="width:8%%;">单位</th>
                     <th style="width:9%%;">额定值</th>
                     <th style="width:9%%;">平均值</th>
                     <th style="width:9%%;">最大值</th>
