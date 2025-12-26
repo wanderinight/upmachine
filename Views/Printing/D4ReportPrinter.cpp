@@ -131,9 +131,10 @@ QString D4ReportPrinter::getCssStyles()
             display: block;
         }
         
-        /* 页面标题 */
+        /* 页面标题 - 方正黑体 4号 */
         .page-title {
-            font-size: 16px;
+            font-family: "SimHei", "FZHei-B01", "Microsoft YaHei", sans-serif;
+            font-size: 14pt;
             font-weight: bold;
             margin: 15px 0 10px 0;
         }
@@ -143,12 +144,13 @@ QString D4ReportPrinter::getCssStyles()
             margin-bottom: 10px;
         }
         
-        /* 目录 */
+        /* 目录 - 方正仿宋 小四 */
         .toc-item {
             display: flex;
             align-items: baseline;
             margin: 12px 0;
-            font-size: 12px;
+            font-family: "FangSong", "FZFangSong-Z02", "STFangsong", "仿宋", serif;
+            font-size: 12pt;
         }
         
         .toc-title { flex-shrink: 0; }
@@ -242,14 +244,15 @@ QString D4ReportPrinter::getCssStyles()
             font-size: 9px;
         }
         
-        /* 页脚 */
+        /* 页脚 - 方正仿宋 小五，英文Arial */
         .page-footer {
             position: fixed;
             bottom: 0;
             left: 0;
             right: 0;
             text-align: center;
-            font-size: 9px;
+            font-family: Arial, "FangSong", "FZFangSong-Z02", "STFangsong", "仿宋", serif;
+            font-size: 9pt;
             color: #666;
             padding: 5px 0;
         }
@@ -258,7 +261,8 @@ QString D4ReportPrinter::getCssStyles()
         @page {
             @bottom-center {
                 content: "第 " counter(page) " 页 / 共 " counter(pages) " 页";
-                font-size: 9px;
+                font-family: Arial, "FangSong", "FZFangSong-Z02", "STFangsong", "仿宋", serif;
+                font-size: 9pt;
                 color: #666;
             }
         }
