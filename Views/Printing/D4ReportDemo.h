@@ -34,7 +34,6 @@ private:
     D4ReportPrinter::ReportInfo createDemoReportInfo(const QJsonObject& recipeData = QJsonObject());
     D4ReportPrinter::RecipeData createDemoRecipeData(const QJsonObject& recipeData = QJsonObject());
     QList<D4ReportPrinter::ProductionLogRecord> createProductionLogs();
-    QList<D4ReportPrinter::ProductionLogRecord> createDemoProductionLogs();
     QList<D4ReportPrinter::ResultLogData> createDemoResultLogs();
     D4ReportPrinter::ResultSummary createDemoResultSummary();
     QList<D4ReportPrinter::ChangeRecord> createDemoChangeLogs();

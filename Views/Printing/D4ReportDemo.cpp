@@ -65,17 +65,19 @@ void D4ReportDemo::generateDemoReportFromRecipe(const QString& outputPath, const
 
 QList<D4ReportPrinter::ProductionLogRecord> D4ReportDemo::createProductionLogs()
 {
-    // 如果没有数据库管理器，使用默认模拟数据
+    QList<D4ReportPrinter::ProductionLogRecord> logs;
+    
+    // 如果没有数据库管理器，返回空列表（将显示"暂无数据"）
     if (!m_dbManager) {
-        qDebug() << "[D4ReportDemo] No database manager, using demo data";
-        return createDemoProductionLogs();
+        qDebug() << "[D4ReportDemo] No database manager, returning empty list";
+        return logs;
     }
     
     // 获取最近一次系统开机时间
     QDateTime bootTime = m_dbManager->getLastSystemBootTime();
     if (!bootTime.isValid()) {
-        qDebug() << "[D4ReportDemo] No boot time found, using demo data";
-        return createDemoProductionLogs();
+        qDebug() << "[D4ReportDemo] No boot time found, returning empty list";
+        return logs;
     }
     
     // 获取从开机时间到当前时间的所有检测记录
@@ -83,8 +85,8 @@ QList<D4ReportPrinter::ProductionLogRecord> D4ReportDemo::createProductionLogs()
     QList<QVariantMap> dbRecords = m_dbManager->getInspectionRecordsForReport(bootTime, currentTime);
     
     if (dbRecords.isEmpty()) {
-        qDebug() << "[D4ReportDemo] No inspection records found, using demo data";
-        return createDemoProductionLogs();
+        qDebug() << "[D4ReportDemo] No inspection records found, returning empty list";
+        return logs;
     }
     
     qDebug() << "[D4ReportDemo] Found" << dbRecords.size() << "records from database";
@@ -98,8 +100,6 @@ QList<D4ReportPrinter::ProductionLogRecord> D4ReportDemo::createProductionLogs()
     }
     
     // 构建生产日志列表（按日期倒序，每个日期内按时间倒序）
-    QList<D4ReportPrinter::ProductionLogRecord> logs;
-    
     // 获取所有日期并倒序排列
     QStringList dates = recordsByDate.keys();
     std::sort(dates.begin(), dates.end(), std::greater<QString>());
@@ -305,55 +305,6 @@ D4ReportPrinter::RecipeData D4ReportDemo::createDemoRecipeData(const QJsonObject
     data.samplingCount = 0;
     
     return data;
-}
-
-QList<D4ReportPrinter::ProductionLogRecord> D4ReportDemo::createDemoProductionLogs()
-{
-    QList<D4ReportPrinter::ProductionLogRecord> logs;
-    
-    // 手动测量数据 - 正常数据
-    logs.append({"14:58:11", "手动", -1, -1, -1, 350, false, ""});
-    logs.append({"14:56:44", "手动", -1, -1, -1, 345, false, ""});
-    logs.append({"14:54:21", "手动", -1, -1, -1, 340, false, ""});
-    logs.append({"14:50:44", "手动", 200, -1, -1, -1, false, ""});
-    logs.append({"14:50:22", "手动", 201, -1, -1, -1, false, ""});
-    logs.append({"14:49:47", "手动", 199, -1, -1, -1, false, ""});
-    logs.append({"14:48:59", "手动", 200, -1, -1, -1, false, ""});
-    logs.append({"14:48:21", "手动", 202, -1, -1, -1, false, ""});
-    
-    // 统计行
-    logs.append({"14:39:10", "", -1, -1, -1, -1, true, "最小值"});
-    logs.append({"14:39:10", "", -1, -1, -1, -1, true, "最大值"});
-    logs.append({"14:39:10", "", -1, -1, -1, -1, true, "平均值"});
-    
-    // 自动测量数据 - 正常数据
-    for (int i = 0; i < 10; i++) {
-        QString time = QString("14:%1:%2").arg(39 - i / 6, 2, 10, QChar('0')).arg((10 - i % 6) * 10, 2, 10, QChar('0'));
-        logs.append({time, "自动", 200, 2.0, 8.0, 350, false, ""});
-    }
-    
-    // 第二组统计行
-    logs.append({"14:09:10", "", -1, -1, -1, -1, true, "最小值"});
-    logs.append({"14:09:10", "", -1, -1, -1, -1, true, "最大值"});
-    logs.append({"14:09:10", "", -1, -1, -1, -1, true, "平均值"});
-    
-    // 第二组自动测量数据 - 正常数据
-    for (int i = 0; i < 10; i++) {
-        QString time = QString("14:%1:%2").arg(9 - i / 6, 2, 10, QChar('0')).arg((10 - i % 6) * 10, 2, 10, QChar('0'));
-        logs.append({time, "自动", 201, 2.0, 8.0, 348, false, ""});
-    }
-    
-    // 更多手动数据
-    logs.append({"13:55:17", "手动", -1, -1, -1, 355, false, ""});
-    logs.append({"13:55:04", "手动", -1, -1, -1, 345, false, ""});
-    logs.append({"13:49:58", "手动", -1, -1, -1, 360, false, ""});
-    logs.append({"13:48:07", "手动", 200, -1, -1, -1, false, ""});  // 正常
-    logs.append({"13:46:33", "手动", 207, -1, -1, -1, false, ""});  // 黄色 - 超T1（>205）
-    logs.append({"13:45:57", "手动", 199, -1, -1, -1, false, ""});  // 正常
-    logs.append({"13:45:13", "手动", 193, -1, -1, -1, false, ""});  // 黄色 - 超T1（<195）
-    logs.append({"13:45:00", "手动", 188, -1, -1, -1, false, ""});  // 红色 - 超T2（<190）
-    
-    return logs;
 }
 
 QList<D4ReportPrinter::ResultLogData> D4ReportDemo::createDemoResultLogs()

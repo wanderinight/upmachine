@@ -383,6 +383,25 @@ QString D4ReportPrinter::generateRecipePage()
 QString D4ReportPrinter::generateProductionLogPages()
 {
     QString html;
+    
+    // 检查是否有数据
+    if (m_productionLogs.isEmpty()) {
+        // 没有数据时显示"暂无数据"
+        html += "<div class='page'>";
+        html += generatePageHeader("生产日志", 3);
+        html += "<div class='page-title'>生产日志</div>";
+        html += R"(
+            <div style="text-align: center; margin-top: 100px; font-size: 14pt; color: #666;">
+                暂无数据
+            </div>
+            <div style="text-align: center; margin-top: 20px; font-size: 11pt; color: #999;">
+                自上次系统开机以来尚无检测记录
+            </div>
+        )";
+        html += "</div>";
+        return html;
+    }
+    
     int rowsPerPage = 45;
     int totalRows = m_productionLogs.size();
     int pageCount = (totalRows + rowsPerPage - 1) / rowsPerPage;
@@ -427,29 +446,41 @@ QString D4ReportPrinter::generateProductionLogPages()
             }
             
             // 判断各项数据是否超限
-            auto getSpecClass = [](double value, double t1Upper, double t1Lower, double t2Upper, double t2Lower) -> QString {
+            // T1超限（允许偏差）- 黄色背景：值 > 标准值+上偏差 或 值 < 标准值-下偏差
+            // T2超限（不合格限）- 红色带下划线：值 > 不合格上限 或 值 < 不合格下限（绝对值）
+            auto getSpecClass = [](double value, double std, double t1UpperDev, double t1LowerDev, 
+                                   double t2UpperLimit, double t2LowerLimit) -> QString {
                 if (value < 0) return "";
-                // T2超限（严重）- 红色带下划线
-                if (value > t2Upper || value < t2Lower) {
+                
+                // T2超限判断：直接与不合格上下限比较（绝对值）
+                if (value > t2UpperLimit || value < t2LowerLimit) {
                     return "class='out-of-spec-t2'";
                 }
-                // T1超限（警告）- 黄色不带下划线
+                
+                // T1超限判断：与标准值±偏差比较
+                double t1Upper = std + t1UpperDev;
+                double t1Lower = std - t1LowerDev;
                 if (value > t1Upper || value < t1Lower) {
                     return "class='out-of-spec-t1'";
                 }
+                
                 return "";
             };
             
             QString weightClass = getSpecClass(record.weight, 
+                m_recipeData.weightStd, 
                 m_recipeData.weightUpperTol, m_recipeData.weightLowerTol,
                 m_recipeData.weightUpperLimit, m_recipeData.weightLowerLimit);
             QString thicknessClass = getSpecClass(record.thickness,
+                m_recipeData.thicknessStd, 
                 m_recipeData.thicknessUpperTol, m_recipeData.thicknessLowerTol,
                 m_recipeData.thicknessUpperLimit, m_recipeData.thicknessLowerLimit);
             QString diameterClass = getSpecClass(record.diameter,
+                m_recipeData.diameterStd, 
                 m_recipeData.diameterUpperTol, m_recipeData.diameterLowerTol,
                 m_recipeData.diameterUpperLimit, m_recipeData.diameterLowerLimit);
             QString hardnessClass = getSpecClass(record.hardness,
+                m_recipeData.hardnessStd, 
                 m_recipeData.hardnessUpperTol, m_recipeData.hardnessLowerTol,
                 m_recipeData.hardnessUpperLimit, m_recipeData.hardnessLowerLimit);
             
