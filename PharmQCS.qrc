@@ -1,8 +1,32 @@
 <RCC>
-    <qresource prefix="/database">
-        <file>database_schema_mysql.sql</file>
-    </qresource>
-    <qresource prefix="/images">
-        <file alias="DT-STAR_LOGO.png">resourses/images/DT-STAR_LOGO.png</file>
+    <qresource prefix="/image">
+        <file alias="Frame 1.png">resourses/images/Frame 1.png</file>
+        <file alias="Frame 1@2x.png">resourses/images/Frame 1@2x.png</file>
+        <file alias="Group 37.png">resourses/images/Group 37.png</file>
+        <file alias="Group 37@2x.png">resourses/images/Group 37@2x.png</file>
+        <file alias="Polygon 1.png">resourses/images/Polygon 1.png</file>
+        <file alias="Polygon 1@2x.png">resourses/images/Polygon 1@2x.png</file>
+        <file alias="Subtract.png">resourses/images/Subtract.png</file>
+        <file alias="Subtract@2x.png">resourses/images/Subtract@2x.png</file>
+        <file alias="Vector.png">resourses/images/Vector.png</file>
+        <file alias="Vector@2x.png">resourses/images/Vector@2x.png</file>
+        <file alias="baogao 1.png">resourses/images/baogao 1.png</file>
+        <file alias="baogao 1@2x.png">resourses/images/baogao 1@2x.png</file>
+        <file alias="gongju-fill 1.png">resourses/images/gongju-fill 1.png</file>
+        <file alias="gongju-fill 1@2x.png">resourses/images/gongju-fill 1@2x.png</file>
+        <file alias="peifang 1.png">resourses/images/peifang 1.png</file>
+        <file alias="peifang 1@2x.png">resourses/images/peifang 1@2x.png</file>
+        <file alias="shezhi 1.png">resourses/images/shezhi 1.png</file>
+        <file alias="shezhi 1@2x.png">resourses/images/shezhi 1@2x.png</file>
+        <file alias="shezhi 2.png">resourses/images/shezhi 2.png</file>
+        <file alias="shezhi 2@2x.png">resourses/images/shezhi 2@2x.png</file>
+        <file alias="tianchongxing- 1.png">resourses/images/tianchongxing- 1.png</file>
+        <file alias="tianchongxing- 1@2x.png">resourses/images/tianchongxing- 1@2x.png</file>
+        <file alias="tuichu 1.png">resourses/images/tuichu 1.png</file>
+        <file alias="tuichu 1@2x.png">resourses/images/tuichu 1@2x.png</file>
+        <file alias="yonghu 1.png">resourses/images/yonghu 1.png</file>
+        <file alias="yonghu 1@2x.png">resourses/images/yonghu 1@2x.png</file>
+        <file alias="资源 1 3.png">resourses/images/资源 1 3.png</file>
+        <file alias="资源 1 3@2x.png">resourses/images/资源 1 3@2x.png</file>
     </qresource>
 </RCC>

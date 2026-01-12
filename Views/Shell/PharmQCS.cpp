@@ -117,13 +117,13 @@ void PharmQCS::initData()
 {
     // Configure all menu items
     // Use -1 for Main Page to place it first (or handle logic to show it first)
-    m_modules[-1] = { "主页", "🏠", "#52C41A" }; // -1: Main Page (Green)
-    m_modules[0] = { "配方", "📋", "#FFD700" }; // 0: Recipe (Gold)
-    m_modules[1] = { "打印", "🖨️", "#00FFFF" }; // 1: Print (Cyan)
-    m_modules[2] = { "设置", "⚙️", "#C0C0C0" }; // 2: Settings (Silver)
-    m_modules[3] = { "服务", "🔧", "#FF69B4" }; // 3: Service (Pink)
-    m_modules[4] = { "用户", "👤", "#87CEFA" }; // 4: User (SkyBlue)
-    m_modules[5] = { "报告", "📊", "#FFA500" }; // 5: Report (Orange)
+    m_modules[-1] = { "主页", ":/image/Vector.png", "" }; // Main Page (Icon only)
+    m_modules[0] = { "配方", ":/image/peifang 1.png", "" }; // Recipe
+    m_modules[1] = { "打印", ":/image/tianchongxing- 1.png", "" }; // Print
+    m_modules[2] = { "设置", ":/image/shezhi 1.png", "" }; // Settings
+    m_modules[3] = { "服务", ":/image/gongju-fill 1.png", "" }; // Service
+    m_modules[4] = { "用户", ":/image/yonghu 1.png", "" }; // User
+    m_modules[5] = { "报告", ":/image/baogao 1.png", "" }; // Report
 }
 
 void PharmQCS::setupUI()
@@ -174,25 +174,28 @@ void PharmQCS::initTopHeader()
 
     // 按钮
     m_logoutBtn = new QToolButton(m_logoutContainer);
-    m_logoutBtn->setText("🚪");
+    // m_logoutBtn->setText("🚪"); // Removed emoji
+    QPixmap logoutPix(":/image/tuichu 1.png");
+    if (!logoutPix.isNull()) {
+        m_logoutBtn->setIcon(QIcon(logoutPix));
+        m_logoutBtn->setIconSize(QSize(40, 40));
+    }
     m_logoutBtn->setToolTip("退出登录");
     m_logoutBtn->setFixedSize(90, 80);
     m_logoutBtn->setCursor(Qt::PointingHandCursor);
     m_logoutBtn->setObjectName("LogoutButton");
     m_logoutBtn->setStyleSheet(R"(
         QToolButton#LogoutButton { 
-            background-color: #7DB8C4;
-            border: 1px solid #8DC5D0;
+            background-color: transparent;
+            border: none;
             border-radius: 10px;
-            color: #333;
-            font-size: 32px;
             padding: 5px;
         }
         QToolButton#LogoutButton:hover { 
-            background-color: #CEEFF5;
+            background-color: rgba(255, 255, 255, 0.1);
         }
         QToolButton#LogoutButton:pressed {
-            background-color: #DFFAFF;
+            background-color: rgba(255, 255, 255, 0.2);
         }
     )");
     connect(m_logoutBtn, &QToolButton::clicked, this, &PharmQCS::onLogoutClicked);
@@ -242,7 +245,7 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
             }
 
             // 1. Back Button
-            QWidget* backItem = createNavItem("回退", "🔙", -99, "#FFFFFF", true);
+            QWidget* backItem = createNavItem("回退", ":/image/Frame 1.png", -99, "#FFFFFF", true);
             m_topLayout->addWidget(backItem);
 
             QWidget* recipeListItem = nullptr;
@@ -251,17 +254,17 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
 
             // 2. 特殊处理：配方页面（index=0）添加自定义按钮
             if (currentIndex == 0) {
-                currentRecipeShortcut = createNavItem("当前配方", "📋", -96, "#FFD700", false);
+                currentRecipeShortcut = createNavItem("当前配方", ":/image/peifang 1.png", -96, "#FFD700", false);
                 m_topLayout->addWidget(currentRecipeShortcut);
 
-                QWidget* newRecipeItem = createNavItem("新建配方", "➕", -98, "#52C41A", false);
+                QWidget* newRecipeItem = createNavItem("新建配方", ":/image/Group 37.png", -98, "#52C41A", false);
                 m_topLayout->addWidget(newRecipeItem);
 
                 // 添加打印配方按钮
-                QWidget* printRecipeItem = createNavItem("打印配方", "🖨️", -95, "#1890FF", false);
+                QWidget* printRecipeItem = createNavItem("打印配方", ":/image/tianchongxing- 1.png", -95, "#1890FF", false);
                 m_topLayout->addWidget(printRecipeItem);
 
-                recipeListItem = createNavItem("配方列表", "📑", -97, "#FFD700", false);
+                recipeListItem = createNavItem("配方列表", ":/image/Subtract.png", -97, "#FFD700", false);
             }
 
             // 3. Current Page Button（除配方页面外）
@@ -306,7 +309,15 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
 
     // Button
     QToolButton* btn = new QToolButton(container);
-    btn->setText(iconText);
+    // Use path to set icon instead of text
+    QPixmap pixmap(iconText);
+    if (!pixmap.isNull()) {
+        btn->setIcon(QIcon(pixmap));
+        btn->setIconSize(QSize(40, 40)); // Adjust icon size
+    } else {
+        btn->setText(iconText); // Fallback to text (e.g. for back/create buttons if they are still emojis)
+    }
+    
     btn->setFixedSize(90, 80);
     btn->setCursor(Qt::PointingHandCursor);
     btn->setCheckable(true); 
@@ -315,11 +326,22 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
 
     if (isBackBtn) {
         btn->setObjectName("BackButton");
+        // For 'Back' button, use image if available
+        if (iconText == ":/image/Frame 1.png") {
+             // btn->setText("🔙"); // Removed text fallback
+             // btn->setIcon(QIcon()); // Clear icon if any
+        }
         connect(btn, &QToolButton::clicked, this, &PharmQCS::onBackToHome);
     }
+    // Special buttons for Recipe Page (sub-menu)
     else if (pageIndex == -98) {
         // "新建配方"按钮
+        // Assuming emojis for now, can be updated to images later
         btn->setObjectName("NewRecipeButton");
+        /*if (iconText == "➕") {
+             btn->setText("➕");
+             btn->setIcon(QIcon());
+        }*/
         connect(btn, &QToolButton::clicked, this, [=]() {
             if (m_recipePage) {
                 m_recipePage->newRecipe();
@@ -327,12 +349,21 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
         });
     }
     else if (pageIndex == -96) {
+        // "当前配方"
         btn->setObjectName("CurrentRecipeButton");
+        /*if (iconText == "📋") {
+             btn->setText("📋");
+             btn->setIcon(QIcon());
+        }*/
         connect(btn, &QToolButton::clicked, this, &PharmQCS::onRestoreCurrentRecipe);
     }
     else if (pageIndex == -95) {
         // "打印配方"按钮
         btn->setObjectName("PrintRecipeButton");
+        /*if (iconText == "🖨️") {
+             btn->setText("🖨️");
+             btn->setIcon(QIcon());
+        }*/
         connect(btn, &QToolButton::clicked, this, [=]() {
             if (m_recipePage) {
                 m_recipePage->onPrintRecipeClicked();
@@ -344,6 +375,27 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
             onMainMenuSelected(pageIndex);
         });
     }
+    
+    // Style update to support transparent background and hover effects with images
+    // Note: Colors logic removed/simplified as per user request to use specific images
+    // If the image is white/colored, we might not need the "barColor" logic as much, or 
+    // maybe we apply it as a border/background on hover? 
+    // For now, let's keep the button style simple.
+    btn->setStyleSheet(
+        "QToolButton {"
+        "    background-color: transparent;"
+        "    border: none;"
+        "    border-radius: 8px;"
+        "    padding: 5px;"
+        "}"
+        "QToolButton:hover {"
+        "    background-color: rgba(255, 255, 255, 0.1);" // Subtle hover
+        "}"
+        "QToolButton:checked {"
+        "    background-color: rgba(255, 255, 255, 0.2);" // Subtle checked
+        "    border: 1px solid rgba(255, 255, 255, 0.3);"
+        "}"
+    );
 
     layout->addWidget(btn);
     return container;
@@ -480,7 +532,8 @@ void PharmQCS::initStatusBar()
     m_logoLabel = new QLabel(m_statusBar);
     m_logoLabel->setFixedSize(130, 30); // 缩小LOGO宽度
     m_logoLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    QPixmap logoPixmap(":/images/DT-STAR_LOGO.png");
+    // User requested "资源 1 3"
+    QPixmap logoPixmap(":/image/资源 1 3.png");
     if (!logoPixmap.isNull()) {
         m_logoLabel->setPixmap(logoPixmap.scaled(m_logoLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
     } else {
@@ -520,19 +573,24 @@ void PharmQCS::initStatusBar()
     m_modeLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 
     m_settingsBtn = new QToolButton(m_statusBar);
-    m_settingsBtn->setText("⚙");
+    // User requested "shezhi"
+    QPixmap gearIcon(":/image/shezhi 1.png"); 
+    if (!gearIcon.isNull()) {
+        m_settingsBtn->setIcon(QIcon(gearIcon));
+        m_settingsBtn->setIconSize(QSize(24, 24));
+    } else {
+        m_settingsBtn->setText("⚙");
+    }
+    
     m_settingsBtn->setFixedSize(32, 32);
     m_settingsBtn->setStyleSheet(R"(
         QToolButton { 
             background-color: transparent; 
-            color: #CCCCCC; 
             border: none; 
-            font-size: 26px;
             padding: 0px;
             margin: 0px;
         }
         QToolButton:hover { 
-            color: #1890FF;
             background-color: rgba(24, 144, 255, 0.1);
             border-radius: 4px;
         }
