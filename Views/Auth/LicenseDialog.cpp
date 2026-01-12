@@ -76,16 +76,17 @@ void LicenseDialog::setupUI()
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(0);
     
-    // 顶部标题栏（与主界面风格一致）
+    // 顶部标题栏
     QWidget* headerWidget = new QWidget(this);
-    headerWidget->setFixedHeight(80);
+    headerWidget->setFixedHeight(60); // Match Login Header height
     headerWidget->setObjectName("LicenseHeader");
     
     QHBoxLayout* headerLayout = new QHBoxLayout(headerWidget);
-    headerLayout->setContentsMargins(20, 8, 20, 8);
+    headerLayout->setContentsMargins(20, 0, 20, 0); // Match Login margins
     
-    m_titleLabel = new QLabel("SOTAX PHARM QCS - 软件授权", headerWidget);
-    m_titleLabel->setStyleSheet("color: white; font-size: 22px; font-weight: bold; letter-spacing: 1px;");
+    m_titleLabel = new QLabel("DITSYN TECHNOLOGY - 软件授权", headerWidget);
+    // Upper font: Inter-Bold
+    m_titleLabel->setStyleSheet("color: white; font-family: 'Inter'; font-size: 18px; font-weight: bold;");
     headerLayout->addWidget(m_titleLabel);
     headerLayout->addStretch();
     
@@ -96,27 +97,37 @@ void LicenseDialog::setupUI()
     contentWidget->setObjectName("LicenseContent");
     
     QVBoxLayout* contentLayout = new QVBoxLayout(contentWidget);
-    contentLayout->setContentsMargins(60, 50, 60, 50);
-    contentLayout->setSpacing(30);
+    contentLayout->setContentsMargins(60, 40, 60, 40);
+    contentLayout->setSpacing(20);
+
+    // Add stretch to push content to center vertically
+    contentLayout->addStretch();
+    
+    // Logo
+    QLabel* logoLabel = new QLabel(contentWidget);
+    QPixmap logoPixmap(":/image/logo_finish.png");
+    if (!logoPixmap.isNull()) {
+        logoLabel->setPixmap(logoPixmap.scaled(450, 450, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    }
+    logoLabel->setAlignment(Qt::AlignCenter);
+    contentLayout->addWidget(logoLabel);
     
     // 说明文字
     QLabel* infoLabel = new QLabel("请输入有效的授权码以继续使用本软件", contentWidget);
-    infoLabel->setStyleSheet("color: #333; font-size: 16px; font-weight: 500;");
+    infoLabel->setStyleSheet("color: #3A96A8; font-family: 'Inter'; font-size: 16px; font-weight: normal;");
     infoLabel->setAlignment(Qt::AlignCenter);
     contentLayout->addWidget(infoLabel);
-    
-    contentLayout->addStretch();
     
     // 设备序列号区域
     QFrame* deviceFrame = new QFrame(contentWidget);
     deviceFrame->setObjectName("DeviceFrame");
-    deviceFrame->setStyleSheet("QFrame { background-color: white; border-radius: 8px; padding: 20px; border: 1px solid #E8E8E8; }");
+    // Background handled in initStyle
     
     QVBoxLayout* deviceLayout = new QVBoxLayout(deviceFrame);
     deviceLayout->setSpacing(12);
     
     QLabel* deviceLabel = new QLabel("设备序列号（机器码）：", deviceFrame);
-    deviceLabel->setStyleSheet("color: #262626; font-size: 14px; font-weight: 600;");
+    deviceLabel->setStyleSheet("color: #3A96A8; font-family: 'Inter'; font-size: 15px; font-weight: bold;");
     
     QHBoxLayout* deviceInputLayout = new QHBoxLayout();
     deviceInputLayout->setSpacing(10);
@@ -124,33 +135,40 @@ void LicenseDialog::setupUI()
     m_deviceSerialEdit = new QLineEdit(deviceFrame);
     m_deviceSerialEdit->setStyleSheet(
         "QLineEdit {"
-        "    min-height: 40px;"
-        "    border: 2px solid #D9D9D9;"
+        "    min-height: 45px;"
+        "    border: 1px solid #E0E0E0;"
         "    border-radius: 6px;"
-        "    padding: 6px 12px;"
-        "    background-color: #F5F5F5;"
-        "    font-size: 13px;"
-        "    color: #262626;"
-        "    font-family: 'Courier New', monospace;"
+        "    padding: 6px 15px;"
+        "    background-color: #F0F4F8;"
+        "    font-family: 'Inter';"
+        "    font-size: 14px;"
+        "    color: #333;"
+        "    font-weight: normal;"
+        "}"
+        "QLineEdit:focus {"
+        "    border: 1px solid #3A96A8;"
+        "    background-color: #FFFFFF;"
         "}"
     );
     
     m_saveBtn = new QPushButton("保存", deviceFrame);
-    m_saveBtn->setFixedSize(100, 40);
+    m_saveBtn->setFixedSize(100, 45);
+    m_saveBtn->setCursor(Qt::PointingHandCursor);
     m_saveBtn->setStyleSheet(
         "QPushButton {"
-        "    background-color: #1890FF;"
+        "    background-color: #3A96A8;"
         "    color: white;"
         "    border: none;"
         "    border-radius: 6px;"
-        "    font-size: 14px;"
-        "    font-weight: 600;"
+        "    font-family: 'Inter';"
+        "    font-size: 16px;"
+        "    font-weight: bold;"
         "}"
         "QPushButton:hover {"
-        "    background-color: #40A9FF;"
+        "    background-color: #4AAabD;"
         "}"
         "QPushButton:pressed {"
-        "    background-color: #096DD9;"
+        "    background-color: #2F7F8F;"
         "}"
     );
     
@@ -165,13 +183,13 @@ void LicenseDialog::setupUI()
     // 注册码输入区域
     QFrame* licenseFrame = new QFrame(contentWidget);
     licenseFrame->setObjectName("LicenseFrame");
-    licenseFrame->setStyleSheet("QFrame { background-color: white; border-radius: 8px; padding: 20px; border: 1px solid #E8E8E8; }");
+    // Background handled in initStyle
     
     QVBoxLayout* licenseLayout = new QVBoxLayout(licenseFrame);
     licenseLayout->setSpacing(12);
     
     QLabel* licenseLabel = new QLabel("授权码：", licenseFrame);
-    licenseLabel->setStyleSheet("color: #262626; font-size: 14px; font-weight: 600;");
+    licenseLabel->setStyleSheet("color: #3A96A8; font-family: 'Inter'; font-size: 15px; font-weight: bold;");
     
     QHBoxLayout* licenseInputLayout = new QHBoxLayout();
     licenseInputLayout->setSpacing(10);
@@ -180,74 +198,78 @@ void LicenseDialog::setupUI()
     m_licenseEdit->setPlaceholderText("请输入授权码");
     m_licenseEdit->setStyleSheet(
         "QLineEdit {"
-        "    min-height: 40px;"
-        "    border: 2px solid #D9D9D9;"
+        "    min-height: 45px;"
+        "    border: 1px solid #E0E0E0;"
         "    border-radius: 6px;"
-        "    padding: 6px 12px;"
-        "    background-color: #FFFFFF;"
-        "    font-size: 13px;"
-        "    color: #262626;"
-        "    font-family: 'Courier New', monospace;"
-        "}"
-        "QLineEdit:hover {"
-        "    border-color: #40A9FF;"
+        "    padding: 6px 15px;"
+        "    background-color: #F0F4F8;"
+        "    font-family: 'Inter';"
+        "    font-size: 14px;"
+        "    color: #333;"
+        "    font-weight: normal;"
         "}"
         "QLineEdit:focus {"
-        "    border-color: #1890FF;"
-        "    border-width: 2px;"
+        "    border: 1px solid #3A96A8;"
+        "    background-color: #FFFFFF;"
         "}"
     );
     
     m_copyLicenseBtn = new QPushButton("载入", licenseFrame);
-    m_copyLicenseBtn->setFixedSize(100, 40);
+    m_copyLicenseBtn->setFixedSize(100, 45);
+    m_copyLicenseBtn->setCursor(Qt::PointingHandCursor);
     m_copyLicenseBtn->setStyleSheet(
         "QPushButton {"
-        "    background-color: #1890FF;"
+        "    background-color: #3A96A8;"
         "    color: white;"
         "    border: none;"
         "    border-radius: 6px;"
-        "    font-size: 14px;"
-        "    font-weight: 600;"
+        "    font-family: 'Inter';"
+        "    font-size: 16px;"
+        "    font-weight: bold;"
         "}"
         "QPushButton:hover {"
-        "    background-color: #40A9FF;"
+        "    background-color: #4AAabD;"
         "}"
         "QPushButton:pressed {"
-        "    background-color: #096DD9;"
+        "    background-color: #2F7F8F;"
         "}"
     );
     
     licenseInputLayout->addWidget(m_licenseEdit);
     licenseInputLayout->addWidget(m_copyLicenseBtn);
     
-    m_registerBtn = new QPushButton("注册", licenseFrame);
-    m_registerBtn->setFixedSize(180, 45);
+    // Register Button (Updated to match Login Button style)
+    m_registerBtn = new QPushButton("注 册", licenseFrame);
+    m_registerBtn->setFixedSize(200, 50);
+    m_registerBtn->setCursor(Qt::PointingHandCursor);
     m_registerBtn->setStyleSheet(
         "QPushButton {"
-        "    background-color: #52C41A;"
+        "    background-color: #3A96A8;" 
         "    color: white;"
         "    border: none;"
         "    border-radius: 6px;"
+        "    font-family: 'Inter';"
         "    font-size: 16px;"
-        "    font-weight: 600;"
+        "    font-weight: bold;"
         "}"
         "QPushButton:hover {"
-        "    background-color: #73D13D;"
+        "    background-color: #4AAabD;"
         "}"
         "QPushButton:pressed {"
-        "    background-color: #389E0D;"
+        "    background-color: #2F7F8F;"
         "}"
     );
     
     licenseLayout->addWidget(licenseLabel);
     licenseLayout->addLayout(licenseInputLayout);
+    licenseLayout->addSpacing(10);
     licenseLayout->addWidget(m_registerBtn, 0, Qt::AlignHCenter);
     
     contentLayout->addWidget(licenseFrame);
     
     // 状态标签
     m_statusLabel = new QLabel("", contentWidget);
-    m_statusLabel->setStyleSheet("color: #FF4D4F; font-size: 14px; font-weight: 500;");
+    m_statusLabel->setStyleSheet("color: #FF4D4F; font-family: 'Inter'; font-size: 14px; font-weight: normal;");
     m_statusLabel->setAlignment(Qt::AlignCenter);
     m_statusLabel->setWordWrap(true);
     contentLayout->addWidget(m_statusLabel);
@@ -256,16 +278,16 @@ void LicenseDialog::setupUI()
     
     mainLayout->addWidget(contentWidget);
     
-    // 底部状态栏（与主界面风格一致）
+    // 底部状态栏
     QWidget* footerWidget = new QWidget(this);
-    footerWidget->setFixedHeight(35);
+    footerWidget->setFixedHeight(40);
     footerWidget->setObjectName("LicenseFooter");
     
     QHBoxLayout* footerLayout = new QHBoxLayout(footerWidget);
     footerLayout->setContentsMargins(20, 0, 20, 0);
     
-    QLabel* footerLabel = new QLabel("© 2024 SOTAX PHARM QCS - 禁止未经授权使用", footerWidget);
-    footerLabel->setStyleSheet("color: #E0E0E0; font-size: 12px;");
+    QLabel* footerLabel = new QLabel("© 2024 DITSYN TECHNOLOGY - 禁止未经授权使用", footerWidget);
+    footerLabel->setStyleSheet("color: #FFFFFF; font-family: 'Inter'; font-size: 12px; font-weight: normal;");
     footerLayout->addWidget(footerLabel);
     
     mainLayout->addWidget(footerWidget);
@@ -275,30 +297,28 @@ void LicenseDialog::initStyle()
 {
     QString qss = R"(
         QDialog {
-            background-color: #F5F7FA;
+            background-color: #DDEEFF; /* Light blueish background */
         }
         
         QWidget#LicenseHeader {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-                stop:0 #1a1a1a, stop:1 #2d2d2d);
-            border-bottom: 2px solid #0066cc;
+            background-color: #3A96A8;
+            border: none;
         }
         
         QWidget#LicenseContent {
-            background-color: #F5F7FA;
+            background-color: #DDEEFF; /* Match dialog background */
         }
         
         QWidget#LicenseFooter {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-                stop:0 #3a3a3a, stop:1 #2d2d2d);
-            border-top: 1px solid #4a4a4a;
+            background-color: #3A96A8;
+            border: none;
         }
         
         QFrame#DeviceFrame, QFrame#LicenseFrame {
-            background-color: white;
-            border-radius: 10px;
-            padding: 25px;
-            border: 1px solid #E0E0E0;
+            background-color: rgba(255, 255, 255, 0.4);
+            border-radius: 8px;
+            padding: 20px;
+            border: none;
         }
     )";
     setStyleSheet(qss);
