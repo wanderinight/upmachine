@@ -169,7 +169,7 @@ void PharmQCS::initTopHeader()
     // 标签
     QLabel* logoutLabel = new QLabel("退出登录", m_logoutContainer);
     logoutLabel->setAlignment(Qt::AlignCenter);
-    logoutLabel->setStyleSheet("color: #CCCCCC; font-size: 14px; font-family: Arial; font-weight: bold;");
+    logoutLabel->setStyleSheet("color: #FFFFFF; font-size: 14px; font-family: Arial; font-weight: bold;");
     logoutLayout->addWidget(logoutLabel);
 
     // 按钮
@@ -181,30 +181,18 @@ void PharmQCS::initTopHeader()
     m_logoutBtn->setObjectName("LogoutButton");
     m_logoutBtn->setStyleSheet(R"(
         QToolButton#LogoutButton { 
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-                                      stop:0 #e6e6e6, 
-                                      stop:0.4 #dcdcdc,
-                                      stop:0.5 #c0c0c0,
-                                      stop:1.0 #a0a0a0);
-            border: 2px solid #FF4D4F;
+            background-color: #7DB8C4;
+            border: 1px solid #8DC5D0;
             border-radius: 10px;
-            color: #FF4D4F; 
+            color: #333;
             font-size: 32px;
             padding: 5px;
         }
         QToolButton#LogoutButton:hover { 
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-                                      stop:0 #ffffff, 
-                                      stop:0.5 #dcdcdc,
-                                      stop:1.0 #b0b0b0);
-            border: 2px solid #FF7875;
-            color: #FF7875;
+            background-color: #CEEFF5;
         }
         QToolButton#LogoutButton:pressed {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-                                      stop:0 #d0d0d0, 
-                                      stop:0.5 #b0b0b0,
-                                      stop:1.0 #909090);
+            background-color: #DFFAFF;
         }
     )");
     connect(m_logoutBtn, &QToolButton::clicked, this, &PharmQCS::onLogoutClicked);
@@ -254,7 +242,7 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
             }
 
             // 1. Back Button
-            QWidget* backItem = createNavItem("Remote", "🔙", -99, "#FFFFFF", true);
+            QWidget* backItem = createNavItem("回退", "🔙", -99, "#FFFFFF", true);
             m_topLayout->addWidget(backItem);
 
             QWidget* recipeListItem = nullptr;
@@ -313,7 +301,7 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
     // Label
     QLabel* label = new QLabel(labelText, container);
     label->setAlignment(Qt::AlignCenter);
-    label->setStyleSheet("color: #CCCCCC; font-size: 14px; font-family: Arial; font-weight: bold;");
+    label->setStyleSheet("color: #FFFFFF; font-size: 14px; font-family: Arial; font-weight: bold;");
     layout->addWidget(label);
 
     // Button
@@ -503,11 +491,11 @@ void PharmQCS::initStatusBar()
 
     auto addSeparator = [&](QHBoxLayout* targetLayout) {
         QLabel* separator = new QLabel("|", m_statusBar);
-        separator->setStyleSheet("color: #888888; font-size: 14px;");
+        separator->setStyleSheet("color: #FFFFFF; font-size: 14px;");
         targetLayout->addWidget(separator);
     };
 
-    const QString titleStyle = "color: #CCCCCC; font-size: 14px;";
+    const QString titleStyle = "color: #FFFFFF; font-size: 14px;";
     const QString valueStyle = "color: #FFFFFF; font-size: 14px; font-weight: bold;";
 
     auto addInfoBlock = [&](const QString& title, QLabel*& valueLabel, int width) {
@@ -578,13 +566,13 @@ void PharmQCS::initStatusBar()
     m_connectionStatusCombo = new QComboBox(m_statusBar);
     m_connectionStatusCombo->setFixedWidth(165);
     m_connectionStatusCombo->setStyleSheet(
-        "QComboBox { background-color: #3A3A3A; color: #FFFFFF; border: 1px solid #555; border-radius: 4px; padding: 3px 6px; font-size: 13px; }"
-        "QComboBox:hover { background-color: #4A4A4A; }"
+        "QComboBox { background-color: #3A96A8; color: #FFFFFF; border: 1px solid #2E7A8A; border-radius: 4px; padding: 3px 6px; font-size: 13px; }"
+        "QComboBox:hover { background-color: #348699; }"
         "QComboBox::drop-down { border: none; width: 16px; }"
-        "QComboBox::down-arrow { image: none; border-left:4px solid transparent; border-right:4px solid transparent; border-top:6px solid #CCC; margin-right:2px; }"
-        "QComboBox QAbstractItemView { background-color:#3A3A3A; color:#FFFFFF; border:1px solid #555; selection-background-color:#1890FF; selection-color:#FFFFFF; padding:2px; }"
-        "QComboBox QAbstractItemView::item { padding:4px 6px; border-bottom:1px solid #555; }"
-        "QComboBox QAbstractItemView::item:hover { background-color:#4A4A4A; }"
+        "QComboBox::down-arrow { image: none; border-left:4px solid transparent; border-right:4px solid transparent; border-top:6px solid #FFFFFF; margin-right:2px; }"
+        "QComboBox QAbstractItemView { background-color:#FFFFFF; color:#333333; border:1px solid #E8E8E8; selection-background-color:#3A96A8; selection-color:#FFFFFF; padding:2px; }"
+        "QComboBox QAbstractItemView::item { padding:4px 6px; border-bottom:1px solid transparent; }"
+        "QComboBox QAbstractItemView::item:hover { background-color:#F5F9FA;color: #2B2B2B;border-bottom: 1px solid #E8E8E8; }"
     );
     m_connectionStatusCombo->setEditable(false);
     layout->addWidget(m_connectionStatusCombo);
@@ -595,7 +583,7 @@ void PharmQCS::initStatusBar()
     addSeparator(layout);
 
     m_dateTimeLabel = new QLabel(m_statusBar);
-    m_dateTimeLabel->setStyleSheet("color: #E0E0E0; font-size: 16px;");
+    m_dateTimeLabel->setStyleSheet("color: #FFFFFF; font-size: 16px;");
     QFontMetrics fm(m_dateTimeLabel->font());
     QString sample = QDateTime::currentDateTime().toString("yyyy年MM月dd日 HH:mm:ss");
     int minWidth = fm.horizontalAdvance(sample) + 20;
@@ -686,28 +674,21 @@ void PharmQCS::initStyle()
 {
     QString qss = R"(
         QWidget#TopHeader {
-            background-color: #2b2b2b; 
-            border-bottom: 1px solid #1a1a1a;
+            background-color: #3A96A8; 
         }
         
         QWidget#StatusBar {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #666666, stop:1 #555555);
-            border-top: 1px solid #777;
-            border-bottom: 1px solid #444;
+            background-color: #7DB8C4;
         }
 
-        /* 内容区域背景设为白色 */
+        /* 内容区域背景设为浅蓝色 */
         QStackedWidget {
-            background-color: #FFFFFF;
+            background-color: #F5F7FA;
         }
 
         QToolButton {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-                                      stop:0 #e6e6e6, 
-                                      stop:0.4 #dcdcdc,
-                                      stop:0.5 #c0c0c0,
-                                      stop:1.0 #a0a0a0);
-            border: 1px solid #555;
+            background-color: #7DB8C4;
+            border: 1px solid #8DC5D0;
             border-radius: 10px;
             color: #333;
             font-size: 32px;
@@ -715,21 +696,15 @@ void PharmQCS::initStyle()
         }
 
         QToolButton:hover {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-                                      stop:0 #ffffff, 
-                                      stop:0.5 #dcdcdc,
-                                      stop:1.0 #b0b0b0);
+            background-color: #CEEFF5;
         }
         
         QToolButton:checked {
-             background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-                                      stop:0 #e6e6e6, stop:0.5 #c0c0c0, stop:1.0 #a0a0a0);
+             background-color: #DFFAFF;
         }
 
         QToolButton#BackButton {
-            border: 2px solid #FFD700; 
-            color: #FFD700;
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff, stop:1 #ddd);
+            background-color: #CEEFF5;
         }
     )";
     this->setStyleSheet(qss);

@@ -56,7 +56,7 @@ void RecipePage::setupUI()
     titleLayout->setSpacing(30);
 
     m_titleProductLabel = new QLabel("产品: --", titleWidget);
-    m_titleProductLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #1890FF;");
+    m_titleProductLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #3A96A8;");
 
     m_titleRecipeLabel = new QLabel("配方: --", titleWidget);
     m_titleRecipeLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #52C41A;");
@@ -103,6 +103,7 @@ void RecipePage::setupUI()
     
     // 配方标识输入框（左侧）- 产品名称放在第一个
     QLabel* productLabel = new QLabel("产品名称:", bottomBar);
+    productLabel->setStyleSheet("background-color: white;");
     btnLayout->addWidget(productLabel);
 
     m_productNameEdit = new QLineEdit(bottomBar);
@@ -115,6 +116,7 @@ void RecipePage::setupUI()
     connect(m_productNameEdit, &QLineEdit::textChanged, this, &RecipePage::updateTitleLabels);
     
     QLabel* nameLabel = new QLabel("配方名称:", bottomBar);
+    nameLabel->setStyleSheet("background-color: white;");
     btnLayout->addWidget(nameLabel);
     
     m_recipeNameEdit = new QLineEdit(bottomBar);
@@ -132,19 +134,19 @@ void RecipePage::setupUI()
     m_btnModify->setFixedSize(130, 40);
     m_btnModify->setStyleSheet(R"(
         QPushButton {
-            background-color: #1890FF;
+            background-color: #1AC46F;
             color: #ffffff;
             border: none;
             font-weight: bold;
         }
         QPushButton:hover {
-            background-color: #40a9ff;
+            background-color: #17B164;
         }
         QPushButton:pressed {
-            background-color: #096dd9;
+            background-color: #149E59;
         }
         QPushButton:disabled {
-            background-color: #d9d9d9;
+            background-color: #B3E6CC;
             color: #bfbfbf;
         }
     )");
@@ -216,7 +218,7 @@ QWidget* RecipePage::createDetectionPanel()
     QStringList headers = { "指标项", "标准值", "允许上偏差", "允许下偏差", "不合格上限", "不合格下限" };
     for (int i = 0; i < headers.size(); ++i) {
         QLabel* h = new QLabel(headers[i]);
-        h->setStyleSheet("font-weight: bold; background-color: #f0f0f0; padding: 8px;");
+        h->setStyleSheet("font-weight: bold; color: #3A96A8; background-color: #F5F7FA; padding: 8px;");
         if (i > 0) h->setAlignment(Qt::AlignCenter);
         grid->addWidget(h, 0, i);
     }
@@ -346,6 +348,7 @@ void RecipePage::addToleranceRow(QGridLayout* layout, int row, const QString& ti
 QWidget* RecipePage::createPLCPanel()
 {
     QWidget* container = new QWidget();
+    container->setStyleSheet("background-color: #F5F7FA;");
     QVBoxLayout* mainLayout = new QVBoxLayout(container);
     mainLayout->setContentsMargins(20, 20, 20, 20);
     mainLayout->setSpacing(20);
@@ -391,9 +394,9 @@ QWidget* RecipePage::createPLCPanel()
 void RecipePage::initStyle()
 {
     setStyleSheet(R"(
-        /* ==================== 整体背景设为白色 ==================== */
+        /* ==================== 整体背景设为浅蓝色 ==================== */
         QWidget {
-            background-color: #FFFFFF;
+            background-color: #F5F7FA;
         }
 
         /* ==================== GroupBox 样式 - 与主页面一致 ==================== */
@@ -406,6 +409,7 @@ void RecipePage::initStyle()
             background-color: white;
         }
         QGroupBox::title {
+            color: #3A96A8;
             subcontrol-origin: margin;
             subcontrol-position: top left;
             padding: 0 5px;
@@ -414,20 +418,20 @@ void RecipePage::initStyle()
         
         /* ==================== 折叠面板标题栏 ==================== */
         QToolButton#CollapseHeader {
-            background-color: #f0f0f0;
+            background-color: #FFFFFF;
             border: 1px solid #ccc;
             border-radius: 6px;
             padding-left: 15px;
             font-size: 14px;
             font-weight: bold;
-            color: #333;
+            color: #3A96A8;
             text-align: left;
         }
         QToolButton#CollapseHeader:hover {
-            background-color: #e0e0e0;
+            background-color: #FFFFFF;
         }
         QToolButton#CollapseHeader:checked {
-            background-color: #f0f0f0;
+            background-color: #FFFFFF;
             border-bottom: none;
             border-bottom-left-radius: 0px;
             border-bottom-right-radius: 0px;
@@ -444,11 +448,15 @@ void RecipePage::initStyle()
             border-bottom-right-radius: 6px;
             background-color: #fff;
         }
+        QScrollArea > QWidget > QWidget {
+            background-color: #fff;
+        }
         
         /* ==================== 标签样式 ==================== */
         QLabel {
             font-size: 14px;
-            background-color: transparent;
+            background-color: #F5F7FA;
+            color: #3A96A8;
         }
         
         /* ==================== 输入框样式 - 与主页面一致 ==================== */
@@ -538,8 +546,8 @@ void RecipePage::initStyle()
             background-color: #fff;
         }
         QCheckBox::indicator:checked {
-            background-color: #52C41A;
-            border-color: #52C41A;
+            background-color: #3A96A8;
+            border-color: #3A96A8;
         }
         QCheckBox::indicator:disabled {
             background-color: #f5f5f5;
@@ -1267,19 +1275,19 @@ void RecipePage::updateEditState(bool editable, bool isNewRecipe)
                 }
             )");
         } else {
-            // 查看状态：蓝色（即使锁定也要显示颜色）
+            // 查看状态：绿色（即使锁定也要显示颜色）
             m_btnModify->setStyleSheet(R"(
                 QPushButton {
-                    background-color: #1890FF;
+                    background-color: #1AC46F;
                     color: #ffffff;
                     border: none;
                     font-weight: bold;
                 }
                 QPushButton:hover {
-                    background-color: #40a9ff;
+                    background-color: #17B164;
                 }
                 QPushButton:pressed {
-                    background-color: #096dd9;
+                    background-color: #149E59;
                 }
             )");
         }

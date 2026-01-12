@@ -319,7 +319,7 @@ void SettingsPage::initStyle()
         QWidget {
             font-family: "Microsoft YaHei", Arial, sans-serif;
             font-size: 14px;
-            background-color: #FFFFFF;
+            background-color: #F5F7FA;
         }
 
         QGroupBox {
@@ -329,6 +329,7 @@ void SettingsPage::initStyle()
             margin-top: 10px;
             padding-top: 15px;
             background-color: white;
+            Color: #3A96A8;
         }
 
         QGroupBox::title {
@@ -421,9 +422,27 @@ void SettingsPage::initStyle()
         }
 
         QLabel {
-            color: #333;
+            color: #7DB8C4;
             font-size: 14px;
             background-color: transparent;
+        }
+
+        /* ==================== 折叠面板标题栏 ==================== */
+        QToolButton#CollapseHeader {
+            background-color: #3A96A8;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding-left: 15px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #FFFFFF;
+            text-align: left;
+        }
+        QToolButton#CollapseHeader:hover {
+            background-color: #3A96A8;
+        }
+        QToolButton#CollapseHeader:checked {
+            background-color: #3A96A8;
         }
 
         QScrollArea {

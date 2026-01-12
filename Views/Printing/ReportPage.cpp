@@ -288,23 +288,24 @@ void ReportPage::initStyle()
         }
         QGroupBox {
             font-weight: bold;
-            border: 1px solid #ccc;
+            border: 1px solid #858585;
             border-radius: 6px;
             margin-top: 10px;
             padding-top: 15px;
-            background-color: white;
+            background-color: #F5F7FA;
         }
         QGroupBox::title {
             subcontrol-origin: margin;
             subcontrol-position: top left;
             padding: 0 5px;
             left: 10px; 
+            color: #858585;
         }
         QTabWidget#ReportPageTabs { background-color: transparent; border: none; }
         QTabWidget#ReportPageTabs::pane { border: 1px solid #ccc; background-color: #FFFFFF; border-radius: 6px; }
         QTabBar::tab { background-color: #f0f0f0; color: #333; padding: 10px 20px; margin-right: 2px; border-top-left-radius: 6px; border-top-right-radius: 6px; font-size: 14px; font-weight: bold; border: 1px solid #ccc; border-bottom: none; }
         QTabBar::tab:hover { background-color: #e0e0e0; }
-        QTabBar::tab:selected { background-color: #FFFFFF; color: #333; border-bottom: 1px solid #FFFFFF; margin-bottom: -1px; }
+        QTabBar::tab:selected { background-color: #FFFFFF; color: #3A96A8; border-bottom: 1px solid #FFFFFF; margin-bottom: -1px; }
         QLabel { font-size: 14px; background-color: transparent; }
         QPushButton { padding: 8px 16px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; background-color: #52C41A; color: white; font-weight: bold; }
         QPushButton:hover { background-color: #73D13D; border-color: #52C41A; }

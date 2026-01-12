@@ -148,7 +148,7 @@ void MainPage::setupUI()
     
     // 产品名称
     QLabel* productNameLabel = new QLabel("产品名称:", this);
-    productNameLabel->setStyleSheet("color: #333; font-weight: 600; font-size: 13px;");
+    productNameLabel->setStyleSheet("color: #3A96A8; font-size: 13px;");
     productLayout->addWidget(productNameLabel, 0, 0);
     m_productNameEdit = new QLineEdit(this);
     m_productNameEdit->setReadOnly(true);
@@ -157,7 +157,7 @@ void MainPage::setupUI()
 
     // 当前配方
     QLabel* recipeLabel = new QLabel("当前配方:", this);
-    recipeLabel->setStyleSheet("color: #333; font-weight: 600; font-size: 13px;");
+    recipeLabel->setStyleSheet("color: #3A96A8; font-size: 13px;");
     productLayout->addWidget(recipeLabel, 0, 2);
     m_recipeEdit = new QLineEdit(this);
     m_recipeEdit->setReadOnly(true);
@@ -169,7 +169,7 @@ void MainPage::setupUI()
     m_openRecipeBtn->setFixedSize(100, 32);
     m_openRecipeBtn->setStyleSheet(
         "QPushButton {"
-        "  background-color: #0050B3;"
+        "  background-color: #3A96A8;"
         "  color: white;"
         "  font-size: 13px;"
         "  font-weight: bold;"
@@ -178,10 +178,10 @@ void MainPage::setupUI()
         "  padding: 0px;"
         "}"
         "QPushButton:hover {"
-        "  background-color: #0040A0;"
+        "  background-color: #2E7A8A;"
         "}"
         "QPushButton:pressed {"
-        "  background-color: #003087;"
+        "  background-color: #296D7B;"
         "}"
     );
     productLayout->addWidget(m_openRecipeBtn, 0, 4);
@@ -189,7 +189,7 @@ void MainPage::setupUI()
 
     // 是否留样
     QLabel* sampleLabel = new QLabel("是否留样:", this);
-    sampleLabel->setStyleSheet("color: #333; font-weight: 600; font-size: 13px;");
+    sampleLabel->setStyleSheet("color: #3A96A8; font-size: 13px;");
     productLayout->addWidget(sampleLabel, 1, 2);
     m_sampleRetentionEdit = new QLineEdit(this);
     m_sampleRetentionEdit->setReadOnly(true);
@@ -210,20 +210,20 @@ void MainPage::setupUI()
 
     // 备料杯
     QLabel* materialLabel = new QLabel("备料杯:", this);
-    materialLabel->setStyleSheet("color: #333; font-weight: 600; font-size: 13px;");
+    materialLabel->setStyleSheet("color: #3A96A8; font-size: 13px;");
     stateLayout->addWidget(materialLabel);
     m_materialCupLabel = new QLabel("未启用", this);
-    m_materialCupLabel->setStyleSheet("color: #0050B3; font-weight: bold; font-size: 16px;");
+    m_materialCupLabel->setStyleSheet("color: #3A96A8; font-weight: bold; font-size: 16px;");
     stateLayout->addWidget(m_materialCupLabel);
     
     stateLayout->addSpacing(20);
     
     // 留样杯
     QLabel* sampleCupLabel = new QLabel("留样杯:", this);
-    sampleCupLabel->setStyleSheet("color: #333; font-weight: 600; font-size: 13px;");
+    sampleCupLabel->setStyleSheet("color: #3A96A8; font-size: 13px;");
     stateLayout->addWidget(sampleCupLabel);
     m_sampleCupLabel = new QLabel("未启用", this);
-    m_sampleCupLabel->setStyleSheet("color: #0050B3; font-weight: bold; font-size: 16px;");
+    m_sampleCupLabel->setStyleSheet("color: #3A96A8; font-weight: bold; font-size: 16px;");
     stateLayout->addWidget(m_sampleCupLabel);
     
     stateLayout->addStretch();
@@ -341,20 +341,20 @@ void MainPage::setupMeasurementDataSection()
     
     QString switchBtnStyle = 
         "QPushButton {"
-        "  background-color: #F0F0F0;"
-        "  color: #666;"
-        "  font-size: 12px;"
-        "  font-weight: 500;"
-        "  border: 1px solid #D9D9D9;"
+        "  background-color: #F5F7FA;"
+        "  color: #858585;"
+        "  font-size: 15px;"
+        "  font-weight: 400;"
+        "  border: 1px solid #EBEAEA;"
         "  border-radius: 4px;"
         "}"
         "QPushButton:hover {"
         "  background-color: #E8E8E8;"
         "}"
         "QPushButton:checked {"
-        "  background-color: #0050B3;"
-        "  color: white;"
-        "  border: 1px solid #0050B3;"
+        "  background-color: #FFFFFF;"
+        "  color: #3A96A8;"
+        "  border: 1px solid #EBEAEA;"
         "}";
     m_switchToCurrentBtn->setStyleSheet(switchBtnStyle);
     m_switchToSectionBtn->setStyleSheet(switchBtnStyle);
@@ -402,13 +402,13 @@ void MainPage::setupMeasurementDataSection()
     sectionHeaderLayout->setSpacing(15);
     
     m_sectionInfoLabel = new QLabel("小节: -- | 时间范围: -- 至 --", this);
-    m_sectionInfoLabel->setStyleSheet("color: #666; font-size: 12px;");
+    m_sectionInfoLabel->setStyleSheet("color: #3A96A8 ; font-size: 12px;");
     
     m_refreshSectionBtn = new QPushButton("刷新", this);
     m_refreshSectionBtn->setFixedSize(60, 26);
     m_refreshSectionBtn->setStyleSheet(
         "QPushButton {"
-        "  background-color: #1890FF;"
+        "  background-color: #3A96A8;"
         "  color: white;"
         "  font-size: 12px;"
         "  font-weight: bold;"
@@ -416,10 +416,10 @@ void MainPage::setupMeasurementDataSection()
         "  border-radius: 4px;"
         "}"
         "QPushButton:hover {"
-        "  background-color: #40A9FF;"
+        "  background-color: #2E7A8A;"
         "}"
         "QPushButton:pressed {"
-        "  background-color: #096DD9;"
+        "  background-color: #296D7B;"
         "}"
     );
     connect(m_refreshSectionBtn, &QPushButton::clicked, this, &MainPage::onRefreshSectionClicked);
@@ -714,7 +714,7 @@ QWidget* MainPage::createMeasurementCard(const QString& title, const QString& un
     // 数值标签
     valueLabel = new QLabel("0.00", frame);
     valueLabel->setAlignment(Qt::AlignCenter);
-    valueLabel->setStyleSheet("color: #0050B3; font-size: 28px; font-weight: bold; border: none; background: transparent;");
+    valueLabel->setStyleSheet("color: #3A96A8; font-size: 28px; font-weight: bold; border: none; background: transparent;");
     
     v->addWidget(titleLbl);
     v->addWidget(valueLabel);
@@ -729,7 +729,7 @@ QWidget* MainPage::createMeasurementCard(const QString& title, const QString& un
     // 创建操作按钮
     QString btnStyle = 
         "QPushButton {"
-        "  background-color: #1890FF;"
+        "  background-color: #7DB8C4;"
         "  color: white;"
         "  font-size: 11px;"
         "  font-weight: bold;"
@@ -739,10 +739,10 @@ QWidget* MainPage::createMeasurementCard(const QString& title, const QString& un
         "  min-width: 40px;"
         "}"
         "QPushButton:hover {"
-        "  background-color: #40A9FF;"
+        "  background-color: #6199A6;"
         "}"
         "QPushButton:pressed {"
-        "  background-color: #096DD9;"
+        "  background-color: #558997;"
         "}";
     
     measureBtn = new QPushButton("测量", buttonsWidget);
@@ -1083,9 +1083,9 @@ void MainPage::initStyle()
             subcontrol-position: top left;
             padding: 0 8px;
             left: 10px;
-            color: #333333;
-            font-weight: 600;
-            font-size: 14px;
+            color: #3A96A8;
+            font-weight: bold;
+            font-size: 16px;
         }
         QLabel {
             color: #333333;
@@ -1096,12 +1096,12 @@ void MainPage::initStyle()
             border: 1px solid #D9D9D9;
             border-radius: 4px;
             background-color: #FAFAFA;
-            color: #333333;
+            color: #FF0000;
             font-size: 13px;
             selection-background-color: #0050B3;
         }
         QLineEdit:focus {
-            border: 1px solid #0050B3;
+            border: 1px solid #3A96A8;
             background-color: #FFFFFF;
         }
         QLineEdit:read-only {
