@@ -117,7 +117,7 @@ void PharmQCS::initData()
 {
     // Configure all menu items
     // Use -1 for Main Page to place it first (or handle logic to show it first)
-    m_modules[-1] = { "主页", ":/image/Vector.png", "" }; // Main Page (Icon only)
+    m_modules[-1] = { "主页", ":/image/Vector.png", "" }; // Main Page (Icon only) - Already set
     m_modules[0] = { "配方", ":/image/peifang 1.png", "" }; // Recipe
     m_modules[1] = { "打印", ":/image/tianchongxing- 1.png", "" }; // Print
     m_modules[2] = { "设置", ":/image/shezhi 1.png", "" }; // Settings
@@ -175,7 +175,7 @@ void PharmQCS::initTopHeader()
     // 按钮
     m_logoutBtn = new QToolButton(m_logoutContainer);
     // m_logoutBtn->setText("🚪"); // Removed emoji
-    QPixmap logoutPix(":/image/tuichu 1.png");
+    QPixmap logoutPix(":/image/tuichu 1.png"); // Revert to 1x
     if (!logoutPix.isNull()) {
         m_logoutBtn->setIcon(QIcon(logoutPix));
         m_logoutBtn->setIconSize(QSize(40, 40));
@@ -186,16 +186,18 @@ void PharmQCS::initTopHeader()
     m_logoutBtn->setObjectName("LogoutButton");
     m_logoutBtn->setStyleSheet(R"(
         QToolButton#LogoutButton { 
-            background-color: transparent;
-            border: none;
+            background-color: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.25);
             border-radius: 10px;
             padding: 5px;
         }
         QToolButton#LogoutButton:hover { 
-            background-color: rgba(255, 255, 255, 0.1);
+            background-color: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.4);
         }
         QToolButton#LogoutButton:pressed {
-            background-color: rgba(255, 255, 255, 0.2);
+            background-color: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.6);
         }
     )");
     connect(m_logoutBtn, &QToolButton::clicked, this, &PharmQCS::onLogoutClicked);
@@ -245,7 +247,7 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
             }
 
             // 1. Back Button
-            QWidget* backItem = createNavItem("回退", ":/image/Frame 1.png", -99, "#FFFFFF", true);
+            QWidget* backItem = createNavItem("回退", ":/image/Frame 1.png", -99, "#FFFFFF", true); // Revert to 1x
             m_topLayout->addWidget(backItem);
 
             QWidget* recipeListItem = nullptr;
@@ -383,17 +385,18 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
     // For now, let's keep the button style simple.
     btn->setStyleSheet(
         "QToolButton {"
-        "    background-color: transparent;"
-        "    border: none;"
+        "    background-color: rgba(255, 255, 255, 0.08);" // Very subtle glass background (8%)
+        "    border: 1px solid rgba(255, 255, 255, 0.25);" // Stronger border (25%)
         "    border-radius: 8px;"
         "    padding: 5px;"
         "}"
         "QToolButton:hover {"
-        "    background-color: rgba(255, 255, 255, 0.1);" // Subtle hover
+        "    background-color: rgba(255, 255, 255, 0.12);" // Slightly brighter on hover (12%)
+        "    border: 1px solid rgba(255, 255, 255, 0.4);"  // Stronger border on hover (40%)
         "}"
         "QToolButton:checked {"
-        "    background-color: rgba(255, 255, 255, 0.2);" // Subtle checked
-        "    border: 1px solid rgba(255, 255, 255, 0.3);"
+        "    background-color: rgba(255, 255, 255, 0.15);" // Subtle highlight when checked (15%) - improves contrast
+        "    border: 1px solid rgba(255, 255, 255, 0.6);"  // Very strong border for selection (60%)
         "}"
     );
 
@@ -528,19 +531,31 @@ void PharmQCS::initStatusBar()
     QHBoxLayout* layout = new QHBoxLayout(m_statusBar);
     layout->setContentsMargins(12, 5, 12, 5);
     layout->setSpacing(6); // 进一步缩小间距
+    
+    // Add 20px spacing left of logo
+    layout->addSpacing(20);
 
     m_logoLabel = new QLabel(m_statusBar);
-    m_logoLabel->setFixedSize(130, 30); // 缩小LOGO宽度
+    // Remove fixed width of 220, calculate based on image
+    m_logoLabel->setFixedHeight(30); 
     m_logoLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    // User requested "资源 1 3"
+    
+    // User requested "资源 1 3.png"
     QPixmap logoPixmap(":/image/资源 1 3.png");
     if (!logoPixmap.isNull()) {
-        m_logoLabel->setPixmap(logoPixmap.scaled(m_logoLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        // Scale to height 30, keep aspect ratio
+        QPixmap scaledPix = logoPixmap.scaledToHeight(30, Qt::SmoothTransformation);
+        m_logoLabel->setPixmap(scaledPix);
+        m_logoLabel->setFixedWidth(scaledPix.width()); // Set width to exactly match image
     } else {
         m_logoLabel->setText("DT-STAR");
         m_logoLabel->setStyleSheet("color: white; font-size: 16px; font-weight: bold; font-family: Arial;");
+        m_logoLabel->setFixedWidth(100); // Fallback width
     }
     layout->addWidget(m_logoLabel);
+
+    // Add explicit spacing (40px) between header logo and "Operator" text
+    layout->addSpacing(40);
 
     auto addSeparator = [&](QHBoxLayout* targetLayout) {
         QLabel* separator = new QLabel("|", m_statusBar);

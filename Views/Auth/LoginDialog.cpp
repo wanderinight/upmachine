@@ -64,11 +64,14 @@ void LoginDialog::setupUI()
     contentLayout->setContentsMargins(60, 40, 60, 40);
     contentLayout->setSpacing(20);
 
+    // Add stretch to push content to center vertically
+    contentLayout->addStretch();
+
     // Logo
     QLabel* logoLabel = new QLabel(contentWidget);
-    QPixmap logoPixmap(":/image/资源 1 3.png");
+    QPixmap logoPixmap(":/image/logo_finish.png");
     if (!logoPixmap.isNull()) {
-        logoLabel->setPixmap(logoPixmap.scaled(80, 80, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        logoLabel->setPixmap(logoPixmap.scaled(450, 450, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     }
     logoLabel->setAlignment(Qt::AlignCenter);
     contentLayout->addWidget(logoLabel);
@@ -80,7 +83,8 @@ void LoginDialog::setupUI()
     infoLabel->setAlignment(Qt::AlignCenter);
     contentLayout->addWidget(infoLabel);
 
-    contentLayout->addStretch();
+    // Spacer removed to keep logo close to login box
+    // contentLayout->addStretch();
 
     // Login form frame
     QFrame* loginFrame = new QFrame(contentWidget);
@@ -177,7 +181,8 @@ void LoginDialog::setupUI()
         "}"
     );
 
-    loginLayout->addWidget(m_loginBtn);
+    m_loginBtn->setFixedWidth(200);
+    loginLayout->addWidget(m_loginBtn, 0, Qt::AlignCenter);
 
     contentLayout->addWidget(loginFrame);
 
