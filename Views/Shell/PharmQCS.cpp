@@ -156,8 +156,8 @@ void PharmQCS::initTopHeader()
     m_topContainer->setObjectName("TopHeader");
 
     m_topLayout = new QHBoxLayout(m_topContainer);
-    m_topLayout->setContentsMargins(20, 10, 20, 10);
-    m_topLayout->setSpacing(15);
+    m_topLayout->setContentsMargins(20, 10, 20, 0);  // 左边距改为0，右边距保留给退出按钮
+    m_topLayout->setSpacing(0);  // 按钮之间无间距
 
     // 创建退出登录按钮容器（将在 updateTopHeader 中添加到布局）
     m_logoutContainer = new QWidget(m_topContainer);
@@ -174,8 +174,7 @@ void PharmQCS::initTopHeader()
 
     // 按钮
     m_logoutBtn = new QToolButton(m_logoutContainer);
-    // m_logoutBtn->setText("🚪"); // Removed emoji
-    QPixmap logoutPix(":/image/tuichu 1.png"); // Revert to 1x
+    QPixmap logoutPix(":/image/tuichu 1.png");
     if (!logoutPix.isNull()) {
         m_logoutBtn->setIcon(QIcon(logoutPix));
         m_logoutBtn->setIconSize(QSize(40, 40));
@@ -186,18 +185,19 @@ void PharmQCS::initTopHeader()
     m_logoutBtn->setObjectName("LogoutButton");
     m_logoutBtn->setStyleSheet(R"(
         QToolButton#LogoutButton { 
-            background-color: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            border-radius: 10px;
+            background-color: #3A96A8;
+            border: none;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            border-bottom-left-radius: 0px;
+            border-bottom-right-radius: 0px;
             padding: 5px;
         }
         QToolButton#LogoutButton:hover { 
-            background-color: rgba(255, 255, 255, 0.12);
-            border: 1px solid rgba(255, 255, 255, 0.4);
+            background-color: #5AA8B8;
         }
         QToolButton#LogoutButton:pressed {
-            background-color: rgba(255, 255, 255, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.6);
+            background-color: #7DB8C4;
         }
     )");
     connect(m_logoutBtn, &QToolButton::clicked, this, &PharmQCS::onLogoutClicked);
@@ -298,19 +298,25 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
 QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconText, int pageIndex, const QString& colorBar, bool isBackBtn)
 {
     QWidget* container = new QWidget(this);
-    QVBoxLayout* layout = new QVBoxLayout(container);
+    QHBoxLayout* containerLayout = new QHBoxLayout(container);
+    containerLayout->setContentsMargins(0, 0, 0, 0);
+    containerLayout->setSpacing(0);
+
+    // 按钮内容区域
+    QWidget* btnContent = new QWidget(container);
+    QVBoxLayout* layout = new QVBoxLayout(btnContent);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(5);
     layout->setAlignment(Qt::AlignBottom | Qt::AlignHCenter);
 
     // Label
-    QLabel* label = new QLabel(labelText, container);
+    QLabel* label = new QLabel(labelText, btnContent);
     label->setAlignment(Qt::AlignCenter);
     label->setStyleSheet("color: #FFFFFF; font-size: 14px; font-family: Arial; font-weight: bold;");
     layout->addWidget(label);
 
     // Button
-    QToolButton* btn = new QToolButton(container);
+    QToolButton* btn = new QToolButton(btnContent);
     // Use path to set icon instead of text
     QPixmap pixmap(iconText);
     if (!pixmap.isNull()) {
@@ -328,22 +334,12 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
 
     if (isBackBtn) {
         btn->setObjectName("BackButton");
-        // For 'Back' button, use image if available
-        if (iconText == ":/image/Frame 1.png") {
-             // btn->setText("🔙"); // Removed text fallback
-             // btn->setIcon(QIcon()); // Clear icon if any
-        }
         connect(btn, &QToolButton::clicked, this, &PharmQCS::onBackToHome);
     }
     // Special buttons for Recipe Page (sub-menu)
     else if (pageIndex == -98) {
         // "新建配方"按钮
-        // Assuming emojis for now, can be updated to images later
         btn->setObjectName("NewRecipeButton");
-        /*if (iconText == "➕") {
-             btn->setText("➕");
-             btn->setIcon(QIcon());
-        }*/
         connect(btn, &QToolButton::clicked, this, [=]() {
             if (m_recipePage) {
                 m_recipePage->newRecipe();
@@ -353,19 +349,11 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
     else if (pageIndex == -96) {
         // "当前配方"
         btn->setObjectName("CurrentRecipeButton");
-        /*if (iconText == "📋") {
-             btn->setText("📋");
-             btn->setIcon(QIcon());
-        }*/
         connect(btn, &QToolButton::clicked, this, &PharmQCS::onRestoreCurrentRecipe);
     }
     else if (pageIndex == -95) {
         // "打印配方"按钮
         btn->setObjectName("PrintRecipeButton");
-        /*if (iconText == "🖨️") {
-             btn->setText("🖨️");
-             btn->setIcon(QIcon());
-        }*/
         connect(btn, &QToolButton::clicked, this, [=]() {
             if (m_recipePage) {
                 m_recipePage->onPrintRecipeClicked();
@@ -378,29 +366,42 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
         });
     }
     
-    // Style update to support transparent background and hover effects with images
-    // Note: Colors logic removed/simplified as per user request to use specific images
-    // If the image is white/colored, we might not need the "barColor" logic as much, or 
-    // maybe we apply it as a border/background on hover? 
-    // For now, let's keep the button style simple.
+    // 标签页样式：选中时#7DB8C4，未选中时#3A96A8，上方圆角，无右边框
     btn->setStyleSheet(
         "QToolButton {"
-        "    background-color: rgba(255, 255, 255, 0.08);" // Very subtle glass background (8%)
-        "    border: 1px solid rgba(255, 255, 255, 0.25);" // Stronger border (25%)
-        "    border-radius: 8px;"
+        "    background-color: #3A96A8;"  // 未选中时背景色
+        "    border: none;"
+        "    border-top-left-radius: 8px;"  // 左上圆角
+        "    border-top-right-radius: 8px;"  // 右上圆角
+        "    border-bottom-left-radius: 0px;"  // 左下无圆角
+        "    border-bottom-right-radius: 0px;"  // 右下无圆角
         "    padding: 5px;"
         "}"
         "QToolButton:hover {"
-        "    background-color: rgba(255, 255, 255, 0.12);" // Slightly brighter on hover (12%)
-        "    border: 1px solid rgba(255, 255, 255, 0.4);"  // Stronger border on hover (40%)
+        "    background-color: #5AA8B8;"  // 悬停时稍微亮一点
         "}"
         "QToolButton:checked {"
-        "    background-color: rgba(255, 255, 255, 0.15);" // Subtle highlight when checked (15%) - improves contrast
-        "    border: 1px solid rgba(255, 255, 255, 0.6);"  // Very strong border for selection (60%)
+        "    background-color: #7DB8C4;"  // 选中时背景色
         "}"
     );
 
     layout->addWidget(btn);
+    containerLayout->addWidget(btnContent);
+
+    // 添加分隔线容器（用于垂直居中分隔线）
+    QWidget* separatorContainer = new QWidget(container);
+    separatorContainer->setFixedWidth(1);
+    separatorContainer->setFixedHeight(80);  // 与按钮高度相同
+    QVBoxLayout* sepLayout = new QVBoxLayout(separatorContainer);
+    sepLayout->setContentsMargins(0, 15, 0, 15);  // 上下各留15px边距，使分隔线居中且不与上下相连
+    sepLayout->setSpacing(0);
+    
+    QWidget* separator = new QWidget(separatorContainer);
+    separator->setStyleSheet("background-color: #7DB8C4;");
+    sepLayout->addWidget(separator);
+    
+    containerLayout->addWidget(separatorContainer, 0, Qt::AlignBottom);  // 底部对齐
+
     return container;
 }
 
@@ -759,25 +760,37 @@ void PharmQCS::initStyle()
             background-color: #F5F7FA;
         }
 
+        /* 导航按钮标签页样式 - 基础样式由createNavItem设置 */
         QToolButton {
-            background-color: #7DB8C4;
-            border: 1px solid #8DC5D0;
-            border-radius: 10px;
+            background-color: #3A96A8;
+            border: none;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            border-bottom-left-radius: 0px;
+            border-bottom-right-radius: 0px;
             color: #333;
             font-size: 32px;
             padding: 5px;
         }
 
         QToolButton:hover {
-            background-color: #CEEFF5;
+            background-color: #5AA8B8;
         }
         
         QToolButton:checked {
-             background-color: #DFFAFF;
+            background-color: #7DB8C4;
         }
 
         QToolButton#BackButton {
-            background-color: #CEEFF5;
+            background-color: #3A96A8;
+        }
+        
+        QToolButton#BackButton:hover {
+            background-color: #5AA8B8;
+        }
+        
+        QToolButton#BackButton:checked {
+            background-color: #7DB8C4;
         }
     )";
     this->setStyleSheet(qss);
