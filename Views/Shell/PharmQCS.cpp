@@ -152,7 +152,7 @@ void PharmQCS::setupUI()
 void PharmQCS::initTopHeader()
 {
     m_topContainer = new QWidget(this);
-    m_topContainer->setFixedHeight(70);  // 调整高度
+    m_topContainer->setFixedHeight(80);  // 适配1280x800上位机
     m_topContainer->setObjectName("TopHeader");
 
     m_topLayout = new QHBoxLayout(m_topContainer);
@@ -174,10 +174,10 @@ void PharmQCS::initTopHeader()
     QPixmap logoutPix(":/image/tuichu 1.png");
     if (!logoutPix.isNull()) {
         m_logoutBtn->setIcon(QIcon(logoutPix));
-        m_logoutBtn->setIconSize(QSize(24, 24));
+        m_logoutBtn->setIconSize(QSize(32, 32));
     }
     m_logoutBtn->setToolTip("退出登录");
-    m_logoutBtn->setFixedSize(80, 55);
+    m_logoutBtn->setFixedSize(90, 60);
     m_logoutBtn->setCursor(Qt::PointingHandCursor);
     m_logoutBtn->setObjectName("LogoutButton");
     m_logoutBtn->setStyleSheet(R"(
@@ -190,7 +190,7 @@ void PharmQCS::initTopHeader()
             border-bottom-right-radius: 0px;
             padding: 5px 8px;
             color: #FFFFFF;
-            font-size: 12px;
+            font-size: 16px;
             font-weight: bold;
         }
         QToolButton#LogoutButton:hover { 
@@ -310,10 +310,10 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
     QPixmap pixmap(iconText);
     if (!pixmap.isNull()) {
         btn->setIcon(QIcon(pixmap));
-        btn->setIconSize(QSize(24, 24));
+        btn->setIconSize(QSize(32, 32));
     }
     
-    btn->setFixedSize(100, 55);  // 增加宽度以容纳图标和文字
+    btn->setFixedSize(110, 60);  // 适配1280x800上位机
     btn->setCursor(Qt::PointingHandCursor);
     btn->setCheckable(true); 
     btn->setProperty("barColor", colorBar); 
@@ -360,7 +360,7 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
         "    border-bottom-right-radius: 0px;"
         "    padding: 5px 8px;"
         "    color: #FFFFFF;"
-        "    font-size: 12px;"
+        "    font-size: 16px;"
         "    font-weight: bold;"
         "}"
         "QToolButton:hover {"
@@ -376,7 +376,7 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
     // 添加分隔线容器
     QWidget* separatorContainer = new QWidget(container);
     separatorContainer->setFixedWidth(1);
-    separatorContainer->setFixedHeight(55);
+    separatorContainer->setFixedHeight(60);
     QVBoxLayout* sepLayout = new QVBoxLayout(separatorContainer);
     sepLayout->setContentsMargins(0, 10, 0, 10);
     sepLayout->setSpacing(0);
@@ -511,7 +511,7 @@ void PharmQCS::onLogoutClicked()
 void PharmQCS::initStatusBar()
 {
     m_statusBar = new QWidget(this);
-    m_statusBar->setFixedHeight(40);  // 从50减少到40
+    m_statusBar->setFixedHeight(45);  // 适配1280x800上位机
     m_statusBar->setObjectName("StatusBar");
 
     QHBoxLayout* layout = new QHBoxLayout(m_statusBar);
@@ -521,17 +521,17 @@ void PharmQCS::initStatusBar()
     layout->addSpacing(10);
 
     m_logoLabel = new QLabel(m_statusBar);
-    m_logoLabel->setFixedHeight(24);  // 减小高度
+    m_logoLabel->setFixedHeight(32);  // 适配上位机 - 从24增加到32
     m_logoLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     
     QPixmap logoPixmap(":/image/资源 1 3.png");
     if (!logoPixmap.isNull()) {
-        QPixmap scaledPix = logoPixmap.scaledToHeight(24, Qt::SmoothTransformation);
+        QPixmap scaledPix = logoPixmap.scaledToHeight(32, Qt::SmoothTransformation);
         m_logoLabel->setPixmap(scaledPix);
         m_logoLabel->setFixedWidth(scaledPix.width());
     } else {
         m_logoLabel->setText("DT-STAR");
-        m_logoLabel->setStyleSheet("color: white; font-size: 14px; font-weight: bold; font-family: Arial;");
+        m_logoLabel->setStyleSheet("color: white; font-size: 18px; font-weight: bold; font-family: Arial;");
         m_logoLabel->setFixedWidth(80);
     }
     layout->addWidget(m_logoLabel);
@@ -540,12 +540,12 @@ void PharmQCS::initStatusBar()
 
     auto addSeparator = [&](QHBoxLayout* targetLayout) {
         QLabel* separator = new QLabel("|", m_statusBar);
-        separator->setStyleSheet("color: #FFFFFF; font-size: 12px;");
+        separator->setStyleSheet("color: #FFFFFF; font-size: 14px;");
         targetLayout->addWidget(separator);
     };
 
-    const QString titleStyle = "color: #FFFFFF; font-size: 12px;";
-    const QString valueStyle = "color: #FFFFFF; font-size: 12px; font-weight: bold;";
+    const QString titleStyle = "color: #FFFFFF; font-size: 14px;";
+    const QString valueStyle = "color: #FFFFFF; font-size: 14px; font-weight: bold;";
 
     auto addInfoBlock = [&](const QString& title, QLabel*& valueLabel, int width) {
         QLabel* titleLabel = new QLabel(title, m_statusBar);
@@ -572,12 +572,12 @@ void PharmQCS::initStatusBar()
     QPixmap gearIcon(":/image/shezhi 1.png"); 
     if (!gearIcon.isNull()) {
         m_settingsBtn->setIcon(QIcon(gearIcon));
-        m_settingsBtn->setIconSize(QSize(20, 20));
+        m_settingsBtn->setIconSize(QSize(24, 24));
     } else {
         m_settingsBtn->setText("⚙");
     }
     
-    m_settingsBtn->setFixedSize(26, 26);
+    m_settingsBtn->setFixedSize(32, 32);
     m_settingsBtn->setStyleSheet(R"(
         QToolButton { 
             background-color: transparent; 
@@ -635,7 +635,7 @@ void PharmQCS::initStatusBar()
     addSeparator(layout);
 
     m_dateTimeLabel = new QLabel(m_statusBar);
-    m_dateTimeLabel->setStyleSheet("color: #FFFFFF; font-size: 12px;");
+    m_dateTimeLabel->setStyleSheet("color: #FFFFFF; font-size: 14px;");
     QFontMetrics fm(m_dateTimeLabel->font());
     QString sample = QDateTime::currentDateTime().toString("yyyy年MM月dd日 HH:mm:ss");
     int minWidth = fm.horizontalAdvance(sample) + 10;

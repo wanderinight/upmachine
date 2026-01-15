@@ -198,7 +198,7 @@ void ReportPage::onPrintDemoReport()
     
     // 获取输出目录
     QString appDir = QCoreApplication::applicationDirPath();
-    m_currentOutputDir = appDir + "/resourses/批次报告pdf";
+    m_currentOutputDir = appDir + "/reports";
     
     // 确保目录存在
     QDir dir(m_currentOutputDir);
