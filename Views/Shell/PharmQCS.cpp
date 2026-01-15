@@ -152,46 +152,46 @@ void PharmQCS::setupUI()
 void PharmQCS::initTopHeader()
 {
     m_topContainer = new QWidget(this);
-    m_topContainer->setFixedHeight(120);
+    m_topContainer->setFixedHeight(70);  // 调整高度
     m_topContainer->setObjectName("TopHeader");
 
     m_topLayout = new QHBoxLayout(m_topContainer);
-    m_topLayout->setContentsMargins(20, 10, 20, 0);  // 左边距改为0，右边距保留给退出按钮
-    m_topLayout->setSpacing(0);  // 按钮之间无间距
+    m_topLayout->setContentsMargins(10, 5, 10, 0);
+    m_topLayout->setSpacing(0);
 
-    // 创建退出登录按钮容器（将在 updateTopHeader 中添加到布局）
+    // 创建退出登录按钮容器
     m_logoutContainer = new QWidget(m_topContainer);
-    QVBoxLayout* logoutLayout = new QVBoxLayout(m_logoutContainer);
+    QHBoxLayout* logoutLayout = new QHBoxLayout(m_logoutContainer);
     logoutLayout->setContentsMargins(0, 0, 0, 0);
-    logoutLayout->setSpacing(5);
-    logoutLayout->setAlignment(Qt::AlignBottom | Qt::AlignHCenter);
+    logoutLayout->setSpacing(0);
+    logoutLayout->setAlignment(Qt::AlignBottom);
 
-    // 标签
-    QLabel* logoutLabel = new QLabel("退出登录", m_logoutContainer);
-    logoutLabel->setAlignment(Qt::AlignCenter);
-    logoutLabel->setStyleSheet("color: #FFFFFF; font-size: 14px; font-family: Arial; font-weight: bold;");
-    logoutLayout->addWidget(logoutLabel);
-
-    // 按钮
+    // 按钮 - 图标和文字水平排列
     m_logoutBtn = new QToolButton(m_logoutContainer);
+    m_logoutBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_logoutBtn->setText("退出");
+    
     QPixmap logoutPix(":/image/tuichu 1.png");
     if (!logoutPix.isNull()) {
         m_logoutBtn->setIcon(QIcon(logoutPix));
-        m_logoutBtn->setIconSize(QSize(40, 40));
+        m_logoutBtn->setIconSize(QSize(24, 24));
     }
     m_logoutBtn->setToolTip("退出登录");
-    m_logoutBtn->setFixedSize(90, 80);
+    m_logoutBtn->setFixedSize(80, 55);
     m_logoutBtn->setCursor(Qt::PointingHandCursor);
     m_logoutBtn->setObjectName("LogoutButton");
     m_logoutBtn->setStyleSheet(R"(
         QToolButton#LogoutButton { 
             background-color: #3A96A8;
             border: none;
-            border-top-left-radius: 8px;
-            border-top-right-radius: 8px;
+            border-top-left-radius: 6px;
+            border-top-right-radius: 6px;
             border-bottom-left-radius: 0px;
             border-bottom-right-radius: 0px;
-            padding: 5px;
+            padding: 5px 8px;
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: bold;
         }
         QToolButton#LogoutButton:hover { 
             background-color: #5AA8B8;
@@ -215,7 +215,7 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
         if (m_breadCrumb) {
             m_breadCrumb->clear();
         }
-
+        m_topLayout->addSpacing(40);
         // Add all modules
         for (auto it = m_modules.begin(); it != m_modules.end(); ++it) {
             int idx = it.key();
@@ -302,43 +302,28 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
     containerLayout->setContentsMargins(0, 0, 0, 0);
     containerLayout->setSpacing(0);
 
-    // 按钮内容区域
-    QWidget* btnContent = new QWidget(container);
-    QVBoxLayout* layout = new QVBoxLayout(btnContent);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(5);
-    layout->setAlignment(Qt::AlignBottom | Qt::AlignHCenter);
-
-    // Label
-    QLabel* label = new QLabel(labelText, btnContent);
-    label->setAlignment(Qt::AlignCenter);
-    label->setStyleSheet("color: #FFFFFF; font-size: 14px; font-family: Arial; font-weight: bold;");
-    layout->addWidget(label);
-
-    // Button
-    QToolButton* btn = new QToolButton(btnContent);
-    // Use path to set icon instead of text
+    // 按钮 - 图标和文字水平排列
+    QToolButton* btn = new QToolButton(container);
+    btn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);  // 文字在图标右侧
+    btn->setText(labelText);
+    
     QPixmap pixmap(iconText);
     if (!pixmap.isNull()) {
         btn->setIcon(QIcon(pixmap));
-        btn->setIconSize(QSize(40, 40)); // Adjust icon size
-    } else {
-        btn->setText(iconText); // Fallback to text (e.g. for back/create buttons if they are still emojis)
+        btn->setIconSize(QSize(24, 24));
     }
     
-    btn->setFixedSize(90, 80);
+    btn->setFixedSize(100, 55);  // 增加宽度以容纳图标和文字
     btn->setCursor(Qt::PointingHandCursor);
     btn->setCheckable(true); 
     btn->setProperty("barColor", colorBar); 
-    btn->setProperty("pageIndex", pageIndex);  // 保存页面索引，用于高亮选中状态
+    btn->setProperty("pageIndex", pageIndex);
 
     if (isBackBtn) {
         btn->setObjectName("BackButton");
         connect(btn, &QToolButton::clicked, this, &PharmQCS::onBackToHome);
     }
-    // Special buttons for Recipe Page (sub-menu)
     else if (pageIndex == -98) {
-        // "新建配方"按钮
         btn->setObjectName("NewRecipeButton");
         connect(btn, &QToolButton::clicked, this, [=]() {
             if (m_recipePage) {
@@ -347,12 +332,10 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
         });
     }
     else if (pageIndex == -96) {
-        // "当前配方"
         btn->setObjectName("CurrentRecipeButton");
         connect(btn, &QToolButton::clicked, this, &PharmQCS::onRestoreCurrentRecipe);
     }
     else if (pageIndex == -95) {
-        // "打印配方"按钮
         btn->setObjectName("PrintRecipeButton");
         connect(btn, &QToolButton::clicked, this, [=]() {
             if (m_recipePage) {
@@ -366,41 +349,43 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
         });
     }
     
-    // 标签页样式：选中时#7DB8C4，未选中时#3A96A8，上方圆角，无右边框
+    // 标签页样式：图标在左，文字在右
     btn->setStyleSheet(
         "QToolButton {"
-        "    background-color: #3A96A8;"  // 未选中时背景色
+        "    background-color: #3A96A8;"
         "    border: none;"
-        "    border-top-left-radius: 8px;"  // 左上圆角
-        "    border-top-right-radius: 8px;"  // 右上圆角
-        "    border-bottom-left-radius: 0px;"  // 左下无圆角
-        "    border-bottom-right-radius: 0px;"  // 右下无圆角
-        "    padding: 5px;"
+        "    border-top-left-radius: 6px;"
+        "    border-top-right-radius: 6px;"
+        "    border-bottom-left-radius: 0px;"
+        "    border-bottom-right-radius: 0px;"
+        "    padding: 5px 8px;"
+        "    color: #FFFFFF;"
+        "    font-size: 12px;"
+        "    font-weight: bold;"
         "}"
         "QToolButton:hover {"
-        "    background-color: #5AA8B8;"  // 悬停时稍微亮一点
+        "    background-color: #5AA8B8;"
         "}"
         "QToolButton:checked {"
-        "    background-color: #7DB8C4;"  // 选中时背景色
+        "    background-color: #7DB8C4;"
         "}"
     );
 
-    layout->addWidget(btn);
-    containerLayout->addWidget(btnContent);
+    containerLayout->addWidget(btn, 0, Qt::AlignBottom);
 
-    // 添加分隔线容器（用于垂直居中分隔线）
+    // 添加分隔线容器
     QWidget* separatorContainer = new QWidget(container);
     separatorContainer->setFixedWidth(1);
-    separatorContainer->setFixedHeight(80);  // 与按钮高度相同
+    separatorContainer->setFixedHeight(55);
     QVBoxLayout* sepLayout = new QVBoxLayout(separatorContainer);
-    sepLayout->setContentsMargins(0, 15, 0, 15);  // 上下各留15px边距，使分隔线居中且不与上下相连
+    sepLayout->setContentsMargins(0, 10, 0, 10);
     sepLayout->setSpacing(0);
     
     QWidget* separator = new QWidget(separatorContainer);
     separator->setStyleSheet("background-color: #7DB8C4;");
     sepLayout->addWidget(separator);
     
-    containerLayout->addWidget(separatorContainer, 0, Qt::AlignBottom);  // 底部对齐
+    containerLayout->addWidget(separatorContainer, 0, Qt::AlignBottom);
 
     return container;
 }
@@ -526,46 +511,41 @@ void PharmQCS::onLogoutClicked()
 void PharmQCS::initStatusBar()
 {
     m_statusBar = new QWidget(this);
-    m_statusBar->setFixedHeight(50);
+    m_statusBar->setFixedHeight(40);  // 从50减少到40
     m_statusBar->setObjectName("StatusBar");
 
     QHBoxLayout* layout = new QHBoxLayout(m_statusBar);
-    layout->setContentsMargins(12, 5, 12, 5);
-    layout->setSpacing(6); // 进一步缩小间距
+    layout->setContentsMargins(8, 3, 8, 3);  // 减少边距
+    layout->setSpacing(4);
     
-    // Add 20px spacing left of logo
-    layout->addSpacing(20);
+    layout->addSpacing(10);
 
     m_logoLabel = new QLabel(m_statusBar);
-    // Remove fixed width of 220, calculate based on image
-    m_logoLabel->setFixedHeight(30); 
+    m_logoLabel->setFixedHeight(24);  // 减小高度
     m_logoLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     
-    // User requested "资源 1 3.png"
     QPixmap logoPixmap(":/image/资源 1 3.png");
     if (!logoPixmap.isNull()) {
-        // Scale to height 30, keep aspect ratio
-        QPixmap scaledPix = logoPixmap.scaledToHeight(30, Qt::SmoothTransformation);
+        QPixmap scaledPix = logoPixmap.scaledToHeight(24, Qt::SmoothTransformation);
         m_logoLabel->setPixmap(scaledPix);
-        m_logoLabel->setFixedWidth(scaledPix.width()); // Set width to exactly match image
+        m_logoLabel->setFixedWidth(scaledPix.width());
     } else {
         m_logoLabel->setText("DT-STAR");
-        m_logoLabel->setStyleSheet("color: white; font-size: 16px; font-weight: bold; font-family: Arial;");
-        m_logoLabel->setFixedWidth(100); // Fallback width
+        m_logoLabel->setStyleSheet("color: white; font-size: 14px; font-weight: bold; font-family: Arial;");
+        m_logoLabel->setFixedWidth(80);
     }
     layout->addWidget(m_logoLabel);
 
-    // Add explicit spacing (40px) between header logo and "Operator" text
-    layout->addSpacing(40);
+    layout->addSpacing(20);
 
     auto addSeparator = [&](QHBoxLayout* targetLayout) {
         QLabel* separator = new QLabel("|", m_statusBar);
-        separator->setStyleSheet("color: #FFFFFF; font-size: 14px;");
+        separator->setStyleSheet("color: #FFFFFF; font-size: 12px;");
         targetLayout->addWidget(separator);
     };
 
-    const QString titleStyle = "color: #FFFFFF; font-size: 14px;";
-    const QString valueStyle = "color: #FFFFFF; font-size: 14px; font-weight: bold;";
+    const QString titleStyle = "color: #FFFFFF; font-size: 12px;";
+    const QString valueStyle = "color: #FFFFFF; font-size: 12px; font-weight: bold;";
 
     auto addInfoBlock = [&](const QString& title, QLabel*& valueLabel, int width) {
         QLabel* titleLabel = new QLabel(title, m_statusBar);
@@ -579,26 +559,25 @@ void PharmQCS::initStatusBar()
         addSeparator(layout);
     };
 
-    addInfoBlock("操作员:", m_userNameLabel, 110);
-    addInfoBlock("权限:", m_permissionLabel, 150);
-    addInfoBlock("版本:", m_versionLabel, 90);
+    addInfoBlock("操作员:", m_userNameLabel, 80);
+    addInfoBlock("权限:", m_permissionLabel, 100);
+    addInfoBlock("版本:", m_versionLabel, 60);
 
-    m_modeLabel = new QLabel("自动", m_statusBar);  // 默认显示自动
+    m_modeLabel = new QLabel("自动", m_statusBar);
     m_modeLabel->setStyleSheet(valueStyle);
-    m_modeLabel->setFixedWidth(40);
+    m_modeLabel->setFixedWidth(35);
     m_modeLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 
     m_settingsBtn = new QToolButton(m_statusBar);
-    // User requested "shezhi"
     QPixmap gearIcon(":/image/shezhi 1.png"); 
     if (!gearIcon.isNull()) {
         m_settingsBtn->setIcon(QIcon(gearIcon));
-        m_settingsBtn->setIconSize(QSize(24, 24));
+        m_settingsBtn->setIconSize(QSize(20, 20));
     } else {
         m_settingsBtn->setText("⚙");
     }
     
-    m_settingsBtn->setFixedSize(32, 32);
+    m_settingsBtn->setFixedSize(26, 26);
     m_settingsBtn->setStyleSheet(R"(
         QToolButton { 
             background-color: transparent; 
@@ -621,7 +600,7 @@ void PharmQCS::initStatusBar()
 
     QHBoxLayout* modeLayout = new QHBoxLayout();
     modeLayout->setContentsMargins(0,0,0,0);
-    modeLayout->setSpacing(6);
+    modeLayout->setSpacing(4);
     modeLayout->addWidget(m_modeLabel);
     modeLayout->addWidget(m_settingsBtn);
     modeLayout->addStretch();
@@ -638,35 +617,31 @@ void PharmQCS::initStatusBar()
     layout->addWidget(statusTitle);
 
     m_connectionStatusCombo = new QComboBox(m_statusBar);
-    m_connectionStatusCombo->setFixedWidth(165);
+    m_connectionStatusCombo->setFixedWidth(140);
     m_connectionStatusCombo->setStyleSheet(
-        "QComboBox { background-color: #3A96A8; color: #FFFFFF; border: 1px solid #2E7A8A; border-radius: 4px; padding: 3px 6px; font-size: 13px; }"
+        "QComboBox { background-color: #3A96A8; color: #FFFFFF; border: 1px solid #2E7A8A; border-radius: 3px; padding: 2px 4px; font-size: 11px; }"
         "QComboBox:hover { background-color: #348699; }"
-        "QComboBox::drop-down { border: none; width: 16px; }"
-        "QComboBox::down-arrow { image: none; border-left:4px solid transparent; border-right:4px solid transparent; border-top:6px solid #FFFFFF; margin-right:2px; }"
+        "QComboBox::drop-down { border: none; width: 14px; }"
+        "QComboBox::down-arrow { image: none; border-left:3px solid transparent; border-right:3px solid transparent; border-top:5px solid #FFFFFF; margin-right:2px; }"
         "QComboBox QAbstractItemView { background-color:#FFFFFF; color:#333333; border:1px solid #E8E8E8; selection-background-color:#3A96A8; selection-color:#FFFFFF; padding:2px; }"
-        "QComboBox QAbstractItemView::item { padding:4px 6px; border-bottom:1px solid transparent; }"
+        "QComboBox QAbstractItemView::item { padding:3px 5px; border-bottom:1px solid transparent; }"
         "QComboBox QAbstractItemView::item:hover { background-color:#F5F9FA;color: #2B2B2B;border-bottom: 1px solid #E8E8E8; }"
     );
     m_connectionStatusCombo->setEditable(false);
     layout->addWidget(m_connectionStatusCombo);
 
-    // 面包屑隐藏
     m_breadCrumb = new QLabel(this); m_breadCrumb->hide();
 
     addSeparator(layout);
 
     m_dateTimeLabel = new QLabel(m_statusBar);
-    m_dateTimeLabel->setStyleSheet("color: #FFFFFF; font-size: 16px;");
+    m_dateTimeLabel->setStyleSheet("color: #FFFFFF; font-size: 12px;");
     QFontMetrics fm(m_dateTimeLabel->font());
     QString sample = QDateTime::currentDateTime().toString("yyyy年MM月dd日 HH:mm:ss");
-    int minWidth = fm.horizontalAdvance(sample) + 20;
+    int minWidth = fm.horizontalAdvance(sample) + 10;
     m_dateTimeLabel->setMinimumWidth(minWidth);
-    m_dateTimeLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred); // 允许扩展
+    m_dateTimeLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     layout->addWidget(m_dateTimeLabel);
-
-    // 将拉伸放在时间后，确保时间占据剩余空间
-    // 不再在时间前添加 layout->addStretch();
 }
 
 void PharmQCS::initContentPages()
@@ -760,17 +735,17 @@ void PharmQCS::initStyle()
             background-color: #F5F7FA;
         }
 
-        /* 导航按钮标签页样式 - 基础样式由createNavItem设置 */
+        /* 导航按钮标签页样式 */
         QToolButton {
             background-color: #3A96A8;
             border: none;
-            border-top-left-radius: 8px;
-            border-top-right-radius: 8px;
+            border-top-left-radius: 6px;
+            border-top-right-radius: 6px;
             border-bottom-left-radius: 0px;
             border-bottom-right-radius: 0px;
             color: #333;
-            font-size: 32px;
-            padding: 5px;
+            font-size: 24px;
+            padding: 3px;
         }
 
         QToolButton:hover {
