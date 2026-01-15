@@ -246,8 +246,11 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
                 m_breadCrumb->setText(currentData.name);
             }
 
+            // 添加左侧间距，使按钮右移
+            m_topLayout->addSpacing(40);
+
             // 1. Back Button
-            QWidget* backItem = createNavItem("回退", ":/image/Frame 1.png", -99, "#FFFFFF", true); // Revert to 1x
+            QWidget* backItem = createNavItem("回退", ":/image/Frame 1.png", -99, "#FFFFFF", true);
             m_topLayout->addWidget(backItem);
 
             QWidget* recipeListItem = nullptr;
@@ -258,7 +261,7 @@ void PharmQCS::updateTopHeader(bool isSubPage, int currentIndex)
             if (currentIndex == 0) {
                 currentRecipeShortcut = createNavItem("当前配方", ":/image/peifang 1.png", -96, "#FFD700", false);
                 m_topLayout->addWidget(currentRecipeShortcut);
-
+                
                 QWidget* newRecipeItem = createNavItem("新建配方", ":/image/Group 37.png", -98, "#52C41A", false);
                 m_topLayout->addWidget(newRecipeItem);
 
@@ -313,7 +316,7 @@ QWidget* PharmQCS::createNavItem(const QString& labelText, const QString& iconTe
         btn->setIconSize(QSize(32, 32));
     }
     
-    btn->setFixedSize(110, 60);  // 适配1280x800上位机
+    btn->setFixedSize(120, 60);  // 适配1280x800上位机
     btn->setCursor(Qt::PointingHandCursor);
     btn->setCheckable(true); 
     btn->setProperty("barColor", colorBar); 
